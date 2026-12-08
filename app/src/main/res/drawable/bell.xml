@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 소비기한 알림함 버튼: AI 버튼(ai.png)과 같은 40dp 연한 파랑 원 + 앱 파랑 종 -->
+<!-- 소비기한 알림함 버튼: 레시피 버튼(recipe_button.xml)과 같은 40dp 연한 파랑 원 + 앱 파랑 종 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="40dp"
     android:height="40dp"

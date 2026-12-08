@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI 레시피 추천 버튼: 소비기한 알림함 버튼(bell.xml)과 같은 40dp 연한 파랑 원 + 앱 파랑 포크·숟가락 (하단 레시피 탭 아이콘 모양) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="40dp"
+    android:height="40dp"
+    android:viewportWidth="40"
+    android:viewportHeight="40">
+    <path
+        android:fillColor="#EAF5FF"
+        android:pathData="M20,0a20,20 0,1 1,0 40a20,20 0,1 1,0 -40z" />
+    <group
+        android:translateX="8"
+        android:translateY="8"
+        android:pivotX="12"
+        android:pivotY="12"
+        android:scaleX="1.35"
+        android:scaleY="1.35">
+        <!-- 포크 -->
+        <path
+            android:fillColor="#3182F7"
+            android:pathData="M5,3h1.2v5h0.9v-5h1.2v5h0.9v-5h1.2v6c0,1.3 -0.84,2.4 -2,2.82V21h-1.6V11.82C5.84,11.4 5,10.3 5,9z" />
+        <!-- 숟가락 -->
+        <path
+            android:fillColor="#3182F7"
+            android:pathData="M13.9,7a2.6,4 0,1 0,5.2 0a2.6,4 0,1 0,-5.2 0zM15.7,10.5h1.6V21h-1.6z" />
+    </group>
+</vector>
