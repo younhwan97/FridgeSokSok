@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.recipe_detail
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +21,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +40,7 @@ fun RecipeDetailScreen(
     sharedViewModel: com.yh.fridgesoksok.presentation.SharedViewModel
 ) {
     // SharedViewModel에서 선택된 레시피 가져오기
-    val recipe by sharedViewModel.selectedRecipe.collectAsState()
+    val recipe by sharedViewModel.selectedRecipe.collectAsStateWithLifecycle()
 
     // 중복처리 제어
     val (canTrigger, triggerCooldown) = rememberActionCooldown()

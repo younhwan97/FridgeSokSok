@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.recipe
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +10,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,14 +39,14 @@ fun RecipeScreen(
     sharedViewModel: com.yh.fridgesoksok.presentation.SharedViewModel,
     viewModel: RecipeViewModel = hiltViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val snackbarHostState = remember { SnackbarHostState() }
     // 사용자가 입력 중인 검색어 (즉시 반영 X)
-    val typingQuery by viewModel.typingQuery.collectAsState()
+    val typingQuery by viewModel.typingQuery.collectAsStateWithLifecycle()
     // 필터링된 레시피 목록 (검색어 기준)
-    val filteredRecipes by viewModel.filteredRecipes.collectAsState(initial = emptyList())
-    val filterQuery by viewModel.filterQuery.collectAsState()
+    val filteredRecipes by viewModel.filteredRecipes.collectAsStateWithLifecycle(initialValue = emptyList())
+    val filterQuery by viewModel.filterQuery.collectAsStateWithLifecycle()
     // 삭제처리
     var selectedRecipeForDelete by remember { mutableStateOf<RecipeModel?>(null) }
     val deletedRecipeIds = remember { mutableStateOf(setOf<String>()) }

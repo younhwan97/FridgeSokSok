@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.onboarding
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.app.Activity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Image
@@ -16,7 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,12 +40,12 @@ fun OnboardingScreen(
 ) {
     val systemUiController = rememberSystemUiController()
     val barColor = MaterialTheme.colorScheme.primary
-    val onboardingState by onboardingViewModel.state.collectAsState()
-    val isInitDone by appInitializerViewModel.isInitializationCompleted.collectAsState()
-    val isServerConnected by onboardingViewModel.isServerConnected.collectAsState()
-    val initProgress by appInitializerViewModel.initializationProgress.collectAsState()
-    val onboardingProgress by onboardingViewModel.onboardingProgress.collectAsState()
-    val processingStatus by appInitializerViewModel.processingStatus.collectAsState()
+    val onboardingState by onboardingViewModel.state.collectAsStateWithLifecycle()
+    val isInitDone by appInitializerViewModel.isInitializationCompleted.collectAsStateWithLifecycle()
+    val isServerConnected by onboardingViewModel.isServerConnected.collectAsStateWithLifecycle()
+    val initProgress by appInitializerViewModel.initializationProgress.collectAsStateWithLifecycle()
+    val onboardingProgress by onboardingViewModel.onboardingProgress.collectAsStateWithLifecycle()
+    val processingStatus by appInitializerViewModel.processingStatus.collectAsStateWithLifecycle()
 
     // 온보딩/초기화 시작 (종료 중인 Activity 에서는 시작하지 않아 중복 실행 방지)
     val activity = LocalActivity.current

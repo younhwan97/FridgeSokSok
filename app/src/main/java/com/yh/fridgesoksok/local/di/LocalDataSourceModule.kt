@@ -4,6 +4,8 @@ import com.yh.fridgesoksok.data.local.LocalFoodDataSource
 import com.yh.fridgesoksok.data.local.LocalUserDataSource
 import com.yh.fridgesoksok.local.impl.LocalFoodDataSourceImpl
 import com.yh.fridgesoksok.local.impl.LocalUserDataSourceImpl
+import com.yh.fridgesoksok.local.security.KeystoreTokenCipher
+import com.yh.fridgesoksok.local.security.TokenCipher
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -21,4 +23,8 @@ abstract class LocalDataSourceModule {
     @Binds
     @Singleton
     abstract fun bindLocalFoodDataSource(source: LocalFoodDataSourceImpl): LocalFoodDataSource
+
+    @Binds
+    @Singleton
+    abstract fun bindTokenCipher(cipher: KeystoreTokenCipher): TokenCipher
 }

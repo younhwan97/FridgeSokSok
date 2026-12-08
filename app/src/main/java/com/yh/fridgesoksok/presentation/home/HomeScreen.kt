@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.home
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -8,7 +9,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,11 +61,11 @@ fun HomeScreen(
         ?: Screen.FridgeTab.route
 
     // ViewModel 상태 구독
-    val homeUiMode by homeViewModel.uiMode.collectAsState() // HomeUI 모드 (Default, Recipe 재료선택)
-    val recipeGenerationState by homeViewModel.recipeGenerationState.collectAsState() // 레시피 생성 상태
-    val isRecipeGenerationAvailable by homeViewModel.isRecipeGenerationAvailable.collectAsState() // 레시피 생성 API 사용 가능 여부
-    val recipeRemaining by homeViewModel.recipeRemaining.collectAsState() // 오늘 남은 레시피 생성 횟수
-    val receiptRemaining by homeViewModel.receiptRemaining.collectAsState() // 오늘 남은 영수증 인식 횟수
+    val homeUiMode by homeViewModel.uiMode.collectAsStateWithLifecycle() // HomeUI 모드 (Default, Recipe 재료선택)
+    val recipeGenerationState by homeViewModel.recipeGenerationState.collectAsStateWithLifecycle() // 레시피 생성 상태
+    val isRecipeGenerationAvailable by homeViewModel.isRecipeGenerationAvailable.collectAsStateWithLifecycle() // 레시피 생성 API 사용 가능 여부
+    val recipeRemaining by homeViewModel.recipeRemaining.collectAsStateWithLifecycle() // 오늘 남은 레시피 생성 횟수
+    val receiptRemaining by homeViewModel.receiptRemaining.collectAsStateWithLifecycle() // 오늘 남은 영수증 인식 횟수
 
     // UI 상태
     var isFabExpanded by remember { mutableStateOf(false) }

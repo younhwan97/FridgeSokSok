@@ -24,7 +24,9 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 internal object NetworkModule {
 
-    private const val TIME_OUT = 30L
+    // 연결은 빨리 포기하고, 응답은 AI 레시피 생성·영수증 인식처럼 오래 걸리는 요청을 위해 넉넉히 기다린다
+    private const val CONNECT_TIME_OUT = 15L
+    private const val READ_WRITE_TIME_OUT = 90L
 
     // 릴리스 빌드에서는 로그를 남기지 않고, 디버그에서도 토큰은 마스킹
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
@@ -34,9 +36,9 @@ internal object NetworkModule {
 
     private fun baseClientBuilder(): OkHttpClient.Builder =
         OkHttpClient.Builder()
-            .readTimeout(TIME_OUT, TimeUnit.SECONDS)
-            .writeTimeout(TIME_OUT, TimeUnit.SECONDS)
-            .connectTimeout(TIME_OUT, TimeUnit.SECONDS)
+            .readTimeout(READ_WRITE_TIME_OUT, TimeUnit.SECONDS)
+            .writeTimeout(READ_WRITE_TIME_OUT, TimeUnit.SECONDS)
+            .connectTimeout(CONNECT_TIME_OUT, TimeUnit.SECONDS)
 
     private fun createRetrofit(client: OkHttpClient): Retrofit =
         Retrofit.Builder()

@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.edit_food
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,7 +10,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -49,10 +49,10 @@ fun EditFoodScreen(
     val (canTrigger, triggerCooldown) = rememberActionCooldown(delayMillis = 1400)
 
     // ViewModel 상태
-    val currentFood by viewModel.food.collectAsState()
-    val isEditMode by viewModel.isEditMode.collectAsState()
-    val state by viewModel.state.collectAsState() // 화면 상태 (초기 Success, 변경 시 Uploading)
-    val suggestions by viewModel.suggestions.collectAsState() // 추천 검색어
+    val currentFood by viewModel.food.collectAsStateWithLifecycle()
+    val isEditMode by viewModel.isEditMode.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle() // 화면 상태 (초기 Success, 변경 시 Uploading)
+    val suggestions by viewModel.suggestions.collectAsStateWithLifecycle() // 추천 검색어
 
     // UI 상태
     var showDateSelectorDialog by remember { mutableStateOf(false) }
