@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- 밀도별 원본이 없는 그림 (mdpi 하나로 확대해서 씀, 예전 drawable/ 과 같은 동작) -->
+    <issue id="IconDensities">
+        <ignore path="src/main/res/drawable-hdpi" />
+        <ignore path="src/main/res/drawable-xhdpi" />
+        <ignore path="src/main/res/drawable-xxhdpi" />
+    </issue>
+    <!-- 런처 아이콘: Android 8+ 는 adaptive(xml), 그 아래는 webp 를 쓰는 표준 구성 -->
+    <issue id="IconXmlAndPng">
+        <ignore path="src/main/res/mipmap-xxxhdpi/ic_launcher.webp" />
+        <ignore path="src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp" />
+    </issue>
+</lint>

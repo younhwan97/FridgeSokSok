@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.edit_food
 
+import com.yh.fridgesoksok.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
@@ -135,7 +137,7 @@ fun EditFoodScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             EditFoodTopAppBar(
-                title = if (isEditMode) "변경하기" else "식품 추가하기",
+                title = if (isEditMode) stringResource(R.string.button_edit) else stringResource(R.string.title_add_food),
                 isNavigationEnabled = canTrigger,
                 onNavigationClick = {
                     triggerCooldown()
@@ -151,7 +153,7 @@ fun EditFoodScreen(
         },
         bottomBar = {
             EditFoodBottomButton(
-                text = if (isEditMode) "변경하기" else "추가하기",
+                text = if (isEditMode) stringResource(R.string.button_edit) else stringResource(R.string.button_add),
                 editFoodState = state,
                 enabled = canTrigger,
                 onClick = viewModel::saveFood

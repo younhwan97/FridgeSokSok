@@ -1,6 +1,7 @@
 package com.yh.fridgesoksok.presentation.common.extension
 
 import android.graphics.Bitmap
+import androidx.core.graphics.scale
 import java.io.ByteArrayOutputStream
 
 // 영수증 OCR 용 업로드 크기: 긴 영수증도 글씨가 뭉개지지 않도록 긴 변 기준으로 제한
@@ -31,11 +32,10 @@ fun Bitmap.toResizedJpegBytes(
 fun Bitmap.scaledToMaxSide(maxSide: Int): Bitmap {
     val ratio = scaleRatioForMaxSide(width, height, maxSide)
     if (ratio >= 1f) return this
-    return Bitmap.createScaledBitmap(
-        this,
+    return scale(
         (width * ratio).toInt().coerceAtLeast(1),
         (height * ratio).toInt().coerceAtLeast(1),
-        true
+        filter = true
     )
 }
 

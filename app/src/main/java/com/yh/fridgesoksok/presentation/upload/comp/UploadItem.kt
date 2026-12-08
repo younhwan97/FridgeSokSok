@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.upload.comp
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -66,7 +67,7 @@ fun UploadItem(
                     .clip(RoundedCornerShape(12.dp))
                     .background(CustomGreyColor2)
                     .padding(horizontal = 12.dp, vertical = 6.dp),
-                text = Type.fromId(food.categoryId).label,
+                text = stringResource(Type.fromId(food.categoryId).label),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.Center
@@ -115,9 +116,15 @@ fun UploadItem(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = when {
-                            food.needsExpiryInput -> "소비기한 입력 필요"
-                            food.needsLabelCheck -> "소비기한 최대 ${food.expiryDate.toFormattedDate(DateFormatter.yyyyMMddDot)} · 포장 확인"
-                            else -> "소비기한 ${food.expiryDate.toFormattedDate(DateFormatter.yyyyMMddDot)}"
+                            food.needsExpiryInput -> stringResource(R.string.upload_expiry_input_required)
+                            food.needsLabelCheck -> stringResource(
+                                R.string.upload_expiry_max_check,
+                                food.expiryDate.toFormattedDate(DateFormatter.yyyyMMddDot)
+                            )
+                            else -> stringResource(
+                                R.string.upload_expiry,
+                                food.expiryDate.toFormattedDate(DateFormatter.yyyyMMddDot)
+                            )
                         },
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Normal,
@@ -176,7 +183,7 @@ fun UploadItem(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "옵션변경",
+                text = stringResource(R.string.upload_change_option),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary

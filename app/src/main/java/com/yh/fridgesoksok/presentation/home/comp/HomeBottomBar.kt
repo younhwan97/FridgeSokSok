@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.home.comp
 
+import com.yh.fridgesoksok.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -123,7 +125,7 @@ private fun BottomNavigationBar(
                 screen.label?.let {
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = it,
+                        text = stringResource(it),
                         style = MaterialTheme.typography.bodySmall,
                         color = if (selected) CustomGreyColor7 else CustomGreyColor5
                     )
@@ -170,7 +172,7 @@ private fun GenerateRecipeBar(
 
                 !isRecipeGenerationAvailable -> {
                     Text(
-                        text = "한도 초과",
+                        text = stringResource(R.string.quota_exceeded_short),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -178,7 +180,7 @@ private fun GenerateRecipeBar(
 
                 else -> {
                     Text(
-                        text = "알아서 생성",
+                        text = stringResource(R.string.recipe_generate_auto),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -209,7 +211,7 @@ private fun GenerateRecipeBar(
 
                 !isRecipeGenerationAvailable -> {
                     Text(
-                        text = "한도 초과",
+                        text = stringResource(R.string.quota_exceeded_short),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -217,7 +219,7 @@ private fun GenerateRecipeBar(
 
                 else -> {
                     Text(
-                        text = "골라서 생성",
+                        text = stringResource(R.string.recipe_generate_selected),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                     )

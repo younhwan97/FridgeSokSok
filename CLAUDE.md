@@ -102,6 +102,7 @@ Base URL is defined as `BuildConfig.BASE_URL` in `app/build.gradle.kts`.
 - `receipts/upload` items are either matched (`id` may be negative for fresh food, `shelfLifeHours`, `dateBasis`) or unmatched `{"name","count"}`; see `ReceiptResponse` and `presentation/upload/ReceiptMapper.kt`.
 
 ### Troubleshooting
+- Shared debug signing key: put the team's `keystore/debug.keystore` (git-ignored because the repo is public; pass it privately) at the repo root and debug builds sign with it, so the Kakao key hash is the same on every PC. Without it the PC's `~/.android/debug.keystore` is used.
 - Kakao login: `KOE008` = wrong key type (use the **Native app key**, 32 hex chars), `KOE101` = key does not exist (e.g. a key hash pasted as the app key), `Android keyHash validation failed` = register the debug/release key hash in the Kakao console (each PC's `~/.android/debug.keystore` differs; get it with `Utility.getKeyHash(context)` or `./gradlew signingReport` + Base64).
 - Android Studio "Missing Android platform(s)": Studio's global SDK location must point to the same SDK as `local.properties` `sdk.dir`; do not click "Install missing platform" into a different SDK path.
 - Avoid drag-and-drop moves in the Project view: moving a package folder outside `src/main/java` breaks KSP/Hilt with `error.NonExistentClass`.
@@ -323,6 +324,7 @@ When working with features, follow these patterns:
 ## Code Modification Guidelines
 
 ### When Modifying ViewModels
+- All on-screen text lives in `res/values/strings.xml` (`stringResource` in composables; `Type.label` / `Screen.label` are `@StringRes` ids). Lint exceptions are in `app/lint.xml`.
 - Show user-facing messages from `StringResources` (IDs of `res/values/strings.xml`; ViewModels emit `@StringRes Int`, screens call `context.getString` / `stringResource`), never raw `Resource.Error.message` (e.g. `loginErrorMessage(status)` in `LoginViewModel`). Do not log tokens (including FCM tokens) or whole user models.
 - Background work that must outlive a screen/service uses the Hilt `@ApplicationScope` CoroutineScope (`di/CoroutineModule.kt`).
 - Use private mutable backing properties: `private val _state = MutableStateFlow(...)`

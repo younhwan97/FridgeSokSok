@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.recipe_detail
 
+import com.yh.fridgesoksok.R
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -100,7 +102,7 @@ fun RecipeDetailScreen(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "레시피를 읽어올 수 없습니다 :(",
+                text = stringResource(R.string.error_recipe_load_failed),
                 style = MaterialTheme.typography.bodyMedium
             )
         }

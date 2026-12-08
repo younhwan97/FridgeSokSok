@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.home.comp
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -46,8 +47,8 @@ fun FloatingActionMenus(
     val receiptEnabled = receiptRemaining != 0
     val receiptCaption = when (receiptRemaining) {
         null -> null
-        0 -> "오늘 횟수를 다 썼어요"
-        else -> "오늘 ${receiptRemaining}회 남음"
+        0 -> stringResource(R.string.quota_used_up)
+        else -> stringResource(R.string.quota_receipt_remaining, receiptRemaining)
     }
 
     AnimatedVisibility(
@@ -69,7 +70,7 @@ fun FloatingActionMenus(
             FabMenu(
                 onClick = { onCaptureClick() },
                 iconResource = painterResource(R.drawable.camera),
-                text = "영수증 찍기",
+                text = stringResource(R.string.menu_capture_receipt),
                 caption = receiptCaption,
                 enabled = receiptEnabled
             )
@@ -77,7 +78,7 @@ fun FloatingActionMenus(
             FabMenu(
                 onClick = { onUploadClick() },
                 iconResource = painterResource(R.drawable.picture),
-                text = "영수증 올리기",
+                text = stringResource(R.string.menu_upload_receipt),
                 caption = receiptCaption,
                 enabled = receiptEnabled
             )
@@ -85,7 +86,7 @@ fun FloatingActionMenus(
             FabMenu(
                 onClick = { onManualClick() },
                 iconResource = painterResource(R.drawable.pencil),
-                text = "직접 추가하기"
+                text = stringResource(R.string.menu_add_manually)
             )
         }
     }

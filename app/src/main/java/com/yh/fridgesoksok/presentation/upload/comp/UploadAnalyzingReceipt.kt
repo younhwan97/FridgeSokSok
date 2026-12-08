@@ -24,16 +24,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.yh.fridgesoksok.R
 import com.yh.fridgesoksok.presentation.common.comp.BlockingLoadingOverlay
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor1
 import kotlinx.coroutines.delay
 
 // 서버 처리 순서(OCR → 품목 정리 → 소비기한 매칭)에 맞춘 안내 문구와 다음 문구까지의 시간
 private val ANALYZING_STEPS = listOf(
-    "영수증을 읽고 있어요" to 2500L,
-    "품목을 정리하고 있어요" to 4000L,
-    "소비기한을 찾고 있어요" to 5000L,
-    "거의 다 됐어요!" to Long.MAX_VALUE
+    R.string.upload_step_reading to 2500L,
+    R.string.upload_step_sorting to 4000L,
+    R.string.upload_step_expiry to 5000L,
+    R.string.upload_step_almost to Long.MAX_VALUE
 )
 
 /**
@@ -73,7 +75,7 @@ fun UploadAnalyzingReceipt() {
                 label = "analyzingStep"
             ) { index ->
                 Text(
-                    text = ANALYZING_STEPS[index].first,
+                    text = stringResource(ANALYZING_STEPS[index].first),
                     style = MaterialTheme.typography.bodyMedium,
                     color = CustomGreyColor1,
                     textAlign = TextAlign.Center

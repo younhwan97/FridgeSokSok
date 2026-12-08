@@ -33,6 +33,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
+import com.yh.fridgesoksok.R
 import com.yh.fridgesoksok.presentation.common.extension.DateFormatter
 import com.yh.fridgesoksok.presentation.common.extension.toFormattedDate
 import com.yh.fridgesoksok.presentation.model.RecipeModel
@@ -40,7 +42,6 @@ import com.yh.fridgesoksok.presentation.theme.CustomGreyColor5
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor6
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor7
 import kotlinx.coroutines.delay
-import kotlin.text.Typography.nbsp
 
 @Composable
 fun RecipeListItem(
@@ -124,7 +125,7 @@ fun RecipeListItem(
                 )
 
                 Text(
-                    text = "생성날짜$nbsp$nbsp${formattedDate}",
+                    text = stringResource(R.string.recipe_created_at_list, formattedDate),
                     style = MaterialTheme.typography.bodySmall,
                     color = CustomGreyColor5,
                     maxLines = 1

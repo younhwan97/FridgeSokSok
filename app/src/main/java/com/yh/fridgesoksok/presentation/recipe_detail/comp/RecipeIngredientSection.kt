@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.recipe_detail.comp
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -39,7 +40,7 @@ fun RecipeIngredientSection(
     ) {
         Text(
             modifier = Modifier.padding(horizontal = 16.dp),
-            text = "재료",
+            text = stringResource(R.string.recipe_ingredients),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
             color = CustomGreyColor7

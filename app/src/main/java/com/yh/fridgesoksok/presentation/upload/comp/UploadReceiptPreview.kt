@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.upload.comp
 
+import com.yh.fridgesoksok.R
+import androidx.compose.ui.res.stringResource
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -73,7 +75,7 @@ fun UploadReceiptPreviewCard(
     ) {
         Image(
             bitmap = image,
-            contentDescription = "원본 영수증",
+            contentDescription = stringResource(R.string.cd_original_receipt),
             contentScale = ContentScale.Crop,
             alignment = Alignment.TopCenter,
             modifier = Modifier
@@ -84,12 +86,12 @@ fun UploadReceiptPreviewCard(
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "원본 영수증 보기",
+                text = stringResource(R.string.upload_view_receipt),
                 style = MaterialTheme.typography.bodyMedium,
                 color = CustomGreyColor7
             )
             Text(
-                text = "인식 결과가 영수증과 맞는지 확인해보세요",
+                text = stringResource(R.string.upload_check_receipt),
                 style = MaterialTheme.typography.bodySmall,
                 color = CustomGreyColor5
             )
@@ -130,7 +132,7 @@ fun UploadReceiptPreviewDialog(
         ) {
             Image(
                 bitmap = image,
-                contentDescription = "원본 영수증",
+                contentDescription = stringResource(R.string.cd_original_receipt),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxSize()
@@ -160,7 +162,7 @@ fun UploadReceiptPreviewDialog(
             ) {
                 Icon(
                     imageVector = Icons.Filled.Close,
-                    contentDescription = "닫기",
+                    contentDescription = stringResource(R.string.cd_close),
                     tint = Color.White
                 )
             }

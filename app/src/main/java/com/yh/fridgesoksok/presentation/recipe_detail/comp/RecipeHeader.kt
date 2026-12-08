@@ -8,6 +8,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.yh.fridgesoksok.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yh.fridgesoksok.presentation.common.extension.DateFormatter
@@ -33,7 +35,10 @@ fun RecipeHeader(
         Text(
             modifier = Modifier.padding(horizontal = 16.dp),
             // 서버 값(2026-11-13T20:19:04.99) 대신 목록과 같은 형식(2026.11.13)으로 표시
-            text = "생성날짜 ${remember(recipeCreatedAt) { recipeCreatedAt.toFormattedDate(DateFormatter.yyyyMMddDot) }}",
+            text = stringResource(
+                R.string.recipe_created_at,
+                remember(recipeCreatedAt) { recipeCreatedAt.toFormattedDate(DateFormatter.yyyyMMddDot) }
+            ),
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Normal,
             color = CustomGreyColor5

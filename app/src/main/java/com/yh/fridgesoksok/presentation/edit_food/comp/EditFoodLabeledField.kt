@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.edit_food.comp
 
+import com.yh.fridgesoksok.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -48,7 +50,7 @@ fun EditFoodLabeledField(
                 exit = fadeOut() + shrinkVertically()
             ) {
                 Text(
-                    text = "값을 입력해주세요!",
+                    text = stringResource(R.string.hint_value_required),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )

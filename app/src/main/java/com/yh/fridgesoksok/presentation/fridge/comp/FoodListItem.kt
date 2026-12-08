@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.fridge.comp
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -259,7 +260,7 @@ private fun FoodExpiryDate(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(
-            text = "소비기한",
+            text = stringResource(R.string.label_expiry_date),
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Normal,
             color = CustomGreyColor5
