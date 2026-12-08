@@ -55,7 +55,15 @@ class LoginViewModel @Inject constructor(
     /**
      * 소셜 로그인 (카카오, 네이버) 또는 게스트 로그인
      */
+    // 로그인 진행 중 여부 (버튼 연타로 로그인 흐름이 두 번 실행되는 것 방지, 메인 스레드에서만 접근)
+    private var loginInProgress = false
+
     fun createUserOnChannel(channel: Channel) {
+        if (loginInProgress) {
+            Logger.d(TAG, "로그인 진행 중 → 중복 요청 무시: $channel")
+            return
+        }
+        loginInProgress = true
         Logger.i(TAG, "로그인 시도: $channel")
 
         createUserOnChannelUseCase(channel).onEach { result ->
@@ -243,6 +251,7 @@ class LoginViewModel @Inject constructor(
      */
     private fun success() {
         Logger.i(TAG, "로그인 성공")
+        loginInProgress = false
         _state.value = LoginState.Success
     }
 
@@ -253,6 +262,7 @@ class LoginViewModel @Inject constructor(
      */
     private fun fail(reason: String, status: Int? = null) {
         Logger.e(TAG, "$reason → 로그인 실패")
+        loginInProgress = false
         _state.value = LoginState.Error
 
         val message = loginErrorMessage(status) ?: return

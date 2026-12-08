@@ -3,22 +3,20 @@ package com.yh.fridgesoksok.presentation.common.extension
 import android.graphics.Bitmap
 import java.io.ByteArrayOutputStream
 
+// 영수증 OCR 용 업로드 크기: 긴 영수증도 글씨가 뭉개지지 않도록 긴 변 기준으로 제한
+internal const val RECEIPT_UPLOAD_MAX_SIDE = 2000
+// JPEG 품질 100 은 용량만 크고 인식률 차이가 없어 90 사용
+internal const val RECEIPT_UPLOAD_QUALITY = 90
+
 /**
- * 최대 크기에 맞게 축소(확대는 하지 않음)한 뒤 JPEG 바이트로 변환
+ * 긴 변이 [maxSide] 를 넘으면 비율을 유지해 축소(확대는 하지 않음)한 뒤 JPEG 바이트로 변환
  * 원본 Bitmap은 recycle 하지 않는다.
  */
 fun Bitmap.toResizedJpegBytes(
-    maxWidth: Int = 1080,
-    maxHeight: Int = 1080,
-    quality: Int = 100
+    maxSide: Int = RECEIPT_UPLOAD_MAX_SIDE,
+    quality: Int = RECEIPT_UPLOAD_QUALITY
 ): ByteArray {
-    val ratio = minOf(maxWidth.toFloat() / width, maxHeight.toFloat() / height, 1f)
-    val resized = if (ratio < 1f) {
-        Bitmap.createScaledBitmap(this, (width * ratio).toInt(), (height * ratio).toInt(), true)
-    } else {
-        this
-    }
-
+    val resized = scaledToMaxSide(maxSide)
     return try {
         ByteArrayOutputStream().use { outputStream ->
             resized.compress(Bitmap.CompressFormat.JPEG, quality, outputStream)
@@ -27,4 +25,23 @@ fun Bitmap.toResizedJpegBytes(
     } finally {
         if (resized !== this) resized.recycle()
     }
+}
+
+/** 긴 변이 [maxSide] 이하가 되도록 축소한 Bitmap (이미 작으면 자기 자신) */
+fun Bitmap.scaledToMaxSide(maxSide: Int): Bitmap {
+    val ratio = scaleRatioForMaxSide(width, height, maxSide)
+    if (ratio >= 1f) return this
+    return Bitmap.createScaledBitmap(
+        this,
+        (width * ratio).toInt().coerceAtLeast(1),
+        (height * ratio).toInt().coerceAtLeast(1),
+        true
+    )
+}
+
+/** 긴 변을 [maxSide] 에 맞추는 축소 비율 (축소가 필요 없으면 1) */
+internal fun scaleRatioForMaxSide(width: Int, height: Int, maxSide: Int): Float {
+    val longSide = maxOf(width, height)
+    if (longSide <= 0 || longSide <= maxSide) return 1f
+    return maxSide.toFloat() / longSide
 }
