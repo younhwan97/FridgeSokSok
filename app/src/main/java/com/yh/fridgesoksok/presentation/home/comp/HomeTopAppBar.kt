@@ -155,8 +155,8 @@ fun HomeTopAppBar(
                         )
                         Image(
                             modifier = Modifier.clickable { onClickAiRecipeBtn() },
-                            painter = painterResource(R.drawable.ai),
-                            contentDescription = null,
+                            painter = painterResource(R.drawable.recipe_button),
+                            contentDescription = stringResource(R.string.ai_recipe_title),
                             contentScale = ContentScale.None
                         )
                     }

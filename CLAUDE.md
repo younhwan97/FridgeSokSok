@@ -93,7 +93,7 @@ Base URL is defined as `BuildConfig.BASE_URL` in `app/build.gradle.kts`.
 - `AppInitializerViewModel` seeds the Room food dictionary from `assets/initial.csv`; runs under a process-wide `Mutex` and deletes existing rows before re-inserting.
 
 ### Notifications
-- Home 🔔 (`presentation/expiry`): `ExpiryAlerts.from(foods)` groups expired / today / within `SOON_DAYS` (3) foods computed from the fridge list (no server notification history exists). `FridgeScreen` reports `foods` to `HomeViewModel.updateFridgeFoods`; `ExpiryAlertSheet` (ModalBottomSheet) opens EditFood on tap. Bell art is `res/drawable/bell.xml` (same 40dp circle style as `ai.png`).
+- Home 🔔 (`presentation/expiry`): `ExpiryAlerts.from(foods)` groups expired / today / within `SOON_DAYS` (3) foods computed from the fridge list (no server notification history exists). `FridgeScreen` reports `foods` to `HomeViewModel.updateFridgeFoods`; `ExpiryAlertSheet` (ModalBottomSheet) opens EditFood on tap. Bell art is `res/drawable/bell.xml` (same 40dp circle style as the AI recipe button `recipe_button.xml`, fork + spoon like the Recipe tab icon).
 - FCM: foreground messages are shown by `AppFirebaseMessagingService.onMessageReceived` on channel `"default"` (created in `FridgeApplication`, also set as `default_notification_channel_id` for background messages).
 
 ### Server Behavior Notes
