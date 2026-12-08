@@ -53,6 +53,11 @@ Test layout:
 - ViewModel tests use `MainDispatcherRule` (StandardTestDispatcher); call `mainDispatcherRule.advance()` to run pending coroutines. One-shot events (SharedFlow) are collected with `backgroundScope.launch(UnconfinedTestDispatcher(testScheduler))` before acting.
 - Instrumented tests (`app/src/androidTest`): Room DAO, repository + in-memory Room, Compose components, E2E. `flowWithResource` emits `Loading` first, so await the final result (`first { it !is Resource.Loading }`, see `result()` helper) instead of `.first()`.
 
+### Release / CI
+- Release builds run R8 (`isMinifyEnabled` + `isShrinkResources`). Keep rules in `app/proguard-rules.pro`: Gson models in `remote/model` and `local/model/CachedFood` must stay unobfuscated. After changing models or adding reflection-based libraries, run `./gradlew assembleRelease` and smoke-test the release APK (sign with the debug key via apksigner for the emulator).
+- GitHub Actions (`.github/workflows/ci.yml`) runs `testDebugUnitTest assembleDebug` on pushes to main and PRs with dummy `local.properties`/`google-services.json` and `USE_MOCK_API=true`.
+- OkHttp timeouts: connect 15s, read/write 90s (AI recipe generation and receipt OCR can be slow).
+
 ### Linting
 ```bash
 # Run lint on default variant
@@ -140,7 +145,8 @@ presentation/ → domain/ → data/ → (remote/ + local/)
 
 #### **Local Layer** (`local/`)
 - Room database with `FoodDao` (local food dictionary for search suggestions, seeded from `initial.csv`)
-- User info, tokens and API usage are stored in SharedPreferences (`user_info`) via `LocalUserDataSourceImpl`
+- User info, tokens and API usage are stored in SharedPreferences (`user_info`) via `LocalUserDataSourceImpl`. Access/refresh tokens are encrypted with an Android Keystore AES/GCM key (`local/security/TokenCipher.kt`, stored as `enc1:...`); legacy plaintext tokens are re-encrypted on the next `loadUser()`
+- Last fetched fridge food list is cached as JSON in `filesDir/food_cache` (`LocalFoodCacheDataSource`). `FoodRepository.getFoods` returns it as `Resource.Error.data` on `STATUS_NETWORK_ERROR`; cleared on logout/withdraw. Onboarding enters Home offline on network errors when a session with `defaultFridgeId` is stored, otherwise shows the retry screen (never the login screen for network errors)
 - LocalDataSource implementations for database queries
 - Room entities (e.g., `FoodLocal`)
 
@@ -313,7 +319,8 @@ When working with features, follow these patterns:
 ## Code Modification Guidelines
 
 ### When Modifying ViewModels
-- Show user-facing messages from `StringResources`, never raw `Resource.Error.message` (e.g. `loginErrorMessage(status)` in `LoginViewModel`). Do not log tokens or whole user models.
+- Show user-facing messages from `StringResources` (IDs of `res/values/strings.xml`; ViewModels emit `@StringRes Int`, screens call `context.getString` / `stringResource`), never raw `Resource.Error.message` (e.g. `loginErrorMessage(status)` in `LoginViewModel`). Do not log tokens (including FCM tokens) or whole user models.
+- Background work that must outlive a screen/service uses the Hilt `@ApplicationScope` CoroutineScope (`di/CoroutineModule.kt`).
 - Use private mutable backing properties: `private val _state = MutableStateFlow(...)`
 - Expose immutable public properties: `val state = _state.asStateFlow()`
 - For cross-component events, prefer SharedFlow triggers over shared ViewModels

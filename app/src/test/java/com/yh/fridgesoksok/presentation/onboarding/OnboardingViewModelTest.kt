@@ -106,4 +106,30 @@ class OnboardingViewModelTest {
 
         assertEquals(OnboardingState.Error, viewModel.state.value)
     }
+
+    @Test
+    fun `인터넷이 없어도 로그인해 둔 사용자는 오프라인으로 홈에 들어가야 한다`() = runTest {
+        fakeUserRepository.reissueError = Resource.Error("timeout", status = Resource.STATUS_NETWORK_ERROR)
+
+        viewModel.start()
+        mainDispatcherRule.advance()
+
+        assertEquals(OnboardingState.Success, viewModel.state.value)
+    }
+
+    @Test
+    fun `인터넷이 없고 냉장고 정보도 없으면 로그인 화면이 아니라 재시도 화면이어야 한다`() = runTest {
+        runBlocking {
+            fakeUserRepository.saveUser(
+                User("user-1", "access", "refresh", "tester", "GUEST", defaultFridgeId = "")
+            ).first()
+        }
+        fakeUserRepository.reissueError = Resource.Error("timeout", status = Resource.STATUS_NETWORK_ERROR)
+
+        viewModel.start()
+        mainDispatcherRule.advance()
+
+        assertEquals(OnboardingState.Error, viewModel.state.value)
+        assertEquals(false, viewModel.isServerConnected.value)
+    }
 }

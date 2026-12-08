@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.login
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,7 +13,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -35,7 +36,8 @@ fun LoginScreen(
 ) {
     val systemUiController = rememberSystemUiController()
     val snackBarHostState = remember { SnackbarHostState() }
-    val loginState by viewModel.state.collectAsState()
+    val context = LocalContext.current
+    val loginState by viewModel.state.collectAsStateWithLifecycle()
 
     // 하단 바 색상 설정
     SideEffect {
@@ -45,7 +47,7 @@ fun LoginScreen(
     // 에러 메시지를 스낵바로 표시
     LaunchedEffect(Unit) {
         viewModel.errorMessage.collectLatest { message ->
-            snackBarHostState.showSnackbar(message)
+            snackBarHostState.showSnackbar(context.getString(message))
         }
     }
 

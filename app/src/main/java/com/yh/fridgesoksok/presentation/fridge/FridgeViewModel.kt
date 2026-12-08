@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.fridge
 
+import androidx.annotation.StringRes
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,6 +14,7 @@ import com.yh.fridgesoksok.domain.usecase.UpdateFoodUseCase
 import com.yh.fridgesoksok.presentation.common.constants.HttpConstants.HTTP_TOO_MANY_REQUESTS
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.FOOD_DELETE_FAILED
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.FOOD_LOAD_FAILED
+import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.FOOD_LOAD_OFFLINE
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.FOOD_UPDATE_FAILED
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.RECIPE_GENERATION_FAILED
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.RECIPE_GENERATION_QUOTA_EXCEEDED
@@ -67,7 +69,7 @@ class FridgeViewModel @Inject constructor(
     val selectedFoods = _selectedFoods.asStateFlow()
 
     // 사용자에게 보여줄 에러 메시지 (스낵바)
-    private val _errorMessage = MutableSharedFlow<String>()
+    private val _errorMessage = MutableSharedFlow<Int>() // @StringRes
     val errorMessage = _errorMessage.asSharedFlow()
 
     // 레시피 생성 완료 이벤트
@@ -236,11 +238,19 @@ class FridgeViewModel @Inject constructor(
                 }
 
                 is Resource.Error -> {
-                    // 이미 표시 중인 목록이 있으면 유지하고 알림만 표시
-                    if (_foods.value.isEmpty()) {
-                        _state.value = FridgeState.Error
-                    } else {
-                        _errorMessage.emit(FOOD_LOAD_FAILED)
+                    val cached = result.data
+                    when {
+                        // 인터넷이 없고 화면이 비어 있으면 마지막으로 불러온 목록을 보여준다
+                        _foods.value.isEmpty() && cached != null -> {
+                            _foods.value = cached.map { it.toPresentation() }.sortedBy { it.expiryDate }
+                            _state.value = FridgeState.Success
+                            _errorMessage.emit(FOOD_LOAD_OFFLINE)
+                        }
+                        // 이미 표시 중인 목록이 있으면 유지하고 알림만 표시
+                        _foods.value.isNotEmpty() -> _errorMessage.emit(
+                            if (result.status == Resource.STATUS_NETWORK_ERROR) FOOD_LOAD_OFFLINE else FOOD_LOAD_FAILED
+                        )
+                        else -> _state.value = FridgeState.Error
                     }
                 }
             }
@@ -431,5 +441,5 @@ sealed class RecipeGenerationState {
  */
 sealed class RecipeGenerationEvent {
     data object Success : RecipeGenerationEvent()
-    data class Error(val message: String) : RecipeGenerationEvent()
+    data class Error(@StringRes val message: Int) : RecipeGenerationEvent()
 }

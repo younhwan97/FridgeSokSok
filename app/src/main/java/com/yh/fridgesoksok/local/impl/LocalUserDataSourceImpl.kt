@@ -5,10 +5,12 @@ import android.content.SharedPreferences
 import com.yh.fridgesoksok.data.local.LocalUserDataSource
 import com.yh.fridgesoksok.data.model.ApiUsageEntity
 import com.yh.fridgesoksok.data.model.UserEntity
+import com.yh.fridgesoksok.local.security.TokenCipher
 import javax.inject.Inject
 
 class LocalUserDataSourceImpl @Inject constructor(
-    private val context: Context
+    private val context: Context,
+    private val tokenCipher: TokenCipher
 ) : LocalUserDataSource {
 
     companion object {
@@ -34,10 +36,21 @@ class LocalUserDataSourceImpl @Inject constructor(
 
     override fun loadUser(): UserEntity {
         val prefs = getPreferences()
+        val storedAccess = prefs.getString(KEY_ACCESS_TOKEN, null).orEmpty()
+        val storedRefresh = prefs.getString(KEY_REFRESH_TOKEN, null).orEmpty()
+        // 복호화 실패(키 분실 등)는 빈 토큰 → 온보딩에서 재로그인으로 이어진다
+        val accessToken = tokenCipher.decrypt(storedAccess).orEmpty()
+        val refreshToken = tokenCipher.decrypt(storedRefresh).orEmpty()
+
+        // 암호화 이전 버전이 평문으로 저장한 토큰은 읽은 김에 암호화해 다시 저장 (로그인 유지)
+        if (tokenCipher.isLegacyPlain(storedAccess) || tokenCipher.isLegacyPlain(storedRefresh)) {
+            updateTokens(accessToken, refreshToken)
+        }
+
         return UserEntity(
             id = prefs.getString(KEY_ID, null).orEmpty(),
-            accessToken = prefs.getString(KEY_ACCESS_TOKEN, null).orEmpty(),
-            refreshToken = prefs.getString(KEY_REFRESH_TOKEN, null).orEmpty(),
+            accessToken = accessToken,
+            refreshToken = refreshToken,
             username = prefs.getString(KEY_USERNAME, null).orEmpty(),
             accountType = prefs.getString(KEY_ACCOUNT_TYPE, null).orEmpty(),
             defaultFridgeId = prefs.getString(KEY_DEFAULT_FRIDGE_ID, null).orEmpty()
@@ -53,8 +66,8 @@ class LocalUserDataSourceImpl @Inject constructor(
     private fun putUser(userEntity: UserEntity): Boolean =
         editAndCommit {
             putString(KEY_ID, userEntity.id)
-            putString(KEY_ACCESS_TOKEN, userEntity.accessToken)
-            putString(KEY_REFRESH_TOKEN, userEntity.refreshToken)
+            putString(KEY_ACCESS_TOKEN, tokenCipher.encrypt(userEntity.accessToken))
+            putString(KEY_REFRESH_TOKEN, tokenCipher.encrypt(userEntity.refreshToken))
             putString(KEY_USERNAME, userEntity.username)
             putString(KEY_ACCOUNT_TYPE, userEntity.accountType)
             putString(KEY_DEFAULT_FRIDGE_ID, userEntity.defaultFridgeId)
@@ -72,8 +85,8 @@ class LocalUserDataSourceImpl @Inject constructor(
 
     override fun updateTokens(accessToken: String, refreshToken: String): Boolean =
         editAndCommit {
-            putString(KEY_ACCESS_TOKEN, accessToken)
-            putString(KEY_REFRESH_TOKEN, refreshToken)
+            putString(KEY_ACCESS_TOKEN, tokenCipher.encrypt(accessToken))
+            putString(KEY_REFRESH_TOKEN, tokenCipher.encrypt(refreshToken))
         }
 
     override suspend fun updateUserFcmToken(fcmToken: String): Boolean =

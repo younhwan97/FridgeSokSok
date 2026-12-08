@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.account
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,7 +11,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,7 +50,7 @@ fun AccountScreen(
     // OS 시스템 알림권한
     val hasSystemNotificationPermission by rememberNotificationPermissionState()
     // 유저 개인 설정값 (기한알림, 자동삭제, 레시피재료)
-    val userSetting by viewModel.userSetting.collectAsState()
+    val userSetting by viewModel.userSetting.collectAsStateWithLifecycle()
     // 다이얼로그 표시 상태 (로그아웃, 회원탈퇴, 권한설정)
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showWithdrawDialog by remember { mutableStateOf(false) }
@@ -63,7 +63,7 @@ fun AccountScreen(
         // 서버처리 실패 시 스낵바 메시징
         launch {
             viewModel.errorMessage.collectLatest {
-                snackbarHostState.showSnackbar(it)
+                snackbarHostState.showSnackbar(context.getString(it))
             }
         }
 

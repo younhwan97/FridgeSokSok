@@ -56,7 +56,7 @@ class UploadViewModel @Inject constructor(
     private val processedFoodIds = Collections.synchronizedSet(mutableSetOf<String>())
 
     // 에러 메시지
-    private val _errorMessage = MutableSharedFlow<String>()
+    private val _errorMessage = MutableSharedFlow<Int>() // @StringRes
     val errorMessage = _errorMessage.asSharedFlow()
 
     // 식품 추가 완료 이벤트 (추가된 식품 개수)

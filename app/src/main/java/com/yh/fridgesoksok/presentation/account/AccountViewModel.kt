@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.account
 
+import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.LOGOUT_FAILED
+import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.WITHDRAW_FAILED
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yh.fridgesoksok.common.Resource
@@ -35,7 +37,7 @@ class AccountViewModel @Inject constructor(
     private val _userSetting = MutableStateFlow<UserSettingModel?>(null)
     val userSetting = _userSetting.asStateFlow()
 
-    private val _errorMessage = MutableSharedFlow<String>()
+    private val _errorMessage = MutableSharedFlow<Int>() // @StringRes
     val errorMessage = _errorMessage.asSharedFlow()
 
     private val _successServerRequest = MutableSharedFlow<Unit>()
@@ -116,37 +118,50 @@ class AccountViewModel @Inject constructor(
                     if (result.data == true) {
                         _successServerRequest.emit(Unit)
                     } else {
-                        _errorMessage.emit("로그아웃에 실패했어요 :(")
+                        _errorMessage.emit(LOGOUT_FAILED)
                     }
                 }
 
-                is Resource.Error -> _errorMessage.emit("로그아웃에 실패했어요 :(")
+                is Resource.Error -> _errorMessage.emit(LOGOUT_FAILED)
                 is Resource.Loading -> Unit
             }
         }.launchIn(viewModelScope)
     }
 
-    fun deleteUser() {
-        viewModelScope.launch {
-            deleteUserUseCase().collect { result ->
-                when (result) {
-                    is Resource.Success -> {
-                        if (result.data == true) {
-                            // 회원탈퇴 성공 후 순차적으로 로그아웃 처리
-                            clearUserUseCase().collect {
-                                // 로그아웃 성공여부와 상관없이, 서버에서 회원탈퇴 처리가 완료됐다면 true 셋팅
-                                if (it !is Resource.Loading) {
-                                    _successServerRequest.emit(Unit)
-                                }
-                            }
-                        } else {
-                            _errorMessage.emit("회원탈퇴에 실패했어요 :(")
-                        }
-                    }
+    // 회원탈퇴 진행 중 여부 (연타로 탈퇴 요청이 두 번 가는 것 방지, 메인 스레드에서만 접근)
+    private var deleteInProgress = false
 
-                    is Resource.Error -> _errorMessage.emit("회원탈퇴에 실패했어요 :(")
-                    is Resource.Loading -> Unit
+    fun deleteUser() {
+        if (deleteInProgress) return
+        deleteInProgress = true
+        viewModelScope.launch {
+            try {
+                runDeleteUser()
+            } finally {
+                deleteInProgress = false
+            }
+        }
+    }
+
+    private suspend fun runDeleteUser() {
+        deleteUserUseCase().collect { result ->
+            when (result) {
+                is Resource.Success -> {
+                    if (result.data == true) {
+                        // 회원탈퇴 성공 후 순차적으로 로그아웃 처리
+                        clearUserUseCase().collect {
+                            // 로그아웃 성공여부와 상관없이, 서버에서 회원탈퇴 처리가 완료됐다면 true 셋팅
+                            if (it !is Resource.Loading) {
+                                _successServerRequest.emit(Unit)
+                            }
+                        }
+                    } else {
+                        _errorMessage.emit(WITHDRAW_FAILED)
+                    }
                 }
+
+                is Resource.Error -> _errorMessage.emit(WITHDRAW_FAILED)
+                is Resource.Loading -> Unit
             }
         }
     }

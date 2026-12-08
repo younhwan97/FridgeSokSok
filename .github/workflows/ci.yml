@@ -1,0 +1,70 @@
+# main 에 올리거나 PR 을 열 때 단위 테스트 + debug 빌드를 자동으로 돌린다
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # 실제 키·Firebase 설정은 저장소에 없으므로 CI 용 가짜 값으로 만든다 (테스트·빌드 확인용, 실행용 아님)
+      - name: Create dummy local.properties and google-services.json
+        run: |
+          cat > local.properties <<'EOF'
+          KAKAO_API_KEY="00000000000000000000000000000000"
+          KAKAO_API_KEY_NO_QUOTES=00000000000000000000000000000000
+          NAVER_CLIENT_ID="ci"
+          NAVER_CLIENT_SECRET="ci"
+          NAVER_CLIENT_APP_NAME="ci"
+          USE_MOCK_API=true
+          EOF
+          cat > app/google-services.json <<'EOF'
+          {
+            "project_info": {
+              "project_number": "000000000000",
+              "project_id": "ci-dummy",
+              "storage_bucket": "ci-dummy.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
+                  "android_client_info": { "package_name": "com.yh.fridgesoksok" }
+                },
+                "oauth_client": [],
+                "api_key": [ { "current_key": "AIzaSyDUMMYDUMMYDUMMYDUMMYDUMMYDUMMYDUM" } ],
+                "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          EOF
+
+      - name: Unit tests + debug build
+        run: ./gradlew testDebugUnitTest assembleDebug --stacktrace
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: app/build/reports/tests/

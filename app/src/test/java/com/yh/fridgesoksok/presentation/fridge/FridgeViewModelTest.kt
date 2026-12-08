@@ -262,8 +262,8 @@ class FridgeViewModelTest {
         assertEquals(target.count + 2, viewModel.foods.value.first().count)
     }
 
-    private fun kotlinx.coroutines.test.TestScope.collectErrorMessages(): List<String> {
-        val messages = mutableListOf<String>()
+    private fun kotlinx.coroutines.test.TestScope.collectErrorMessages(): List<Int> {
+        val messages = mutableListOf<Int>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.errorMessage.collect { messages += it }
         }

@@ -1,5 +1,8 @@
 package com.yh.fridgesoksok.presentation.fridge
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +12,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,7 +33,7 @@ import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.MIN
 import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.SOURCE_HOME
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ButtonText.DELETE
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.DialogMessages.DELETE_FOOD_CONFIRM
-import com.yh.fridgesoksok.presentation.common.constants.StringResources.InfoMessages.foodsAdded
+import com.yh.fridgesoksok.presentation.common.constants.StringResources.InfoMessages.FOODS_ADDED
 import com.yh.fridgesoksok.presentation.fridge.comp.FoodListSection
 import com.yh.fridgesoksok.presentation.fridge.comp.FoodTypeFilter
 import com.yh.fridgesoksok.presentation.fridge.comp.FridgeSearchSection
@@ -51,15 +53,16 @@ fun FridgeScreen(
     homeViewModel: HomeViewModel
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
     // 수량이 1개일 때 - 를 누르면 삭제 전에 확인 (화면 회전 시에도 유지)
     var foodPendingDelete by rememberSaveable { mutableStateOf<FoodModel?>(null) }
 
     // ViewModel 상태 구독
-    val state by viewModel.state.collectAsState()
-    val typingQuery by viewModel.typingQuery.collectAsState() // 사용자가 입력 중인 검색어 (즉시 반영 X)
-    val selectedType by viewModel.selectedType.collectAsState() // 음식 타입 필터 (냉동, 유제품 등)
-    val filteredFoods by viewModel.filteredFoods.collectAsState() // 필터링된 음식 목록 (검색어 + 타입 필터 기준)
-    val selectedFoods by viewModel.selectedFoods.collectAsState() // 선택된 음식 목록 (레시피 생성 시 사용)
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val typingQuery by viewModel.typingQuery.collectAsStateWithLifecycle() // 사용자가 입력 중인 검색어 (즉시 반영 X)
+    val selectedType by viewModel.selectedType.collectAsStateWithLifecycle() // 음식 타입 필터 (냉동, 유제품 등)
+    val filteredFoods by viewModel.filteredFoods.collectAsStateWithLifecycle() // 필터링된 음식 목록 (검색어 + 타입 필터 기준)
+    val selectedFoods by viewModel.selectedFoods.collectAsStateWithLifecycle() // 선택된 음식 목록 (레시피 생성 시 사용)
 
     // 화면 최초 진입 시 데이터 로드
     LaunchedEffect(Unit) {
@@ -72,7 +75,7 @@ fun FridgeScreen(
         handle.getStateFlow<Int?>(KEY_ADDED_FOOD_COUNT, null).collect { count ->
             if (count != null) {
                 handle.remove<Int>(KEY_ADDED_FOOD_COUNT)
-                snackbarHostState.showSnackbar(foodsAdded(count))
+                snackbarHostState.showSnackbar(context.getString(FOODS_ADDED, count))
             }
         }
     }
@@ -116,7 +119,7 @@ fun FridgeScreen(
         // 식품 로드/수정/삭제 실패 알림
         launch {
             viewModel.errorMessage.collect { message ->
-                snackbarHostState.showSnackbar(message)
+                snackbarHostState.showSnackbar(context.getString(message))
             }
         }
 
@@ -136,7 +139,7 @@ fun FridgeScreen(
                         }
                     }
                     is RecipeGenerationEvent.Error -> {
-                        snackbarHostState.showSnackbar(event.message)
+                        snackbarHostState.showSnackbar(context.getString(event.message))
                     }
                 }
             }
@@ -191,8 +194,8 @@ fun FridgeScreen(
         foodPendingDelete?.let { food ->
             ConfirmDialog(
                 title = food.itemName,
-                message = DELETE_FOOD_CONFIRM,
-                confirmText = DELETE,
+                message = stringResource(DELETE_FOOD_CONFIRM),
+                confirmText = stringResource(DELETE),
                 confirmTextColor = CustomErrorColor,
                 confirmContainerColor = MaterialTheme.colorScheme.errorContainer,
                 onConfirm = {

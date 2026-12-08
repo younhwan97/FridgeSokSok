@@ -6,6 +6,7 @@ import com.yh.fridgesoksok.domain.usecase.UpdateUserFcmTokenUseCase
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -15,4 +16,7 @@ interface FcmServiceEntryPoint {
     fun updateLocalUserFcmTokenUseCase(): UpdateLocalUserFcmTokenUseCase
 
     fun loadUserUseCase(): LoadUserUseCase
+
+    @ApplicationScope
+    fun applicationScope(): CoroutineScope
 }

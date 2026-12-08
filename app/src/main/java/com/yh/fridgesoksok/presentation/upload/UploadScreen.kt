@@ -1,12 +1,13 @@
 package com.yh.fridgesoksok.presentation.upload
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,17 +42,18 @@ fun UploadScreen(
     viewModel: UploadViewModel = hiltViewModel()
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
     // 중복처리 제어
     val (canTrigger, triggerCooldown) = rememberActionCooldown(delayMillis = 1400)
 
     // ViewModel 상태 구독
-    val uploadState by viewModel.state.collectAsState()
-    val newFoods by viewModel.newFoods.collectAsState() // 업로드할 음식 목록
-    val receiptPreview by viewModel.receiptPreview.collectAsState() // 원본 영수증 미리보기
+    val uploadState by viewModel.state.collectAsStateWithLifecycle()
+    val newFoods by viewModel.newFoods.collectAsStateWithLifecycle() // 업로드할 음식 목록
+    val receiptPreview by viewModel.receiptPreview.collectAsStateWithLifecycle() // 원본 영수증 미리보기
     var showReceipt by remember { mutableStateOf(false) }
 
     // SharedViewModel 상태 구독
-    val receipt by sharedViewModel.receipt.collectAsState() // 영수증 이미지 (Camera/Gallery에서 셋팅)
+    val receipt by sharedViewModel.receipt.collectAsStateWithLifecycle() // 영수증 이미지 (Camera/Gallery에서 셋팅)
 
     // Camera/Gallery -> Upload 이미지 전달 후 OCR 처리
     LaunchedEffect(receipt) {
@@ -78,7 +80,7 @@ fun UploadScreen(
         // 서버처리 실패 시 스낵바 메시징
         launch {
             viewModel.errorMessage.collectLatest {
-                snackbarHostState.showSnackbar(it)
+                snackbarHostState.showSnackbar(context.getString(it))
             }
         }
     }
