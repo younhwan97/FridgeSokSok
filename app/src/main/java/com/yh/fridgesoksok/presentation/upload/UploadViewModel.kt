@@ -7,6 +7,7 @@ import com.yh.fridgesoksok.common.Resource
 import com.yh.fridgesoksok.domain.usecase.AddFoodsUseCase
 import com.yh.fridgesoksok.domain.usecase.LoadUserUseCase
 import com.yh.fridgesoksok.domain.usecase.UploadReceiptImageUseCase
+import com.yh.fridgesoksok.presentation.common.extension.scaledToMaxSide
 import com.yh.fridgesoksok.presentation.common.extension.toResizedJpegBytes
 import com.yh.fridgesoksok.presentation.common.constants.HttpConstants.HTTP_TOO_MANY_REQUESTS
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.EXPIRY_INPUT_REQUIRED
@@ -151,6 +152,9 @@ class UploadViewModel @Inject constructor(
      * 식품 목록 서버에 추가
      */
     fun addFoods() {
+        // 연타 방지: 이미 업로드 중이면 무시 (Loading 이 오기 전 두 번째 탭도 막도록 즉시 상태 변경)
+        if (_state.value == UploadState.Uploading) return
+        _state.value = UploadState.Uploading
         val fridgeId = loadUserUseCase().defaultFridgeId
 
         addFoodsUseCase(fridgeId, _newFoods.value.map { it.toDomain() }).onEach { result ->
@@ -204,9 +208,4 @@ class UploadViewModel @Inject constructor(
 // 미리보기는 화면에서 확대해 볼 정도면 충분하므로 긴 변 1600px 로 축소 (메모리 절약)
 private const val RECEIPT_PREVIEW_MAX_SIDE = 1600
 
-private fun Bitmap.scaledForPreview(): Bitmap {
-    val longSide = maxOf(width, height)
-    if (longSide <= RECEIPT_PREVIEW_MAX_SIDE) return this
-    val ratio = RECEIPT_PREVIEW_MAX_SIDE.toFloat() / longSide
-    return Bitmap.createScaledBitmap(this, (width * ratio).toInt(), (height * ratio).toInt(), true)
-}
+private fun Bitmap.scaledForPreview(): Bitmap = scaledToMaxSide(RECEIPT_PREVIEW_MAX_SIDE)

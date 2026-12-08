@@ -147,7 +147,7 @@ class FridgeViewModel @Inject constructor(
 
                         val errorMessage = when (result.status) {
                             HTTP_TOO_MANY_REQUESTS -> RECIPE_GENERATION_QUOTA_EXCEEDED
-                            else -> result.message ?: RECIPE_GENERATION_FAILED
+                            else -> RECIPE_GENERATION_FAILED // 서버 오류 원문은 노출하지 않음
                         }
 
                         viewModelScope.launch {
@@ -191,7 +191,7 @@ class FridgeViewModel @Inject constructor(
 
                         val errorMessage = when (result.status) {
                             HTTP_TOO_MANY_REQUESTS -> RECIPE_GENERATION_QUOTA_EXCEEDED
-                            else -> result.message ?: RECIPE_GENERATION_FAILED
+                            else -> RECIPE_GENERATION_FAILED // 서버 오류 원문은 노출하지 않음
                         }
 
                         viewModelScope.launch {

@@ -5,6 +5,7 @@ import android.graphics.Matrix
 import android.media.MediaActionSound
 import android.util.Log
 import androidx.activity.compose.BackHandler
+import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCapture.OnImageCapturedCallback
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
@@ -38,6 +39,7 @@ import com.yh.fridgesoksok.presentation.Screen
 import com.yh.fridgesoksok.presentation.SharedViewModel
 import com.yh.fridgesoksok.presentation.camera.comp.*
 import com.yh.fridgesoksok.presentation.common.util.*
+import com.yh.fridgesoksok.presentation.common.extension.scaleRatioForMaxSide
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -163,6 +165,9 @@ fun CameraScreen(
     }
 }
 
+// 촬영 이미지는 긴 변 2560px 로 축소해 보관 (업로드 2000px·미리보기 1600px 보다 크게, 원본 12MP+ 는 메모리 부담)
+private const val CAPTURE_MAX_SIDE = 2560
+
 private fun captureImage(
     context: android.content.Context,
     controller: LifecycleCameraController,
@@ -173,18 +178,25 @@ private fun captureImage(
         ContextCompat.getMainExecutor(context),
         object : OnImageCapturedCallback() {
             override fun onCaptureSuccess(image: ImageProxy) {
-                super.onCaptureSuccess(image)
-                val matrix = Matrix().apply {
-                    postRotate(image.imageInfo.rotationDegrees.toFloat())
+                // 기본 구현(super)은 image 를 바로 닫으므로 호출하지 않고, 다 읽은 뒤 직접 닫는다
+                val bitmap = try {
+                    val source = image.toBitmap()
+                    // 회전 + 축소를 한 번에 (원본 해상도 Bitmap 을 두 장 들고 있지 않도록)
+                    val ratio = scaleRatioForMaxSide(source.width, source.height, CAPTURE_MAX_SIDE)
+                    val matrix = Matrix().apply {
+                        postRotate(image.imageInfo.rotationDegrees.toFloat())
+                        if (ratio < 1f) postScale(ratio, ratio)
+                    }
+                    val result = Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
+                    if (result !== source) source.recycle()
+                    result
+                } catch (e: Exception) {
+                    onError(ImageCaptureException(ImageCapture.ERROR_UNKNOWN, "촬영 이미지 변환 실패", e))
+                    null
+                } finally {
+                    image.close()
                 }
-                onSuccess(
-                    Bitmap.createBitmap(
-                        image.toBitmap(),
-                        0, 0,
-                        image.width, image.height,
-                        matrix, true
-                    )
-                )
+                bitmap?.let(onSuccess)
             }
 
             override fun onError(exception: ImageCaptureException) {
