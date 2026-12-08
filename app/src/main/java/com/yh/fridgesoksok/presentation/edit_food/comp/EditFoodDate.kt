@@ -1,5 +1,8 @@
 package com.yh.fridgesoksok.presentation.edit_food.comp
 
+import com.yh.fridgesoksok.R
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -130,10 +133,10 @@ fun EditFoodDateSelector(
                         },
                         enabled = pagerState.currentPage > 0
                     ) {
-                        Icon(Icons.Default.ChevronLeft, contentDescription = "이전 달")
+                        Icon(Icons.Default.ChevronLeft, contentDescription = stringResource(R.string.cd_previous_month))
                     }
                     Text(
-                        text = currentMonth.format(DateTimeFormatter.ofPattern("yyyy년 M월")),
+                        text = currentMonth.format(DateTimeFormatter.ofPattern(stringResource(R.string.calendar_month_pattern))),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -147,14 +150,14 @@ fun EditFoodDateSelector(
                         },
                         enabled = pagerState.currentPage < totalMonths - 1
                     ) {
-                        Icon(Icons.Default.ChevronRight, contentDescription = "다음 달")
+                        Icon(Icons.Default.ChevronRight, contentDescription = stringResource(R.string.cd_next_month))
                     }
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    listOf("일", "월", "화", "수", "목", "금", "토").forEach {
+                    stringArrayResource(R.array.weekdays_short).forEach {
                         Text(
                             text = it,
                             modifier = Modifier.weight(1f),
@@ -231,7 +234,7 @@ fun EditFoodDateSelector(
                 ) {
                     TextButton(onClick = onDismissRequest) {
                         Text(
-                            text = "취소",
+                            text = stringResource(R.string.button_cancel),
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
@@ -240,7 +243,7 @@ fun EditFoodDateSelector(
                         onDismissRequest()
                     }) {
                         Text(
-                            text = "확인",
+                            text = stringResource(R.string.button_confirm),
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }

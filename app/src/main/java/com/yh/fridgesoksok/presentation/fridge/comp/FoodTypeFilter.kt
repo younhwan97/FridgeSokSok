@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.fridge.comp
 
+import com.yh.fridgesoksok.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
@@ -34,7 +36,7 @@ fun FoodTypeFilter(
             FilterChip(
                 modifier = Modifier.height(36.dp),
                 shape = RoundedCornerShape(24.dp),
-                label = { Text(type.label) },
+                label = { Text(stringResource(type.label)) },
                 selected = type == selectedType,
                 onClick = { onTypeSelected(type) },
                 colors = FilterChipDefaults.filterChipColors(

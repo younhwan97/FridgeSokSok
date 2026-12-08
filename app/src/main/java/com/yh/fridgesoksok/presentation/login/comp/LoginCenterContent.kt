@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.login.comp
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -30,14 +31,14 @@ fun LoginCenterContent() {
             val textPlaceable = subcompose("text") {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = "냉장고 속속에\n오신 것을 환영합니다!",
+                        text = stringResource(R.string.login_welcome_title),
                         style = MaterialTheme.typography.headlineLarge,
                         textAlign = TextAlign.Center,
                         color = CustomGreyColor7
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "3초 가입으로 지금바로 시작해보세요.",
+                        text = stringResource(R.string.login_welcome_message),
                         style = MaterialTheme.typography.bodyLarge,
                         color = CustomGreyColor5
                     )

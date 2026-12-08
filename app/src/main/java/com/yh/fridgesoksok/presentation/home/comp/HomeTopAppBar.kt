@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.home.comp
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,14 +57,14 @@ fun HomeTopAppBar(
                 title = {
                     Column {
                         Text(
-                            text = "AI 레시피 추천",
+                            text = stringResource(R.string.ai_recipe_title),
                             style = MaterialTheme.typography.headlineMedium,
                             color = CustomGreyColor7
                         )
                         // 오늘 남은 레시피 생성 횟수
                         recipeRemaining?.let { remaining ->
                             Text(
-                                text = if (remaining > 0) "오늘 ${remaining}회 남았어요" else "오늘 횟수를 다 썼어요",
+                                text = if (remaining > 0) stringResource(R.string.quota_recipe_remaining, remaining) else stringResource(R.string.quota_used_up),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (remaining > 0) MaterialTheme.colorScheme.primary else CustomGreyColor5
                             )
@@ -89,7 +90,7 @@ fun HomeTopAppBar(
                             )
                         ) {
                             Text(
-                                text = "전체 해제",
+                                text = stringResource(R.string.button_deselect_all),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = CustomGreyColor1
                             )
@@ -109,7 +110,7 @@ fun HomeTopAppBar(
                             )
                         ) {
                             Text(
-                                text = "전체 선택",
+                                text = stringResource(R.string.button_select_all),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = CustomGreyColor1
                             )

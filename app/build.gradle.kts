@@ -55,6 +55,20 @@ android {
         buildConfigField("String", "NAVER_CLIENT_APP_NAME", properties.getProperty("NAVER_CLIENT_APP_NAME"))
     }
 
+    // 공용 debug 서명 키: 저장소 루트 keystore/debug.keystore 가 있으면 사용 → PC 마다 카카오 키 해시가 같아짐.
+    // 공개 저장소라 키 파일은 git 에 올리지 않는다 (.gitignore). 파일은 팀원끼리 직접 전달하고, 없으면 PC 기본 키 사용.
+    val sharedDebugKeystore = rootProject.file("keystore/debug.keystore")
+    signingConfigs {
+        getByName("debug") {
+            if (sharedDebugKeystore.exists()) {
+                storeFile = sharedDebugKeystore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
+    }
+
     buildTypes {
         release {
             // release 빌드는 local.properties 설정과 관계없이 항상 실제 서버 사용

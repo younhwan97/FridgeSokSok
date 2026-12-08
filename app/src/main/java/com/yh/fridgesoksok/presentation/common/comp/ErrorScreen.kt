@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.common.comp
 
+import com.yh.fridgesoksok.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -20,7 +22,7 @@ import com.yh.fridgesoksok.presentation.theme.CustomGreyColor5
 
 @Composable
 fun ErrorScreen(
-    message: String = "데이터를 읽어오는데 실패했어요 😢😢",
+    message: String = stringResource(R.string.error_data_load_failed),
     onRefreshClick: () -> Unit = {}
 ) {
     Column(
@@ -34,7 +36,7 @@ fun ErrorScreen(
             Icon(
                 modifier = Modifier.size(48.dp),
                 imageVector = Icons.Default.Refresh,
-                contentDescription = "다시 시도",
+                contentDescription = stringResource(R.string.button_retry),
                 tint = MaterialTheme.colorScheme.primary
             )
         }

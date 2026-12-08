@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.edit_food.comp
 
+import com.yh.fridgesoksok.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,7 +54,7 @@ fun EditFoodName(
             ) {
                 if (foodName.isEmpty()) {
                     Text(
-                        text = "식품 이름을 적어주세요!",
+                        text = stringResource(R.string.hint_food_name),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Normal,
                         color = CustomGreyColor4,

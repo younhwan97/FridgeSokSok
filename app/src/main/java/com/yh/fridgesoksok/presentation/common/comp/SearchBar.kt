@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.common.comp
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -59,7 +60,7 @@ fun SearchBar(
                 Box(modifier = Modifier.weight(1f)) {
                     if (value.isEmpty()) {
                         Text(
-                            text = "검색할 내용을 입력해주세요!",
+                            text = stringResource(R.string.hint_search),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Normal,
                             color = CustomGreyColor4

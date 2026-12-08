@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.login.comp
 
+import com.yh.fridgesoksok.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
@@ -102,7 +104,7 @@ fun BubbleText() {
 
         Text(
             modifier = Modifier.offset(y = (-tailHeightDp / 2)),
-            text = "3초만에 로그인하기",
+            text = stringResource(R.string.login_bubble),
             style = MaterialTheme.typography.bodySmall,
             color = CustomGreyColor7,
         )

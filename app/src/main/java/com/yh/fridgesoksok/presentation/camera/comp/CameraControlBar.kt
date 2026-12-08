@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.camera.comp
 
+import com.yh.fridgesoksok.R
+import androidx.compose.ui.res.stringResource
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -51,7 +53,7 @@ fun CameraControlBar(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "사진",
+                    text = stringResource(R.string.camera_photo),
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.Yellow,
                 )
@@ -75,7 +77,7 @@ fun CameraControlBar(
                 modifier = Modifier.weight(1f)
             ) {
                 Text(
-                    text = "나가기",
+                    text = stringResource(R.string.camera_exit),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.White
                 )
@@ -86,7 +88,7 @@ fun CameraControlBar(
                 modifier = Modifier.weight(1f)
             ) {
                 Text(
-                    text = "다시찍기",
+                    text = stringResource(R.string.camera_retake),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.White
                 )
@@ -100,7 +102,7 @@ fun CameraControlBar(
                 modifier = Modifier.weight(1f)
             ) {
                 Text(
-                    text = "사용하기",
+                    text = stringResource(R.string.camera_use),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.Yellow
                 )

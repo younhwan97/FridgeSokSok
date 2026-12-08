@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.login.comp
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -94,7 +95,7 @@ fun OutlinedGuestLoginButton(
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = "임시로 로그인하기",
+            text = stringResource(R.string.login_guest),
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.SemiBold,
             color = CustomGreyColor5

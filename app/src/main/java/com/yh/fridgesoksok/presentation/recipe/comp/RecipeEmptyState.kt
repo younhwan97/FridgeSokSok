@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.recipe.comp
 
+import com.yh.fridgesoksok.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,7 +60,7 @@ fun RecipeEmptyState(
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = if (isSearching) "검색 결과가 없어요" else "아직 만든 레시피가 없어요",
+            text = if (isSearching) stringResource(R.string.recipe_empty_search_title) else stringResource(R.string.recipe_empty_title),
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -69,9 +71,9 @@ fun RecipeEmptyState(
 
         Text(
             text = if (isSearching) {
-                "다른 이름으로 검색해보세요"
+                stringResource(R.string.recipe_empty_search_message)
             } else {
-                "냉장고 화면 오른쪽 위 AI 버튼을 눌러\n냉장고 재료로 레시피를 만들어보세요"
+                stringResource(R.string.recipe_empty_message)
             },
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),

@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.home.comp
 
+import com.yh.fridgesoksok.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -60,7 +62,7 @@ fun FloatingActionButton(
             if (!expanded)
                 Text(
                     modifier = Modifier.padding(start = 4.dp),
-                    text = "추가",
+                    text = stringResource(R.string.button_add_short),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onPrimary,
                     fontWeight = FontWeight(500),

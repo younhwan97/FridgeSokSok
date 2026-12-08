@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.edit_food.comp
 
+import com.yh.fridgesoksok.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,7 +41,7 @@ fun EditFoodType(
         onExpandedChange = { expanded = !expanded }
     ) {
         TextField(
-            value = selectedType.label,
+            value = stringResource(selectedType.label),
             onValueChange = {},
             readOnly = true,
             modifier = Modifier
@@ -72,7 +74,7 @@ fun EditFoodType(
                     modifier = Modifier.background(MaterialTheme.colorScheme.background),
                     text = {
                         Text(
-                            text = type.label,
+                            text = stringResource(type.label),
                             style = MaterialTheme.typography.bodyMedium
                         )
                     },

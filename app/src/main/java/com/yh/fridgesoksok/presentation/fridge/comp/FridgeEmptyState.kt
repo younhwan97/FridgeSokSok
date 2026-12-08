@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.fridge.comp
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -42,7 +43,7 @@ fun FridgeEmptyState(
 
         // 메인 메시지
         Text(
-            text = "냉장고가 비어있어요",
+            text = stringResource(R.string.fridge_empty_title),
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -53,7 +54,7 @@ fun FridgeEmptyState(
 
         // 안내 메시지
         Text(
-            text = "오른쪽 하단 + 버튼을 눌러\n음식을 추가해보세요",
+            text = stringResource(R.string.fridge_empty_message),
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             textAlign = TextAlign.Center,

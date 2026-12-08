@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.onboarding
 
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.app.Activity
 import androidx.activity.compose.LocalActivity
@@ -115,9 +116,9 @@ fun OnboardingScreen(
                 // 진행 상태 텍스트
                 Text(
                     text = if (!isInitDone) {
-                        "앱 초기화 중..."
+                        stringResource(R.string.onboarding_initializing)
                     } else {
-                        "로그인 확인 중..."
+                        stringResource(R.string.onboarding_checking_login)
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onPrimary
@@ -146,8 +147,8 @@ fun OnboardingScreen(
     if (!isServerConnected) {
         val context = LocalContext.current
         ConfirmDialog(
-            message = "서버 연결에 실패하였습니다 :(\n네트워크 연결을 확인해주세요.",
-            confirmText = "재시도",
+            message = stringResource(R.string.error_server_connection),
+            confirmText = stringResource(R.string.button_retry_short),
             confirmTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
             confirmTextVisibility = true,
             confirmContainerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -155,7 +156,7 @@ fun OnboardingScreen(
                 onboardingViewModel.retryOnboarding()
             },
             dismissTextVisibility = true,
-            dismissText = "종료",
+            dismissText = stringResource(R.string.button_exit),
             onDismiss = {
                 (context as? Activity)?.finishAffinity()
             }

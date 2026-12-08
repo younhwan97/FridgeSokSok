@@ -28,6 +28,8 @@ class LocalUserDataSourceImpl @Inject constructor(
 
     private fun getPreferences(): SharedPreferences = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
 
+    // 저장 성공 여부가 필요해 commit 결과를 돌려준다 (KTX edit(commit = true) 는 결과를 돌려주지 않음)
+    @Suppress("UseKtx")
     private inline fun editAndCommit(block: SharedPreferences.Editor.() -> Unit): Boolean {
         return getPreferences().edit().apply {
             block()

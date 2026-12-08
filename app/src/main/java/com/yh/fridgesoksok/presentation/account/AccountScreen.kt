@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.account
 
+import com.yh.fridgesoksok.R
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -92,7 +94,7 @@ fun AccountScreen(
             // 냉장고 섹션
             SettingSection(Constants.FRIDGE) {
                 SettingSwitchRow(
-                    label = "소비기한 알림",
+                    label = stringResource(R.string.account_setting_expiry_alert),
                     checked = userSetting?.receiveNotification?.let { hasSystemNotificationPermission && it }
                 ) {
                     if (hasSystemNotificationPermission) {
@@ -105,7 +107,7 @@ fun AccountScreen(
                 }
 
                 SettingSwitchRow(
-                    label = "소비기한 지난식품 자동삭제",
+                    label = stringResource(R.string.account_setting_auto_delete),
                     checked = userSetting?.autoDeleteExpiredFoods
                 ) {
                     triggerCooldown()
@@ -117,7 +119,7 @@ fun AccountScreen(
             /*
             SettingSection(Constants.RECIPE) {
                 SettingSwitchRow(
-                    label = "레시피 생성시 모든재료 사용",
+                    label = stringResource(R.string.account_setting_use_all_ingredients),
                     checked = userSetting?.useAllIngredients
                 ) {
                     triggerCooldown()
@@ -129,7 +131,7 @@ fun AccountScreen(
             // 서비스 섹션
             SettingSection(Constants.SERVICE) {
                 SettingActionRow(
-                    label = "구독 관리(업데이트 예정)",
+                    label = stringResource(R.string.account_setting_subscription),
                     enabled = false,
                     showArrow = true,
                     textColor = CustomGreyColor3
@@ -140,11 +142,11 @@ fun AccountScreen(
 
             // 기타 섹션
             SettingSection(Constants.ETC) {
-                SettingActionRow("회원탈퇴", textColor = CustomGreyColor5) {
+                SettingActionRow(stringResource(R.string.account_withdraw), textColor = CustomGreyColor5) {
                     showWithdrawDialog = true
                 }
 
-                SettingActionRow("로그아웃") {
+                SettingActionRow(stringResource(R.string.account_logout)) {
                     showLogoutDialog = true
                 }
             }
@@ -153,8 +155,8 @@ fun AccountScreen(
         // 알림권한 확인 다이얼로그
         if (showPermissionDialog) {
             ConfirmDialog(
-                message = "앱 알림을 받으시려면 권한을 켜야 해요.\n\n설정 화면으로 이동할까요?",
-                confirmText = "설정으로 이동",
+                message = stringResource(R.string.dialog_notification_permission),
+                confirmText = stringResource(R.string.button_go_to_settings),
                 onConfirm = {
                     showPermissionDialog = false
                     // 알림 설정 화면 이동
@@ -169,7 +171,7 @@ fun AccountScreen(
         // 로그아웃 확인 다이얼로그
         if (showLogoutDialog) {
             ConfirmDialog(
-                message = "정말 로그아웃 하시겠습니까?",
+                message = stringResource(R.string.dialog_logout_confirm),
                 onConfirm = {
                     triggerCooldown()
                     viewModel.clearUser()
@@ -182,8 +184,8 @@ fun AccountScreen(
         // 회원탈퇴 확인 다이얼로그
         if (showWithdrawDialog) {
             ConfirmDialog(
-                message = "정말로 탈퇴 하시겠습니까?\n\n모든 데이터가 삭제됩니다.",
-                confirmText = "탈퇴하기",
+                message = stringResource(R.string.dialog_withdraw_confirm),
+                confirmText = stringResource(R.string.button_withdraw),
                 confirmTextColor = CustomErrorColor,
                 confirmContainerColor = MaterialTheme.colorScheme.errorContainer,
                 onConfirm = {

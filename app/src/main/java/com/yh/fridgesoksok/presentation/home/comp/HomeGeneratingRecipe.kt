@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.home.comp
 
+import com.yh.fridgesoksok.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
@@ -44,7 +46,7 @@ fun HomeGeneratingRecipe() {
             )
 
             Text(
-                text = "레시피를 생성중입니다!!",
+                text = stringResource(R.string.recipe_generating),
                 style = MaterialTheme.typography.bodyMedium,
                 color = CustomGreyColor1,
                 textAlign = TextAlign.Center

@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.upload.comp
 
+import com.yh.fridgesoksok.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -49,7 +51,7 @@ fun UploadBottomButton(
                 )
             } else {
                 Text(
-                    text = "추가하기",
+                    text = stringResource(R.string.button_add),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = CustomGreyColor1

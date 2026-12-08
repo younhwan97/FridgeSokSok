@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.upload.comp
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
@@ -44,7 +45,7 @@ fun UploadTopAppBar(
         },
         title = {
             Text(
-                text = "식품 추가하기",
+                text = stringResource(R.string.title_add_food),
                 style = MaterialTheme.typography.headlineMedium,
                 color = CustomGreyColor7
             )
@@ -64,7 +65,7 @@ fun UploadTopAppBar(
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = "식품 추가",
+                    text = stringResource(R.string.upload_add_food_short),
                     style = MaterialTheme.typography.bodySmall,
                     color = CustomGreyColor1
                 )
