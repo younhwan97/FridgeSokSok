@@ -10,7 +10,11 @@
         android:pathData="M20,0a20,20 0,1 1,0 40a20,20 0,1 1,0 -40z" />
     <group
         android:translateX="8"
-        android:translateY="8">
+        android:translateY="8"
+        android:pivotX="12"
+        android:pivotY="12"
+        android:scaleX="1.35"
+        android:scaleY="1.35">
         <!-- 포크 -->
         <path
             android:fillColor="#3182F7"
