@@ -24,6 +24,10 @@ import com.google.accompanist.systemuicontroller.rememberSystemUiController
 import com.yh.fridgesoksok.presentation.Screen
 import com.yh.fridgesoksok.presentation.SharedViewModel
 import com.yh.fridgesoksok.presentation.common.comp.BlockingLoadingOverlay
+import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.KEY_FOOD
+import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.KEY_SOURCE
+import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.SOURCE_HOME
+import com.yh.fridgesoksok.presentation.expiry.ExpiryAlertSheet
 import com.yh.fridgesoksok.presentation.common.util.rememberActionCooldown
 import com.yh.fridgesoksok.presentation.common.util.rememberCameraLauncher
 import com.yh.fridgesoksok.presentation.common.util.rememberGalleryPickerLauncher
@@ -67,8 +71,11 @@ fun HomeScreen(
     val recipeRemaining by homeViewModel.recipeRemaining.collectAsStateWithLifecycle() // 오늘 남은 레시피 생성 횟수
     val receiptRemaining by homeViewModel.receiptRemaining.collectAsStateWithLifecycle() // 오늘 남은 영수증 인식 횟수
 
+    val expiryAlerts by homeViewModel.expiryAlerts.collectAsStateWithLifecycle() // 소비기한 알림함 (🔔)
+
     // UI 상태
     var isFabExpanded by remember { mutableStateOf(false) }
+    var showExpiryAlerts by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     // 중복처리 제어
@@ -125,6 +132,8 @@ fun HomeScreen(
                 currentRoute = currentRoute,
                 recipeGenerationState = recipeGenerationState,
                 recipeRemaining = recipeRemaining,
+                expiryAlertCount = expiryAlerts.count,
+                onClickExpiryBell = { showExpiryAlerts = true },
                 onClickAiRecipeBtn = { homeViewModel.updateToRecipeUiMode() },
                 onClickNavigationBtn = {
                     homeViewModel.updateToDefaultUiMode()
@@ -183,6 +192,22 @@ fun HomeScreen(
             HomeFabOverlay(
                 currentRoute = currentRoute,
                 onClickFabOverlay = { isFabExpanded = false }
+            )
+        }
+
+        // 소비기한 알림함 (식품을 누르면 수정 화면으로)
+        if (showExpiryAlerts) {
+            ExpiryAlertSheet(
+                alerts = expiryAlerts,
+                onClickFood = { food ->
+                    showExpiryAlerts = false
+                    navController.currentBackStackEntry?.savedStateHandle?.apply {
+                        set(KEY_FOOD, food)
+                        set(KEY_SOURCE, SOURCE_HOME)
+                    }
+                    navController.navigate(Screen.EditFoodScreen.route)
+                },
+                onDismiss = { showExpiryAlerts = false }
             )
         }
 

@@ -63,5 +63,10 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
             android:resource="@drawable/ic_notification" />
+
+        <!-- 백그라운드 알림도 앱이 만든 '기본 알림' 채널로 (없으면 FCM 이 별도 채널을 만듦) -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="default" />
     </application>
 </manifest>

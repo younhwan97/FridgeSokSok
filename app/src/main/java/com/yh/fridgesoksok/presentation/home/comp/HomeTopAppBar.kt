@@ -18,7 +18,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.yh.fridgesoksok.presentation.expiry.ExpiryBellButton
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -39,6 +41,8 @@ fun HomeTopAppBar(
     currentRoute: String,
     recipeGenerationState: RecipeGenerationState,
     recipeRemaining: Int? = null,
+    expiryAlertCount: Int = 0,
+    onClickExpiryBell: () -> Unit = {},
     onClickAiRecipeBtn: () -> Unit,
     onClickNavigationBtn: () -> Unit,
     onClickSelectAll: () -> Unit,
@@ -139,14 +143,22 @@ fun HomeTopAppBar(
                     )
                 },
                 actions = {
-                    Image(
-                        modifier = Modifier
-                            .padding(end = 12.dp)
-                            .clickable { onClickAiRecipeBtn() },
-                        painter = painterResource(R.drawable.ai),
-                        contentDescription = null,
-                        contentScale = ContentScale.None
-                    )
+                    Row(
+                        modifier = Modifier.padding(end = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ExpiryBellButton(
+                            count = expiryAlertCount,
+                            onClick = onClickExpiryBell
+                        )
+                        Image(
+                            modifier = Modifier.clickable { onClickAiRecipeBtn() },
+                            painter = painterResource(R.drawable.ai),
+                            contentDescription = null,
+                            contentScale = ContentScale.None
+                        )
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background

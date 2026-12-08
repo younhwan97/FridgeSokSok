@@ -64,9 +64,16 @@ fun FridgeScreen(
     val filteredFoods by viewModel.filteredFoods.collectAsStateWithLifecycle() // 필터링된 음식 목록 (검색어 + 타입 필터 기준)
     val selectedFoods by viewModel.selectedFoods.collectAsStateWithLifecycle() // 선택된 음식 목록 (레시피 생성 시 사용)
 
+    val foods by viewModel.foods.collectAsStateWithLifecycle() // 전체 식품 (소비기한 알림함 계산용)
+
     // 화면 최초 진입 시 데이터 로드
     LaunchedEffect(Unit) {
         viewModel.loadFoods()
+    }
+
+    // 식품 목록이 바뀔 때마다 홈의 소비기한 알림함(🔔)에 보고
+    LaunchedEffect(foods) {
+        homeViewModel.updateFridgeFoods(foods)
     }
 
     // 업로드 화면에서 식품을 추가하고 돌아오면 완료 안내 (한 번만 표시)
