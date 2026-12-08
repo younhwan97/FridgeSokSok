@@ -40,6 +40,7 @@ fun FoodListSection(
     mode: HomeUiMode,
     foods: List<FoodModel>,
     fridgeState: FridgeState,
+    isFiltered: Boolean = false,
     selectedFoods: Set<FoodModel> = emptySet(),
     onFoodSelectToggle: (FoodModel) -> Unit = {},
     onClickFood: (FoodModel) -> Unit,
@@ -81,6 +82,7 @@ fun FoodListSection(
                         FoodListContent(
                             mode = mode,
                             foods = foods,
+                            isFiltered = isFiltered,
                             selectedFoods = selectedFoods,
                             onFoodSelectToggle = onFoodSelectToggle,
                             onClickFood = onClickFood,
@@ -106,6 +108,7 @@ fun FoodListSection(
 private fun FoodListContent(
     mode: HomeUiMode,
     foods: List<FoodModel>,
+    isFiltered: Boolean,
     selectedFoods: Set<FoodModel>,
     onFoodSelectToggle: (FoodModel) -> Unit,
     onClickFood: (FoodModel) -> Unit,
@@ -117,7 +120,8 @@ private fun FoodListContent(
         FridgeEmptyState(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 28.dp, start = 16.dp, end = 16.dp)
+                .padding(top = 28.dp, start = 16.dp, end = 16.dp),
+            isSearching = isFiltered
         )
     } else {
         val gridState = rememberLazyGridState()

@@ -9,7 +9,8 @@ import androidx.compose.runtime.remember
 fun rememberCameraController(context: android.content.Context): LifecycleCameraController {
     return remember {
         LifecycleCameraController(context).apply {
-            setEnabledUseCases(CameraController.IMAGE_CAPTURE or CameraController.VIDEO_CAPTURE)
+            // 사진만 찍으므로 동영상 use case 는 켜지 않음 (카메라 준비가 느려지고 자원을 더 씀)
+            setEnabledUseCases(CameraController.IMAGE_CAPTURE)
         }
     }
 }

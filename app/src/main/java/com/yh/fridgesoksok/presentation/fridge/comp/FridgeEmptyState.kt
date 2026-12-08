@@ -22,8 +22,13 @@ import androidx.compose.ui.unit.sp
 import com.yh.fridgesoksok.R
 
 @Composable
+/**
+ * 냉장고 목록이 비었을 때 안내
+ * @param isSearching 식품은 있지만 검색어·유형 필터로 다 걸러져 비었는지 여부
+ */
 fun FridgeEmptyState(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isSearching: Boolean = false
 ) {
     Column(
         modifier = modifier.fillMaxSize(),
@@ -43,7 +48,7 @@ fun FridgeEmptyState(
 
         // 메인 메시지
         Text(
-            text = stringResource(R.string.fridge_empty_title),
+            text = stringResource(if (isSearching) R.string.fridge_empty_search_title else R.string.fridge_empty_title),
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -54,7 +59,7 @@ fun FridgeEmptyState(
 
         // 안내 메시지
         Text(
-            text = stringResource(R.string.fridge_empty_message),
+            text = stringResource(if (isSearching) R.string.fridge_empty_search_message else R.string.fridge_empty_message),
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             textAlign = TextAlign.Center,

@@ -86,6 +86,8 @@
     <string name="hint_food_name">식품 이름을 적어주세요!</string>
     <string name="fridge_empty_title">냉장고가 비어있어요</string>
     <string name="fridge_empty_message">오른쪽 하단 + 버튼을 눌러\n음식을 추가해보세요</string>
+    <string name="fridge_empty_search_title">찾는 식품이 없어요</string>
+    <string name="fridge_empty_search_message">다른 이름이나 유형으로 찾아보세요</string>
     <string name="button_add_short">추가</string>
     <string name="quota_used_up">오늘 횟수를 다 썼어요</string>
     <string name="menu_capture_receipt">영수증 찍기</string>

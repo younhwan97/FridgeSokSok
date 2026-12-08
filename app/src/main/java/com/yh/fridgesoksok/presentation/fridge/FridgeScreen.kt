@@ -174,6 +174,8 @@ fun FridgeScreen(
             FoodListSection(
                 mode = mode,
                 foods = filteredFoods,
+                // 냉장고엔 식품이 있는데 검색·유형 필터로 다 걸러진 경우 '검색 결과 없음' 으로 안내
+                isFiltered = foods.isNotEmpty(),
                 fridgeState = state,
                 selectedFoods = selectedFoods,
                 onFoodSelectToggle = viewModel::toggleFoodSelected,
