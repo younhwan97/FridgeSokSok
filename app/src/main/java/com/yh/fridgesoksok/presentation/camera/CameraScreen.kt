@@ -41,6 +41,8 @@ import com.yh.fridgesoksok.presentation.camera.comp.*
 import com.yh.fridgesoksok.presentation.common.util.*
 import com.yh.fridgesoksok.presentation.common.extension.scaleRatioForMaxSide
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -57,6 +59,7 @@ fun CameraScreen(
     var isCameraReady by remember { mutableStateOf(false) }
     var isPreviewVisible by remember { mutableStateOf(true) }
     var capturedImageBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var isCapturing by remember { mutableStateOf(false) }
     // 중복처리 제어
     val (canTrigger, triggerCooldown) = rememberActionCooldown(delayMillis = 1400)
 
@@ -136,12 +139,22 @@ fun CameraScreen(
             capturedImage = capturedImageBitmap,
             isExitEnabled = canTrigger,
             onCapture = {
+                // 카메라가 아직 준비 전이면 takePicture 가 IllegalStateException 으로 앱을 종료시키므로 무시,
+                // 변환이 끝나기 전 연타도 무시
+                if (!isCameraReady || isCapturing) return@CameraControlBar
+                isCapturing = true
                 MediaActionSound().play(MediaActionSound.SHUTTER_CLICK)
                 captureImage(
                     context = context,
                     controller = cameraController,
-                    onSuccess = { capturedImageBitmap = it },
-                    onError = { Log.e("Camera", "Capture failed: ${it.message}") }
+                    onSuccess = {
+                        isCapturing = false
+                        capturedImageBitmap = it
+                    },
+                    onError = {
+                        isCapturing = false
+                        Log.e("Camera", "Capture failed: ${it.message}")
+                    }
                 )
             },
             onRetake = { capturedImageBitmap = null },
@@ -174,8 +187,24 @@ private fun captureImage(
     onSuccess: (Bitmap) -> Unit,
     onError: (ImageCaptureException) -> Unit
 ) {
+    // 사진 변환(JPEG 디코딩·회전·축소)은 수백 ms 걸리므로 백그라운드에서 하고, 결과만 메인 스레드로 넘긴다
+    val mainExecutor = ContextCompat.getMainExecutor(context)
+    // 카메라가 막 해제·재연결되는 순간에도 앱이 종료되지 않도록 (Camera not initialized)
+    try {
+        takePictureInBackground(controller, mainExecutor, onSuccess, onError)
+    } catch (e: IllegalStateException) {
+        onError(ImageCaptureException(ImageCapture.ERROR_CAMERA_CLOSED, "카메라 준비 안 됨", e))
+    }
+}
+
+private fun takePictureInBackground(
+    controller: LifecycleCameraController,
+    mainExecutor: java.util.concurrent.Executor,
+    onSuccess: (Bitmap) -> Unit,
+    onError: (ImageCaptureException) -> Unit
+) {
     controller.takePicture(
-        ContextCompat.getMainExecutor(context),
+        Dispatchers.Default.asExecutor(),
         object : OnImageCapturedCallback() {
             override fun onCaptureSuccess(image: ImageProxy) {
                 // 기본 구현(super)은 image 를 바로 닫으므로 호출하지 않고, 다 읽은 뒤 직접 닫는다
@@ -191,16 +220,18 @@ private fun captureImage(
                     if (result !== source) source.recycle()
                     result
                 } catch (e: Exception) {
-                    onError(ImageCaptureException(ImageCapture.ERROR_UNKNOWN, "촬영 이미지 변환 실패", e))
+                    mainExecutor.execute {
+                        onError(ImageCaptureException(ImageCapture.ERROR_UNKNOWN, "촬영 이미지 변환 실패", e))
+                    }
                     null
                 } finally {
                     image.close()
                 }
-                bitmap?.let(onSuccess)
+                bitmap?.let { mainExecutor.execute { onSuccess(it) } }
             }
 
             override fun onError(exception: ImageCaptureException) {
-                onError(exception)
+                mainExecutor.execute { onError(exception) }
             }
         }
     )
