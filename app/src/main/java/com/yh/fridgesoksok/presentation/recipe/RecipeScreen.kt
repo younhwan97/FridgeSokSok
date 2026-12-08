@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.recipe
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +44,7 @@ fun RecipeScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
     // 사용자가 입력 중인 검색어 (즉시 반영 X)
     val typingQuery by viewModel.typingQuery.collectAsStateWithLifecycle()
     // 필터링된 레시피 목록 (검색어 기준)
@@ -61,7 +64,7 @@ fun RecipeScreen(
     // 서버처리 실패 시 스낵바 메시징
     LaunchedEffect(Unit) {
         viewModel.errorMessage.collectLatest {
-            snackbarHostState.showSnackbar(it)
+            snackbarHostState.showSnackbar(context.getString(it))
         }
     }
 
@@ -104,8 +107,8 @@ fun RecipeScreen(
         // 삭제 확인 다이얼로그
         selectedRecipeForDelete?.let { recipe ->
             ConfirmDialog(
-                message = DELETE_RECIPE_CONFIRM,
-                confirmText = DELETE,
+                message = stringResource(DELETE_RECIPE_CONFIRM),
+                confirmText = stringResource(DELETE),
                 confirmTextColor = CustomErrorColor,
                 confirmContainerColor = MaterialTheme.colorScheme.errorContainer,
                 onConfirm = {

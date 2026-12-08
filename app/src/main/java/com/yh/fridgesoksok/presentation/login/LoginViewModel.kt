@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.login
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yh.fridgesoksok.common.Channel
@@ -49,7 +50,7 @@ class LoginViewModel @Inject constructor(
     private val _state = MutableStateFlow<LoginState>(LoginState.Loading)
     val state = _state.asStateFlow()
 
-    private val _errorMessage = MutableSharedFlow<String>()
+    private val _errorMessage = MutableSharedFlow<Int>() // @StringRes
     val errorMessage = _errorMessage.asSharedFlow()
 
     /**
@@ -275,7 +276,8 @@ class LoginViewModel @Inject constructor(
 /**
  * 로그인 실패 시 사용자에게 보여줄 안내 문구 (사용자가 직접 취소한 경우는 null)
  */
-internal fun loginErrorMessage(status: Int?): String? = when {
+@StringRes
+internal fun loginErrorMessage(status: Int?): Int? = when {
     status == Resource.STATUS_CANCELLED -> null
     status == HTTP_TOO_MANY_REQUESTS -> LOGIN_TOO_MANY_REQUESTS
     status == Resource.STATUS_NETWORK_ERROR -> NETWORK_ERROR

@@ -48,8 +48,8 @@ class LoginErrorHandlingTest {
         )
     }
 
-    private fun TestScope.collectMessages(): List<String> {
-        val messages = mutableListOf<String>()
+    private fun TestScope.collectMessages(): List<Int> {
+        val messages = mutableListOf<Int>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.errorMessage.collect { messages += it }
         }

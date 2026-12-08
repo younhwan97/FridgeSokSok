@@ -125,6 +125,21 @@ class OnboardingViewModel @Inject constructor(
     }
 
     /**
+     * 인터넷이 없을 때(STATUS_NETWORK_ERROR) 이미 로그인해 둔 사용자면 오프라인으로 홈에 들어간다
+     * (냉장고 목록은 마지막으로 불러온 캐시를 보여줌). 들어갔으면 true
+     */
+    private fun enterOfflineIfPossible(status: Int?): Boolean {
+        if (status != Resource.STATUS_NETWORK_ERROR) return false
+        val user = UserModel.fromLocal(loadUserUseCase())
+        if (!user.isValid() || user.defaultFridgeId.isBlank()) return false
+
+        Logger.i(TAG, "네트워크 없음 → 오프라인으로 진입")
+        _onboardingProgress.value = 100
+        complete()
+        return true
+    }
+
+    /**
      * 1단계: 서버 상태 확인
      */
     private fun checkServerStatus() {
@@ -151,6 +166,7 @@ class OnboardingViewModel @Inject constructor(
                 }
 
                 is Resource.Error -> {
+                    if (enterOfflineIfPossible(result.status)) return@onEach
                     _isServerConnected.value = false
                     fail("서버 연결 실패: ${result.message}")
                 }
@@ -186,7 +202,14 @@ class OnboardingViewModel @Inject constructor(
                     proceedToNextStep(nextStep)
                 }
 
-                is Resource.Error -> fail("토큰 재발급 오류: ${result.message}")
+                is Resource.Error -> {
+                    if (enterOfflineIfPossible(result.status)) return@onEach
+                    if (result.status == Resource.STATUS_NETWORK_ERROR) {
+                        // 네트워크 문제로 재발급을 못 한 것은 세션 만료가 아니므로 로그인 화면 대신 재시도 화면
+                        _isServerConnected.value = false
+                    }
+                    fail("토큰 재발급 오류: ${result.message}")
+                }
                 is Resource.Loading -> Unit
             }
         }.launchIn(viewModelScope)
@@ -258,7 +281,10 @@ class OnboardingViewModel @Inject constructor(
                     proceedToNextStep(OnboardingStep.UpdateApiUsage(usages))
                 }
 
-                is Resource.Error -> fail("API 사용량 조회 오류: ${result.message}")
+                is Resource.Error -> {
+                    if (enterOfflineIfPossible(result.status)) return@onEach
+                    fail("API 사용량 조회 오류: ${result.message}")
+                }
                 is Resource.Loading -> Unit
             }
         }.launchIn(viewModelScope)

@@ -63,7 +63,7 @@ fun AccountScreen(
         // 서버처리 실패 시 스낵바 메시징
         launch {
             viewModel.errorMessage.collectLatest {
-                snackbarHostState.showSnackbar(it)
+                snackbarHostState.showSnackbar(context.getString(it))
             }
         }
 

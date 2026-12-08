@@ -1,3 +1,45 @@
 <resources>
     <string name="app_name">냉장고속속</string>
+
+    <!-- 오류 메시지 -->
+    <string name="error_recipe_generation_failed">레시피 생성에 실패했습니다.</string>
+    <string name="error_recipe_generation_quota_exceeded">AI 레시피 생성 횟수를 모두 소진하였습니다.</string>
+    <string name="error_select_ingredients">재료를 선택해주세요</string>
+    <string name="error_recipe_delete_failed">레시피 삭제에 실패했어요.</string>
+
+    <string name="error_receipt_recognition_failed">영수증을 인식하지 못했어요 :(</string>
+    <string name="error_receipt_quota_exceeded">영수증 인식 횟수를 모두 소진하였습니다.</string>
+    <string name="error_food_add_failed">식품 추가에 실패했어요. 다시 시도해주세요.</string>
+    <string name="error_expiry_input_required">소비기한을 찾지 못한 식품이 있어요. 눌러서 직접 입력해주세요.</string>
+
+    <string name="error_food_name_required">식품 이름을 입력해주세요</string>
+    <string name="error_food_update_failed">변경에 실패했어요. 다시 시도해주세요.</string>
+    <string name="error_food_delete_failed">삭제에 실패했어요. 다시 시도해주세요.</string>
+    <string name="error_food_load_failed">식품을 불러오는데 실패했어요.</string>
+    <string name="error_food_load_offline">인터넷에 연결되어 있지 않아요. 마지막으로 불러온 목록을 보여드려요.</string>
+
+    <string name="error_recipe_load_failed">레시피를 읽어올 수 없습니다 :(</string>
+
+    <string name="error_login_failed">로그인에 실패했어요. 잠시 후 다시 시도해주세요.</string>
+    <string name="error_login_too_many_requests">로그인 요청이 너무 많아요. 잠시 후 다시 시도하거나 카카오·네이버로 로그인해주세요.</string>
+    <string name="error_network">네트워크 연결을 확인한 뒤 다시 시도해주세요.</string>
+    <string name="error_server">서버에 일시적인 문제가 있어요. 잠시 후 다시 시도해주세요.</string>
+
+    <string name="error_logout_failed">로그아웃에 실패했어요 :(</string>
+    <string name="error_withdraw_failed">회원탈퇴에 실패했어요 :(</string>
+
+    <!-- 안내 메시지 (스낵바) -->
+    <string name="info_foods_added">식품 %1$d개를 냉장고에 넣었어요</string>
+
+    <!-- 확인 다이얼로그 -->
+    <string name="dialog_delete_recipe_confirm">정말 이 레시피를 삭제하시겠습니까?</string>
+    <string name="dialog_delete_food_confirm">정말 이 식품을 삭제하시겠습니까?</string>
+
+    <!-- 버튼 -->
+    <string name="button_delete">삭제</string>
+    <string name="button_confirm">확인</string>
+    <string name="button_cancel">취소</string>
+    <string name="button_save">저장</string>
+    <string name="button_add">추가하기</string>
+    <string name="button_edit">변경하기</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.edit_food
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
@@ -45,6 +46,7 @@ fun EditFoodScreen(
     viewModel: EditFoodViewModel = hiltViewModel()
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
     // 중복처리 제어
     val (canTrigger, triggerCooldown) = rememberActionCooldown(delayMillis = 1400)
 
@@ -113,7 +115,7 @@ fun EditFoodScreen(
         // 서버 처리 실패 시 스낵바 메시징
         launch {
             viewModel.errorMessage.collectLatest {
-                snackbarHostState.showSnackbar(it)
+                snackbarHostState.showSnackbar(context.getString(it))
             }
         }
     }

@@ -3,6 +3,7 @@ package com.yh.fridgesoksok.data.impl
 import com.yh.fridgesoksok.common.Channel
 import com.yh.fridgesoksok.common.Resource
 import com.yh.fridgesoksok.common.flowWithResource
+import com.yh.fridgesoksok.data.local.LocalFoodCacheDataSource
 import com.yh.fridgesoksok.data.local.LocalUserDataSource
 import com.yh.fridgesoksok.data.model.toDomain
 import com.yh.fridgesoksok.data.model.toEntity
@@ -19,7 +20,8 @@ import javax.inject.Inject
 
 class UserRepositoryImpl @Inject constructor(
     private val localUserDataSource: LocalUserDataSource,
-    private val remoteUserDataSource: RemoteUserDataSource
+    private val remoteUserDataSource: RemoteUserDataSource,
+    private val foodCache: LocalFoodCacheDataSource = LocalFoodCacheDataSource.None
 ) : UserRepository {
 
     override fun getServerStatus(): Flow<Resource<ServerStatus>> =
@@ -42,6 +44,8 @@ class UserRepositoryImpl @Inject constructor(
 
     override fun clearUser(): Flow<Resource<Boolean>> =
         flowWithResource<Boolean> {
+            // 로그아웃·탈퇴 시 오프라인용 식품 목록도 함께 지운다
+            foodCache.clear()
             localUserDataSource.clearUser()
         }
 

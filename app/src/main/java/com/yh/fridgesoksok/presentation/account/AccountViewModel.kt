@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.account
 
+import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.LOGOUT_FAILED
+import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.WITHDRAW_FAILED
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yh.fridgesoksok.common.Resource
@@ -35,7 +37,7 @@ class AccountViewModel @Inject constructor(
     private val _userSetting = MutableStateFlow<UserSettingModel?>(null)
     val userSetting = _userSetting.asStateFlow()
 
-    private val _errorMessage = MutableSharedFlow<String>()
+    private val _errorMessage = MutableSharedFlow<Int>() // @StringRes
     val errorMessage = _errorMessage.asSharedFlow()
 
     private val _successServerRequest = MutableSharedFlow<Unit>()
@@ -116,11 +118,11 @@ class AccountViewModel @Inject constructor(
                     if (result.data == true) {
                         _successServerRequest.emit(Unit)
                     } else {
-                        _errorMessage.emit("로그아웃에 실패했어요 :(")
+                        _errorMessage.emit(LOGOUT_FAILED)
                     }
                 }
 
-                is Resource.Error -> _errorMessage.emit("로그아웃에 실패했어요 :(")
+                is Resource.Error -> _errorMessage.emit(LOGOUT_FAILED)
                 is Resource.Loading -> Unit
             }
         }.launchIn(viewModelScope)
@@ -154,11 +156,11 @@ class AccountViewModel @Inject constructor(
                             }
                         }
                     } else {
-                        _errorMessage.emit("회원탈퇴에 실패했어요 :(")
+                        _errorMessage.emit(WITHDRAW_FAILED)
                     }
                 }
 
-                is Resource.Error -> _errorMessage.emit("회원탈퇴에 실패했어요 :(")
+                is Resource.Error -> _errorMessage.emit(WITHDRAW_FAILED)
                 is Resource.Loading -> Unit
             }
         }

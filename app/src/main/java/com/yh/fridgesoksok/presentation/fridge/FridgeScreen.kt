@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.fridge
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,7 +33,7 @@ import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.MIN
 import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.SOURCE_HOME
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ButtonText.DELETE
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.DialogMessages.DELETE_FOOD_CONFIRM
-import com.yh.fridgesoksok.presentation.common.constants.StringResources.InfoMessages.foodsAdded
+import com.yh.fridgesoksok.presentation.common.constants.StringResources.InfoMessages.FOODS_ADDED
 import com.yh.fridgesoksok.presentation.fridge.comp.FoodListSection
 import com.yh.fridgesoksok.presentation.fridge.comp.FoodTypeFilter
 import com.yh.fridgesoksok.presentation.fridge.comp.FridgeSearchSection
@@ -51,6 +53,7 @@ fun FridgeScreen(
     homeViewModel: HomeViewModel
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
     // 수량이 1개일 때 - 를 누르면 삭제 전에 확인 (화면 회전 시에도 유지)
     var foodPendingDelete by rememberSaveable { mutableStateOf<FoodModel?>(null) }
 
@@ -72,7 +75,7 @@ fun FridgeScreen(
         handle.getStateFlow<Int?>(KEY_ADDED_FOOD_COUNT, null).collect { count ->
             if (count != null) {
                 handle.remove<Int>(KEY_ADDED_FOOD_COUNT)
-                snackbarHostState.showSnackbar(foodsAdded(count))
+                snackbarHostState.showSnackbar(context.getString(FOODS_ADDED, count))
             }
         }
     }
@@ -116,7 +119,7 @@ fun FridgeScreen(
         // 식품 로드/수정/삭제 실패 알림
         launch {
             viewModel.errorMessage.collect { message ->
-                snackbarHostState.showSnackbar(message)
+                snackbarHostState.showSnackbar(context.getString(message))
             }
         }
 
@@ -136,7 +139,7 @@ fun FridgeScreen(
                         }
                     }
                     is RecipeGenerationEvent.Error -> {
-                        snackbarHostState.showSnackbar(event.message)
+                        snackbarHostState.showSnackbar(context.getString(event.message))
                     }
                 }
             }
@@ -191,8 +194,8 @@ fun FridgeScreen(
         foodPendingDelete?.let { food ->
             ConfirmDialog(
                 title = food.itemName,
-                message = DELETE_FOOD_CONFIRM,
-                confirmText = DELETE,
+                message = stringResource(DELETE_FOOD_CONFIRM),
+                confirmText = stringResource(DELETE),
                 confirmTextColor = CustomErrorColor,
                 confirmContainerColor = MaterialTheme.colorScheme.errorContainer,
                 onConfirm = {

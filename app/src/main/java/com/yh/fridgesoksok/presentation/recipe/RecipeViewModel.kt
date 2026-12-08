@@ -39,7 +39,7 @@ class RecipeViewModel @Inject constructor(
     private val _typingQuery = MutableStateFlow("")
     val typingQuery = _typingQuery.asStateFlow()
 
-    private val _errorMessage = MutableSharedFlow<String>()
+    private val _errorMessage = MutableSharedFlow<Int>() // @StringRes
     val errorMessage = _errorMessage.asSharedFlow()
 
     val filteredRecipes = combine(_recipes, _filterQuery) { recipes, query ->

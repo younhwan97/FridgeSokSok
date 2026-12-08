@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.upload
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +42,7 @@ fun UploadScreen(
     viewModel: UploadViewModel = hiltViewModel()
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
     // 중복처리 제어
     val (canTrigger, triggerCooldown) = rememberActionCooldown(delayMillis = 1400)
 
@@ -78,7 +80,7 @@ fun UploadScreen(
         // 서버처리 실패 시 스낵바 메시징
         launch {
             viewModel.errorMessage.collectLatest {
-                snackbarHostState.showSnackbar(it)
+                snackbarHostState.showSnackbar(context.getString(it))
             }
         }
     }

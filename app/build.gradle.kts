@@ -59,7 +59,9 @@ android {
         release {
             // release 빌드는 local.properties 설정과 관계없이 항상 실제 서버 사용
             buildConfigField("boolean", "USE_MOCK_API", "false")
-            isMinifyEnabled = false
+            // R8 난독화·축소 (규칙은 proguard-rules.pro. 문제가 생기면 mapping.txt 와 Crashlytics 로 확인)
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
