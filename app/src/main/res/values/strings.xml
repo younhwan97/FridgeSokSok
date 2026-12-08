@@ -35,6 +35,17 @@
     <string name="dialog_delete_recipe_confirm">정말 이 레시피를 삭제하시겠습니까?</string>
     <string name="dialog_delete_food_confirm">정말 이 식품을 삭제하시겠습니까?</string>
 
+    <!-- 소비기한 알림함 (🔔) -->
+    <string name="expiry_alerts_title">소비기한 알림</string>
+    <string name="expiry_alerts_subtitle">지났거나 %1$d일 안에 끝나는 식품이에요</string>
+    <string name="expiry_alerts_empty">곧 소비기한이 끝나는 식품이 없어요</string>
+    <string name="expiry_section_expired">소비기한 지남</string>
+    <string name="expiry_section_today">오늘까지</string>
+    <string name="expiry_section_soon">곧 끝나요</string>
+    <string name="expiry_badge_expired">%1$d일 지남</string>
+    <string name="expiry_badge_today">오늘</string>
+    <string name="expiry_count">%1$d개</string>
+
     <!-- 버튼 -->
     <string name="button_delete">삭제</string>
     <string name="button_confirm">확인</string>

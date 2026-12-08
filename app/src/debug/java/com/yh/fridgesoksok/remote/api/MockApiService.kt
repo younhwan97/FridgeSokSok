@@ -50,6 +50,8 @@ class MockApiService(
         mockFood("서울우유", today().plusDays(5), categoryId = 6),
         mockFood("대패삼겹살", today().plusDays(2), categoryId = 11),
         mockFood("국산콩 두부", today().plusDays(1), categoryId = 17),
+        mockFood("콩나물", today(), categoryId = 17),
+        mockFood("플레인 요거트", today().minusDays(2), categoryId = 6),
         mockFood("배추김치", today().plusDays(20), categoryId = 10),
         mockFood("비비고 왕교자", today().plusMonths(6), categoryId = 7),
     )

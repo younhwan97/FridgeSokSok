@@ -8,7 +8,9 @@ import com.yh.fridgesoksok.domain.model.ApiUsage as UsageModel
 import com.yh.fridgesoksok.domain.usecase.GetApiUsageUseCase
 import com.yh.fridgesoksok.domain.usecase.GetLocalApiUsageUseCase
 import com.yh.fridgesoksok.domain.usecase.UpdateApiUsageUseCase
+import com.yh.fridgesoksok.presentation.expiry.ExpiryAlerts
 import com.yh.fridgesoksok.presentation.fridge.RecipeGenerationState
+import com.yh.fridgesoksok.presentation.model.FoodModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,8 +62,19 @@ class HomeViewModel @Inject constructor(
     private val _recipeGenerationState = MutableStateFlow<RecipeGenerationState>(RecipeGenerationState.Idle)
     val recipeGenerationState = _recipeGenerationState.asStateFlow()
 
+    // 소비기한 알림함 (FridgeScreen 이 식품 목록을 보고하면 계산)
+    private val _expiryAlerts = MutableStateFlow(ExpiryAlerts())
+    val expiryAlerts = _expiryAlerts.asStateFlow()
+
     init {
         checkRecipeGenerationAvailability()
+    }
+
+    /**
+     * 냉장고 식품 목록 갱신 보고 (FridgeScreen 이 호출) → 알림함 다시 계산
+     */
+    fun updateFridgeFoods(foods: List<FoodModel>) {
+        _expiryAlerts.value = ExpiryAlerts.from(foods)
     }
 
     /**
