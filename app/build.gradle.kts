@@ -33,7 +33,7 @@ android {
         applicationId = "com.yh.fridgesoksok"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
+        versionCode = 21
         versionName = "1.9"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -98,6 +98,27 @@ android {
             isReturnDefaultValues = true
         }
     }
+}
+
+// The offline food-name dictionary (assets/initial.csv, read by AppInitializerViewModel) is git-ignored,
+// so a fresh checkout does not have it and bundleRelease would quietly build a Play bundle without it.
+// Stop the release bundle instead. Debug builds, release APKs and unit tests are not affected.
+val checkFoodDictionary by tasks.registering {
+    val dictionary = layout.projectDirectory.file("src/main/assets/initial.csv")
+    doLast {
+        val file = dictionary.asFile
+        if (!file.isFile || file.length() == 0L) {
+            throw GradleException(
+                "app/src/main/assets/initial.csv is missing: the release bundle would ship without " +
+                    "the offline food-name dictionary. The file is git-ignored; copy it from the developer, " +
+                    "or take base/assets/initial.csv out of the last Play bundle (Play Console, App bundle " +
+                    "explorer, original file)."
+            )
+        }
+    }
+}
+tasks.matching { it.name == "packageReleaseBundle" }.configureEach {
+    dependsOn(checkFoodDictionary)
 }
 
 dependencies {
