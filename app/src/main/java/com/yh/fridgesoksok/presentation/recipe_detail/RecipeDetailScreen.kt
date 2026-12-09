@@ -89,7 +89,7 @@ fun RecipeDetailScreen(
                                 addedIngredients = currentRecipe.addedIngredients
                             )
                         }
-                                item { RecipeSectionBand() }
+                        item { RecipeSectionBand() }
                     }
                     item { RecipeSteps(currentRecipe.steps) }
                 } else {
