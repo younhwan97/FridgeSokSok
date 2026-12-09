@@ -130,4 +130,12 @@ class UserRepositoryImpl @Inject constructor(
         flowWithResource {
             localUserDataSource.updateApiUsage(apiUsages.map { it.toEntity() })
         }
+
+    override fun isReceiptNoticeSeen(): Boolean =
+        localUserDataSource.isReceiptNoticeSeen()
+
+    override fun markReceiptNoticeSeen(): Flow<Resource<Boolean>> =
+        flowWithResource<Boolean> {
+            localUserDataSource.setReceiptNoticeSeen()
+        }
 }

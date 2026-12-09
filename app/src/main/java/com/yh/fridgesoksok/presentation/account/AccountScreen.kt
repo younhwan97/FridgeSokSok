@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +33,7 @@ import com.yh.fridgesoksok.presentation.common.comp.BlockingLoadingOverlay
 import com.yh.fridgesoksok.presentation.common.comp.ConfirmDialog
 import com.yh.fridgesoksok.presentation.common.comp.Snackbar
 import com.yh.fridgesoksok.presentation.common.extension.launchNotificationSettings
+import com.yh.fridgesoksok.presentation.common.extension.launchUrl
 import com.yh.fridgesoksok.presentation.common.util.rememberActionCooldown
 import com.yh.fridgesoksok.presentation.common.util.rememberNotificationPermissionState
 import com.yh.fridgesoksok.presentation.theme.CustomErrorColor
@@ -49,6 +51,7 @@ fun AccountScreen(
     val context = LocalContext.current
     val scrollState = rememberScrollState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     // OS 시스템 알림권한
     val hasSystemNotificationPermission by rememberNotificationPermissionState()
     // 유저 개인 설정값 (기한알림, 자동삭제, 레시피재료)
@@ -137,6 +140,18 @@ fun AccountScreen(
                     textColor = CustomGreyColor3
                 ) {
 
+                }
+
+                // Opens soksok.io/privacy in the browser
+                SettingActionRow(
+                    label = stringResource(R.string.account_privacy_policy),
+                    showArrow = true
+                ) {
+                    if (!launchUrl(context, Constants.PRIVACY_POLICY_URL)) {
+                        scope.launch {
+                            snackbarHostState.showSnackbar(context.getString(R.string.error_open_browser))
+                        }
+                    }
                 }
             }
 

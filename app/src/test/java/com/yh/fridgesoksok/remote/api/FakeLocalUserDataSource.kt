@@ -19,4 +19,7 @@ class FakeLocalUserDataSource : LocalUserDataSource {
     override fun getUserFcmToken(): String = ""
     override suspend fun updateApiUsage(apiUsages: List<ApiUsageEntity>): Boolean = true
     override fun getApiUsage(feature: String): ApiUsageEntity = ApiUsageEntity(feature, 0, 0)
+    var receiptNoticeSeen = false
+    override fun isReceiptNoticeSeen(): Boolean = receiptNoticeSeen
+    override suspend fun setReceiptNoticeSeen(): Boolean = true.also { receiptNoticeSeen = true }
 }

@@ -13,17 +13,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
+import com.yh.fridgesoksok.R
 import com.yh.fridgesoksok.presentation.Screen
 import com.yh.fridgesoksok.presentation.SharedViewModel
 import com.yh.fridgesoksok.presentation.common.comp.BlockingLoadingOverlay
+import com.yh.fridgesoksok.presentation.common.comp.ConfirmDialog
 import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.KEY_FOOD
 import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.KEY_SOURCE
 import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.SOURCE_HOME
@@ -72,6 +76,7 @@ fun HomeScreen(
     val receiptRemaining by homeViewModel.receiptRemaining.collectAsStateWithLifecycle() // 오늘 남은 영수증 인식 횟수
 
     val expiryAlerts by homeViewModel.expiryAlerts.collectAsStateWithLifecycle() // 소비기한 알림함 (🔔)
+    val receiptNotice by homeViewModel.receiptNotice.collectAsStateWithLifecycle() // one-time receipt notice
 
     // UI 상태
     var isFabExpanded by remember { mutableStateOf(false) }
@@ -95,6 +100,18 @@ fun HomeScreen(
                 // 공유 뷰모델 영수증 이미지 셋팅 후 Upload 화면으로 이동
                 sharedViewModel.setReceipt(bitmap)
                 navController.navigate(Screen.UploadScreen.route)
+            }
+        }
+    }
+
+    // Open the camera or the photo picker once the receipt notice allows it
+    val currentLaunchCamera by rememberUpdatedState(launchCamera)
+    val currentLaunchGallery by rememberUpdatedState(launchGallery)
+    LaunchedEffect(Unit) {
+        homeViewModel.receiptScanLaunch.collect { source ->
+            when (source) {
+                ReceiptScanSource.CAMERA -> currentLaunchCamera()
+                ReceiptScanSource.GALLERY -> currentLaunchGallery()
             }
         }
     }
@@ -162,11 +179,11 @@ fun HomeScreen(
                 onToggleFab = { isFabExpanded = !isFabExpanded },
                 onCaptureClick = {
                     triggerCooldown()
-                    launchCamera()
+                    homeViewModel.requestReceiptScan(ReceiptScanSource.CAMERA)
                 },
                 onUploadClick = {
                     triggerCooldown()
-                    launchGallery()
+                    homeViewModel.requestReceiptScan(ReceiptScanSource.GALLERY)
                 },
                 onManualClick = {
                     triggerCooldown()
@@ -208,6 +225,18 @@ fun HomeScreen(
                     navController.navigate(Screen.EditFoodScreen.route)
                 },
                 onDismiss = { showExpiryAlerts = false }
+            )
+        }
+
+        // One-time notice before the first receipt scan: what is sent to Naver and OpenAI
+        if (receiptNotice != null) {
+            ConfirmDialog(
+                title = stringResource(R.string.dialog_receipt_notice_title),
+                message = stringResource(R.string.dialog_receipt_notice),
+                confirmText = stringResource(R.string.button_confirm),
+                dismissText = stringResource(R.string.button_cancel),
+                onConfirm = homeViewModel::confirmReceiptNotice,
+                onDismiss = homeViewModel::dismissReceiptNotice
             )
         }
 

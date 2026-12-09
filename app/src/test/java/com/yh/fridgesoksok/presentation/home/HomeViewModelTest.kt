@@ -3,6 +3,8 @@ package com.yh.fridgesoksok.presentation.home
 import com.yh.fridgesoksok.domain.model.ApiUsage
 import com.yh.fridgesoksok.domain.usecase.GetApiUsageUseCase
 import com.yh.fridgesoksok.domain.usecase.GetLocalApiUsageUseCase
+import com.yh.fridgesoksok.domain.usecase.GetReceiptNoticeSeenUseCase
+import com.yh.fridgesoksok.domain.usecase.MarkReceiptNoticeSeenUseCase
 import com.yh.fridgesoksok.domain.usecase.UpdateApiUsageUseCase
 import com.yh.fridgesoksok.presentation.fridge.RecipeGenerationState
 import com.yh.fridgesoksok.data.repository.FakeUserRepository
@@ -36,7 +38,9 @@ class HomeViewModelTest {
         viewModel = HomeViewModel(
             getLocalApiUsageUseCase = GetLocalApiUsageUseCase(fakeUserRepository),
             getApiUsageUseCase = GetApiUsageUseCase(fakeUserRepository),
-            updateApiUsageUseCase = UpdateApiUsageUseCase(fakeUserRepository)
+            updateApiUsageUseCase = UpdateApiUsageUseCase(fakeUserRepository),
+            getReceiptNoticeSeenUseCase = GetReceiptNoticeSeenUseCase(fakeUserRepository),
+            markReceiptNoticeSeenUseCase = MarkReceiptNoticeSeenUseCase(fakeUserRepository)
         )
     }
 

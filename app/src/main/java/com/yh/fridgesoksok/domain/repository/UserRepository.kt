@@ -55,4 +55,9 @@ interface UserRepository {
     fun getLocalApiUsage(feature: String): ApiUsage
 
     fun updateApiUsage(apiUsages: List<ApiUsage>): Flow<Resource<Boolean>>
+
+    // One-time notice shown before the first receipt scan (kept per install, not per account)
+    fun isReceiptNoticeSeen(): Boolean
+
+    fun markReceiptNoticeSeen(): Flow<Resource<Boolean>>
 }

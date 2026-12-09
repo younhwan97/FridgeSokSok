@@ -23,4 +23,8 @@ interface LocalUserDataSource {
     suspend fun updateApiUsage(apiUsages: List<ApiUsageEntity>): Boolean
 
     fun getApiUsage(feature: String): ApiUsageEntity
+
+    fun isReceiptNoticeSeen(): Boolean
+
+    suspend fun setReceiptNoticeSeen(): Boolean
 }

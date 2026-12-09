@@ -7,6 +7,8 @@ import com.yh.fridgesoksok.common.Resource
 import com.yh.fridgesoksok.domain.model.ApiUsage as UsageModel
 import com.yh.fridgesoksok.domain.usecase.GetApiUsageUseCase
 import com.yh.fridgesoksok.domain.usecase.GetLocalApiUsageUseCase
+import com.yh.fridgesoksok.domain.usecase.GetReceiptNoticeSeenUseCase
+import com.yh.fridgesoksok.domain.usecase.MarkReceiptNoticeSeenUseCase
 import com.yh.fridgesoksok.domain.usecase.UpdateApiUsageUseCase
 import com.yh.fridgesoksok.presentation.expiry.ExpiryAlerts
 import com.yh.fridgesoksok.presentation.fridge.RecipeGenerationState
@@ -25,7 +27,9 @@ import javax.inject.Inject
 class HomeViewModel @Inject constructor(
     private val getLocalApiUsageUseCase: GetLocalApiUsageUseCase,
     private val getApiUsageUseCase: GetApiUsageUseCase,
-    private val updateApiUsageUseCase: UpdateApiUsageUseCase
+    private val updateApiUsageUseCase: UpdateApiUsageUseCase,
+    private val getReceiptNoticeSeenUseCase: GetReceiptNoticeSeenUseCase,
+    private val markReceiptNoticeSeenUseCase: MarkReceiptNoticeSeenUseCase
 ) : ViewModel() {
 
     // 홈 UI 모드 (기본 / 레시피 재료 선택)
@@ -66,8 +70,53 @@ class HomeViewModel @Inject constructor(
     private val _expiryAlerts = MutableStateFlow(ExpiryAlerts())
     val expiryAlerts = _expiryAlerts.asStateFlow()
 
+    // Receipt notice: the scan source waiting for the user's answer (null = no notice shown)
+    private val _receiptNotice = MutableStateFlow<ReceiptScanSource?>(null)
+    val receiptNotice = _receiptNotice.asStateFlow()
+
+    // Receipt scan launch event (HomeScreen opens the camera or the photo picker)
+    private val _receiptScanLaunch = MutableSharedFlow<ReceiptScanSource>()
+    val receiptScanLaunch = _receiptScanLaunch.asSharedFlow()
+
+    // Set on confirm so a tap before the stored flag is written does not show the notice again
+    private var receiptNoticeConfirmed = false
+
     init {
         checkRecipeGenerationAvailability()
+    }
+
+    /**
+     * Camera / gallery tap on the FAB menu. Before the first scan of this install, shows the
+     * notice of what the receipt is sent to; otherwise opens the camera or the picker at once.
+     */
+    fun requestReceiptScan(source: ReceiptScanSource) {
+        if (receiptNoticeConfirmed || getReceiptNoticeSeenUseCase()) {
+            launchReceiptScan(source)
+        } else {
+            _receiptNotice.value = source
+        }
+    }
+
+    /**
+     * Notice confirmed: store it as seen (once per install) and continue to the camera or picker.
+     */
+    fun confirmReceiptNotice() {
+        val source = _receiptNotice.value ?: return
+        _receiptNotice.value = null
+        receiptNoticeConfirmed = true
+        markReceiptNoticeSeenUseCase().launchIn(viewModelScope)
+        launchReceiptScan(source)
+    }
+
+    /**
+     * Notice cancelled: nothing is opened and the notice is shown again on the next tap.
+     */
+    fun dismissReceiptNotice() {
+        _receiptNotice.value = null
+    }
+
+    private fun launchReceiptScan(source: ReceiptScanSource) {
+        viewModelScope.launch { _receiptScanLaunch.emit(source) }
     }
 
     /**
