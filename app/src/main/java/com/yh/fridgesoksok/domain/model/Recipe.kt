@@ -16,7 +16,10 @@ data class Recipe(
     val difficulty: String = "",
     val cookingMethod: String = "",
     val ingredientItems: List<RecipeIngredient> = emptyList(),
-    val steps: List<String> = emptyList()
+    val steps: List<String> = emptyList(),
+    // Ingredients needed beyond the user's own and basic condiments; the flag can be true with no names
+    val addedIngredients: List<String> = emptyList(),
+    val hasAddedIngredients: Boolean = false
 )
 
 /** One line of a recipe's ingredient list. [amount] and [group] (a sub-heading such as 양념) may be blank. */
