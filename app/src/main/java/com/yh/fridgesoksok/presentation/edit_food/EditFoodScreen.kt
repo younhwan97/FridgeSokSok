@@ -40,7 +40,6 @@ import com.yh.fridgesoksok.presentation.model.FoodModel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.LocalDateTime
 
 @Composable
 fun EditFoodScreen(
@@ -186,20 +185,7 @@ fun EditFoodScreen(
             EditFoodNameSuggestion(
                 suggestions = suggestions,
                 suggestionOffsetY = suggestionOffsetY.floatValue,
-                onSuggestionSelected = { suggestion ->
-                    currentFood?.let { food ->
-                        viewModel.updateFoodField(
-                            food.copy(
-                                itemName = suggestion.itemName,
-                                categoryId = suggestion.categoryId,
-                                expiryDate = LocalDateTime.now()
-                                    .plusHours(suggestion.hours.toLong())
-                                    .format(DateFormatter.yyyyMMdd)
-                            )
-                        )
-                    }
-                    viewModel.clearSuggestions()
-                }
+                onSuggestionSelected = viewModel::selectSuggestion
             )
         }
 

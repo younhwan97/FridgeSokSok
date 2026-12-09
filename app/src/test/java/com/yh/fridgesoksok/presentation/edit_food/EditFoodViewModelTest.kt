@@ -4,11 +4,16 @@ import androidx.lifecycle.SavedStateHandle
 import com.yh.fridgesoksok.data.repository.FakeFoodRepository
 import com.yh.fridgesoksok.domain.usecase.SearchLocalFoodsUseCase
 import com.yh.fridgesoksok.domain.usecase.UpdateFoodUseCase
+import com.yh.fridgesoksok.presentation.common.extension.DateFormatter
+import com.yh.fridgesoksok.presentation.common.util.shelfLifeExpiryDate
 import com.yh.fridgesoksok.presentation.model.FoodModel
+import com.yh.fridgesoksok.presentation.model.LocalFoodModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.LocalDate
 
 class EditFoodViewModelTest {
 
@@ -57,5 +62,19 @@ class EditFoodViewModelTest {
     @Test
     fun `초기 상태는 Success여야 한다`() {
         assertEquals(EditFoodState.Success, viewModel.state.value)
+    }
+
+    @Test
+    fun `picking a suggestion sets name, category and an expiry date computed as for receipts`() {
+        viewModel.initializeFood(null, isEditMode = false)
+
+        viewModel.selectSuggestion(LocalFoodModel(itemName = "삼겹살", categoryId = 11, hours = 72))
+
+        val food = viewModel.food.value!!
+        assertEquals("삼겹살", food.itemName)
+        assertEquals(11, food.categoryId)
+        assertEquals(shelfLifeExpiryDate(72, LocalDate.now()).format(DateFormatter.yyyyMMdd), food.expiryDate)
+        assertEquals(food, savedStateHandle.get<FoodModel>("food"))
+        assertTrue(viewModel.suggestions.value.isEmpty())
     }
 }
