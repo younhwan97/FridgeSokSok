@@ -5,12 +5,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -18,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBackIosNew
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.navigation.NavController
 import com.yh.fridgesoksok.presentation.common.util.rememberActionCooldown
-import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeAddedIngredientsNotice
+import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeSectionBand
 import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeContent
 import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeHeader
 import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeImage
@@ -58,11 +54,9 @@ fun RecipeDetailScreen(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 100.dp)
             ) {
                 item { RecipeImage(currentRecipe.recipeImageUrl, currentRecipe.recipeImageSource) }
-                item { Spacer(Modifier.height(8.dp)) }
                 item {
                     RecipeHeader(
                         recipeName = currentRecipe.recipeName,
@@ -74,17 +68,22 @@ fun RecipeDetailScreen(
                         cookingMethod = currentRecipe.cookingMethod
                     )
                 }
-                item { HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), 1.dp, MaterialTheme.colorScheme.surfaceVariant) }
-                item { RecipeIngredientSection(currentRecipe.ingredients, currentRecipe.ingredientTypes) }
-                if (currentRecipe.hasAddedIngredients) {
-                    item { RecipeAddedIngredientsNotice(currentRecipe.addedIngredients) }
+                // Sections are separated by one grey band; each section carries its own padding
+                item { RecipeSectionBand() }
+                item {
+                    RecipeIngredientSection(
+                        ingredients = currentRecipe.ingredients,
+                        ingredientTypes = currentRecipe.ingredientTypes,
+                        hasAddedIngredients = currentRecipe.hasAddedIngredients,
+                        addedIngredients = currentRecipe.addedIngredients
+                    )
                 }
-                item { HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), 1.dp, MaterialTheme.colorScheme.surfaceVariant) }
+                item { RecipeSectionBand() }
                 if (currentRecipe.steps.isNotEmpty()) {
                     // Structured recipe: full ingredient list with amounts, then numbered steps
                     if (currentRecipe.ingredientItems.isNotEmpty()) {
                         item { RecipeIngredientList(currentRecipe.ingredientItems) }
-                        item { HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), 1.dp, MaterialTheme.colorScheme.surfaceVariant) }
+                                item { RecipeSectionBand() }
                     }
                     item { RecipeSteps(currentRecipe.steps) }
                 } else {

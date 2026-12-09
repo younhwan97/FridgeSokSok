@@ -27,42 +27,42 @@ fun RecipeSteps(
     steps: List<String>,
 ) {
     Column(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Text(
-            text = stringResource(R.string.recipe_steps),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = CustomGreyColor7
+        modifier = Modifier.padding(
+            horizontal = RecipeSectionHorizontalPadding,
+            vertical = RecipeSectionVerticalPadding
         )
+    ) {
+        RecipeSectionTitle(stringResource(R.string.recipe_steps))
 
-        steps.forEachIndexed { index, step ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.Top
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(24.dp)
-                        .background(MaterialTheme.colorScheme.primary, CircleShape),
-                    contentAlignment = Alignment.Center
+        Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            steps.forEachIndexed { index, step ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.Top
                 ) {
+                    Box(
+                        modifier = Modifier
+                            // 24dp circle on a 26sp first line: 1dp down centres it
+                            .padding(top = 1.dp)
+                            .size(24.dp)
+                            .background(MaterialTheme.colorScheme.primary, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = (index + 1).toString(),
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    }
                     Text(
-                        text = (index + 1).toString(),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onPrimary
+                        modifier = Modifier.weight(1f),
+                        text = step,
+                        style = MaterialTheme.typography.bodyLarge.recipeText(16.sp, 26.sp),
+                        color = CustomGreyColor7
                     )
                 }
-                Text(
-                    modifier = Modifier.weight(1f),
-                    text = step,
-                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 24.sp),
-                    fontWeight = FontWeight.Normal,
-                    color = CustomGreyColor7
-                )
             }
         }
     }

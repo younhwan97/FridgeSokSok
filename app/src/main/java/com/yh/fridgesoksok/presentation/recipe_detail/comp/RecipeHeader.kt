@@ -36,21 +36,22 @@ fun RecipeHeader(
     cookingMethod: String = "",
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = Modifier.padding(top = 20.dp, bottom = RecipeSectionVerticalPadding)
     ) {
         Text(
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = RecipeSectionHorizontalPadding),
             text = recipeName,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.headlineLarge.recipeText(24.sp, 32.sp, FontWeight.SemiBold),
             color = CustomGreyColor7
         )
 
         if (description.isNotBlank()) {
             Text(
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = Modifier
+                    .padding(horizontal = RecipeSectionHorizontalPadding)
+                    .padding(top = 8.dp),
                 text = description,
-                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
-                fontWeight = FontWeight.Normal,
+                style = MaterialTheme.typography.bodyMedium.recipeText(15.sp, 24.sp),
                 color = CustomGreyColor6
             )
         }
@@ -66,8 +67,9 @@ fun RecipeHeader(
         if (infos.isNotEmpty()) {
             Row(
                 modifier = Modifier
+                    .padding(top = 16.dp)
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = RecipeSectionHorizontalPadding),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 infos.forEach { (label, value) ->
@@ -79,13 +81,13 @@ fun RecipeHeader(
                     ) {
                         Text(
                             text = stringResource(label),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
                             fontWeight = FontWeight.Normal,
-                            color = CustomGreyColor5
+                            color = CustomGreyColor6
                         )
                         Text(
                             text = value,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
                             fontWeight = FontWeight.SemiBold,
                             color = CustomGreyColor7,
                             maxLines = 1
@@ -96,7 +98,9 @@ fun RecipeHeader(
         }
 
         Text(
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier
+                .padding(horizontal = RecipeSectionHorizontalPadding)
+                .padding(top = 12.dp),
             // 서버 값(2026-11-13T20:19:04.99) 대신 목록과 같은 형식(2026.11.13)으로 표시
             text = stringResource(
                 R.string.recipe_created_at,

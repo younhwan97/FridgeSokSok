@@ -14,9 +14,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.yh.fridgesoksok.R
 import com.yh.fridgesoksok.presentation.model.RecipeIngredientModel
-import com.yh.fridgesoksok.presentation.theme.CustomGreyColor5
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor6
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor7
 
@@ -26,45 +26,42 @@ fun RecipeIngredientList(
     ingredients: List<RecipeIngredientModel>,
 ) {
     Column(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Text(
-            text = stringResource(R.string.recipe_ingredients),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = CustomGreyColor7
+        modifier = Modifier.padding(
+            horizontal = RecipeSectionHorizontalPadding,
+            vertical = RecipeSectionVerticalPadding
         )
+    ) {
+        RecipeSectionTitle(stringResource(R.string.recipe_ingredients))
 
         ingredients.forEachIndexed { index, ingredient ->
             val previousGroup = ingredients.getOrNull(index - 1)?.group.orEmpty()
             if (ingredient.group.isNotBlank() && ingredient.group != previousGroup) {
                 Text(
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = 18.dp, bottom = 2.dp),
                     text = ingredient.group,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = CustomGreyColor5
+                    color = CustomGreyColor6
                 )
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Top
             ) {
                 Text(
                     modifier = Modifier.weight(1f),
                     text = ingredient.name,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Normal,
+                    style = MaterialTheme.typography.bodyLarge.recipeText(16.sp, 24.sp),
                     color = CustomGreyColor7
                 )
                 if (ingredient.amount.isNotBlank()) {
                     Text(
                         text = ingredient.amount,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Normal,
+                        style = MaterialTheme.typography.bodyLarge.recipeText(16.sp, 24.sp),
                         color = CustomGreyColor6,
                         textAlign = TextAlign.End
                     )

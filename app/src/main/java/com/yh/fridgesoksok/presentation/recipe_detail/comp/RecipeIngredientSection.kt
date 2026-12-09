@@ -28,26 +28,25 @@ import androidx.compose.ui.unit.dp
 import com.yh.fridgesoksok.R
 import com.yh.fridgesoksok.presentation.model.Type
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor2
-import com.yh.fridgesoksok.presentation.theme.CustomGreyColor7
 
 @Composable
 fun RecipeIngredientSection(
     ingredients: List<String>,
     ingredientTypes: List<Int>,
+    // Recipe needs ingredients beyond the user's own: the notice sits under the circles
+    hasAddedIngredients: Boolean = false,
+    addedIngredients: List<String> = emptyList(),
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = Modifier.padding(vertical = RecipeSectionVerticalPadding)
     ) {
-        Text(
-            modifier = Modifier.padding(horizontal = 16.dp),
+        RecipeSectionTitle(
             text = stringResource(R.string.recipe_fridge_ingredients),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = CustomGreyColor7
+            modifier = Modifier.padding(horizontal = RecipeSectionHorizontalPadding)
         )
 
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
+            contentPadding = PaddingValues(horizontal = RecipeSectionHorizontalPadding),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items(ingredientTypes.size) { index ->
@@ -82,6 +81,15 @@ fun RecipeIngredientSection(
                     )
                 }
             }
+        }
+
+        if (hasAddedIngredients) {
+            RecipeAddedIngredientsNotice(
+                addedIngredients = addedIngredients,
+                modifier = Modifier
+                    .padding(horizontal = RecipeSectionHorizontalPadding)
+                    .padding(top = 16.dp)
+            )
         }
     }
 }
