@@ -208,4 +208,13 @@ class FakeUserRepository : UserRepository {
         this.apiUsages.addAll(apiUsages)
         return flow { emit(Resource.Success(true)) }
     }
+
+    private var receiptNoticeSeen = false
+
+    override fun isReceiptNoticeSeen(): Boolean = receiptNoticeSeen
+
+    override fun markReceiptNoticeSeen(): Flow<Resource<Boolean>> = flow {
+        receiptNoticeSeen = true
+        emit(Resource.Success(true))
+    }
 }

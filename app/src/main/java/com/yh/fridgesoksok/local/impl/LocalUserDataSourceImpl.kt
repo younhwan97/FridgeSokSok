@@ -24,6 +24,9 @@ class LocalUserDataSourceImpl @Inject constructor(
         private const val KEY_DEFAULT_FRIDGE_ID = "defaultFridgeId"
 
         private const val KEY_FCM_TOKEN = "fcmToken"
+
+        // Not removed by clearUser(): the receipt notice is shown once per install
+        private const val KEY_RECEIPT_NOTICE_SEEN = "receiptNoticeSeen"
     }
 
     private fun getPreferences(): SharedPreferences = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
@@ -118,4 +121,12 @@ class LocalUserDataSourceImpl @Inject constructor(
             used = prefs.getInt("${feature}_USED", 0),
         )
     }
+
+    override fun isReceiptNoticeSeen(): Boolean =
+        getPreferences().getBoolean(KEY_RECEIPT_NOTICE_SEEN, false)
+
+    override suspend fun setReceiptNoticeSeen(): Boolean =
+        editAndCommit {
+            putBoolean(KEY_RECEIPT_NOTICE_SEEN, true)
+        }
 }
