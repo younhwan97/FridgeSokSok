@@ -21,7 +21,10 @@ data class RecipeModel(
     val difficulty: String = "",
     val cookingMethod: String = "",
     val ingredientItems: List<RecipeIngredientModel> = emptyList(),
-    val steps: List<String> = emptyList()
+    val steps: List<String> = emptyList(),
+    // Ingredients needed beyond the user's own and basic condiments; the flag can be true with no names
+    val addedIngredients: List<String> = emptyList(),
+    val hasAddedIngredients: Boolean = false
 ) : Parcelable
 
 fun Recipe.toPresentation(): RecipeModel {
@@ -39,7 +42,9 @@ fun Recipe.toPresentation(): RecipeModel {
         difficulty = difficulty,
         cookingMethod = cookingMethod,
         ingredientItems = ingredientItems.map { RecipeIngredientModel(it.name, it.amount, it.group) },
-        steps = steps
+        steps = steps,
+        addedIngredients = addedIngredients,
+        hasAddedIngredients = hasAddedIngredients
     )
 }
 

@@ -19,7 +19,10 @@ data class RecipeResponse(
     val difficulty: String? = null,
     val cookingMethod: String? = null,
     val ingredients: List<RecipeIngredientResponse?>? = null,
-    val steps: List<String?>? = null
+    val steps: List<String?>? = null,
+    // Ingredients beyond the user's own and basic condiments (absent on older servers)
+    val addedIngredients: List<String?>? = null,
+    val hasAddedIngredients: Boolean? = null
 )
 
 data class RecipeIngredientResponse(
@@ -38,6 +41,9 @@ fun RecipeResponse.toEntity(): RecipeEntity {
     }
     // No usable steps from the server: read the plain text ourselves
     val parsed = if (serverSteps.isEmpty()) RecipeContentParser.parse(recipeContent) else null
+    // Older servers do not send the field: read the [추가 재료] section of the text instead
+    val added = addedIngredients?.mapNotNull { it?.trim()?.takeIf(String::isNotEmpty) }
+        ?: (parsed ?: RecipeContentParser.parse(recipeContent)).addedIngredients
 
     return RecipeEntity(
         id = id.orEmpty(),
@@ -55,7 +61,9 @@ fun RecipeResponse.toEntity(): RecipeEntity {
         ingredientItems = serverIngredients.ifEmpty {
             parsed?.ingredients.orEmpty().map { RecipeIngredientEntity(it.name, it.amount, it.group) }
         },
-        steps = serverSteps.ifEmpty { parsed?.steps.orEmpty() }
+        steps = serverSteps.ifEmpty { parsed?.steps.orEmpty() },
+        addedIngredients = added,
+        hasAddedIngredients = hasAddedIngredients == true || added.isNotEmpty()
     )
 }
 

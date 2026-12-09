@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.navigation.NavController
 import com.yh.fridgesoksok.presentation.common.util.rememberActionCooldown
+import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeAddedIngredientsNotice
 import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeContent
 import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeHeader
 import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeImage
@@ -75,6 +76,9 @@ fun RecipeDetailScreen(
                 }
                 item { HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), 1.dp, MaterialTheme.colorScheme.surfaceVariant) }
                 item { RecipeIngredientSection(currentRecipe.ingredients, currentRecipe.ingredientTypes) }
+                if (currentRecipe.hasAddedIngredients) {
+                    item { RecipeAddedIngredientsNotice(currentRecipe.addedIngredients) }
+                }
                 item { HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), 1.dp, MaterialTheme.colorScheme.surfaceVariant) }
                 if (currentRecipe.steps.isNotEmpty()) {
                     // Structured recipe: full ingredient list with amounts, then numbered steps
