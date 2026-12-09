@@ -38,6 +38,7 @@ import com.yh.fridgesoksok.R
 import com.yh.fridgesoksok.presentation.common.extension.DateFormatter
 import com.yh.fridgesoksok.presentation.common.extension.toFormattedDate
 import com.yh.fridgesoksok.presentation.model.RecipeModel
+import com.yh.fridgesoksok.presentation.model.previewText
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor5
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor6
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor7
@@ -116,7 +117,7 @@ fun RecipeListItem(
                 }
 
                 Text(
-                    text = item.recipeContent,
+                    text = item.previewText(),
                     style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
                     fontWeight = FontWeight.Normal,
                     color = CustomGreyColor6,

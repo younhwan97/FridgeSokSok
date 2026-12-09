@@ -4,6 +4,7 @@ import com.yh.fridgesoksok.domain.model.Food
 import com.yh.fridgesoksok.domain.model.Recipe
 import com.yh.fridgesoksok.domain.model.User
 import com.yh.fridgesoksok.domain.model.UserSetting
+import com.yh.fridgesoksok.presentation.model.previewText
 import com.yh.fridgesoksok.presentation.model.toPresentation
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -227,6 +228,52 @@ class MappingTest {
         assertEquals(listOf("재료1", "재료2"), presentation.ingredients)
         assertEquals(listOf(1, 2), presentation.ingredientTypes)
         assertEquals("2025-01-01", presentation.createdAt)
+    }
+
+    @Test
+    fun `Recipe의 구조화 필드는 Entity, Domain, Presentation까지 그대로 전달되어야 한다`() {
+        // Given
+        val entity = RecipeEntity(
+            id = "recipe3",
+            recipeImageUrl = "",
+            recipeName = "김치찌개",
+            recipeContent = "[조리 순서]\n1. 끓인다.",
+            ingredients = listOf("김치"),
+            ingredientTypes = listOf(10),
+            createdAt = "2025-01-03",
+            description = "칼칼한 찌개",
+            servings = "2인분",
+            cookingTime = "30분",
+            difficulty = "쉬움",
+            cookingMethod = "끓이기",
+            ingredientItems = listOf(RecipeIngredientEntity("김치", "1/4포기", ""), RecipeIngredientEntity("소금", "", "양념")),
+            steps = listOf("김치를 썬다.", "끓인다.")
+        )
+
+        // When
+        val domain = entity.toDomain()
+        val presentation = domain.toPresentation()
+
+        // Then
+        assertEquals(entity, domain.toEntity())
+        assertEquals("칼칼한 찌개", presentation.description)
+        assertEquals("2인분", presentation.servings)
+        assertEquals("30분", presentation.cookingTime)
+        assertEquals("쉬움", presentation.difficulty)
+        assertEquals("끓이기", presentation.cookingMethod)
+        assertEquals(listOf("김치", "소금"), presentation.ingredientItems.map { it.name })
+        assertEquals(listOf("1/4포기", ""), presentation.ingredientItems.map { it.amount })
+        assertEquals(listOf("", "양념"), presentation.ingredientItems.map { it.group })
+        assertEquals(listOf("김치를 썬다.", "끓인다."), presentation.steps)
+    }
+
+    @Test
+    fun `목록 미리보기는 소개, 조리 순서, 원문 순으로 골라야 한다`() {
+        val base = Recipe("id", "", "이름", "[재료]\n- 무", emptyList(), emptyList(), "2025-01-01")
+
+        assertEquals("시원한 국", base.copy(description = "시원한 국", steps = listOf("썬다.")).toPresentation().previewText())
+        assertEquals("썬다. 끓인다.", base.copy(steps = listOf("썬다.", "끓인다.")).toPresentation().previewText())
+        assertEquals("[재료]\n- 무", base.toPresentation().previewText())
     }
 
     @Test

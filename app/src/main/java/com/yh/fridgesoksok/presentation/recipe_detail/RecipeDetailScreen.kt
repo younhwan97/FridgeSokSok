@@ -34,7 +34,9 @@ import com.yh.fridgesoksok.presentation.common.util.rememberActionCooldown
 import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeContent
 import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeHeader
 import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeImage
+import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeIngredientList
 import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeIngredientSection
+import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeSteps
 
 @Composable
 fun RecipeDetailScreen(
@@ -60,11 +62,31 @@ fun RecipeDetailScreen(
             ) {
                 item { RecipeImage(currentRecipe.recipeImageUrl) }
                 item { Spacer(Modifier.height(8.dp)) }
-                item { RecipeHeader(currentRecipe.recipeName, currentRecipe.createdAt) }
+                item {
+                    RecipeHeader(
+                        recipeName = currentRecipe.recipeName,
+                        recipeCreatedAt = currentRecipe.createdAt,
+                        description = currentRecipe.description,
+                        servings = currentRecipe.servings,
+                        cookingTime = currentRecipe.cookingTime,
+                        difficulty = currentRecipe.difficulty,
+                        cookingMethod = currentRecipe.cookingMethod
+                    )
+                }
                 item { HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), 1.dp, MaterialTheme.colorScheme.surfaceVariant) }
                 item { RecipeIngredientSection(currentRecipe.ingredients, currentRecipe.ingredientTypes) }
                 item { HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), 1.dp, MaterialTheme.colorScheme.surfaceVariant) }
-                item { RecipeContent(currentRecipe.recipeContent) }
+                if (currentRecipe.steps.isNotEmpty()) {
+                    // Structured recipe: full ingredient list with amounts, then numbered steps
+                    if (currentRecipe.ingredientItems.isNotEmpty()) {
+                        item { RecipeIngredientList(currentRecipe.ingredientItems) }
+                        item { HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), 1.dp, MaterialTheme.colorScheme.surfaceVariant) }
+                    }
+                    item { RecipeSteps(currentRecipe.steps) }
+                } else {
+                    // Content that could not be read into steps: show the text as it is
+                    item { RecipeContent(currentRecipe.recipeContent) }
+                }
             }
 
             Box(
