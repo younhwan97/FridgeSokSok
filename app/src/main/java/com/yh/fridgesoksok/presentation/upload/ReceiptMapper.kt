@@ -3,6 +3,7 @@ package com.yh.fridgesoksok.presentation.upload
 import com.yh.fridgesoksok.domain.model.DateBasis
 import com.yh.fridgesoksok.domain.model.Receipt
 import com.yh.fridgesoksok.presentation.common.extension.DateFormatter
+import com.yh.fridgesoksok.presentation.common.util.shelfLifeExpiryDate
 import com.yh.fridgesoksok.presentation.model.FoodModel
 import java.time.LocalDate
 import java.util.UUID
@@ -20,7 +21,7 @@ internal fun List<Receipt>.toUploadFoods(today: LocalDate = LocalDate.now()): Li
             val expiryDate = if (shelfLifeHours == null) {
                 today
             } else {
-                today.atStartOfDay().plusHours(shelfLifeHours.toLong()).toLocalDate()
+                shelfLifeExpiryDate(shelfLifeHours, today)
             }
 
             FoodModel(

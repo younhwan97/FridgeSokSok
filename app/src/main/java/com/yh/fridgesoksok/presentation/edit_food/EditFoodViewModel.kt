@@ -9,6 +9,7 @@ import com.yh.fridgesoksok.domain.usecase.UpdateFoodUseCase
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.FOOD_NAME_REQUIRED
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.FOOD_UPDATE_FAILED
 import com.yh.fridgesoksok.presentation.common.extension.DateFormatter
+import com.yh.fridgesoksok.presentation.common.util.shelfLifeExpiryDate
 import com.yh.fridgesoksok.presentation.model.FoodModel
 import com.yh.fridgesoksok.presentation.model.LocalFoodModel
 import com.yh.fridgesoksok.presentation.model.Type
@@ -132,6 +133,23 @@ class EditFoodViewModel @Inject constructor(
                 }
             }.launchIn(viewModelScope)
         }
+    }
+
+    /**
+     * Applies a picked suggestion: name, category and an expiry date computed as for receipt items
+     * (shelfLifeExpiryDate).
+     */
+    fun selectSuggestion(suggestion: LocalFoodModel) {
+        _food.value?.let { food ->
+            updateFoodField(
+                food.copy(
+                    itemName = suggestion.itemName,
+                    categoryId = suggestion.categoryId,
+                    expiryDate = shelfLifeExpiryDate(suggestion.hours).format(DateFormatter.yyyyMMdd)
+                )
+            )
+        }
+        clearSuggestions()
     }
 
     /**
