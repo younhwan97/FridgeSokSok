@@ -99,6 +99,7 @@ Base URL is defined as `BuildConfig.BASE_URL` in `app/build.gradle.kts`.
 ### Server Behavior Notes
 - Invalid access token → 401 (handled by `TokenAuthenticator`); invalid/expired refresh token on `auth/refresh` → 400.
 - Guest account creation (`users/create`) is rate-limited per IP (429 for 24h). Use Kakao/Naver login or `USE_MOCK_API=true` (debug) when blocked.
+- Recipes (`recipes`): besides `recipeContent` (plain text) the server sends the same recipe as structured fields: `description`, `servings`, `cookingTime`, `difficulty`, `cookingMethod`, `ingredients` (`{name, amount, group}`) and `steps` (no numbering). `RecipeResponse.toEntity()` drops blank entries and, when no usable `steps` arrive (older server, malformed response), reads them from `recipeContent` with `common/RecipeContentParser` (sections `[소개]` / `[재료]` / `[조리 순서]` / `[조리 정보]`, or a bare numbered list). `RecipeDetailScreen` shows header + info chips, fridge ingredients, the ingredient list with amounts and numbered steps; with empty `steps` it falls back to the raw text (`RecipeContent`). `ingredientNames`/`ingredientTypes` are only the user's own fridge items the recipe uses.
 - `receipts/upload` items are either matched (`id` may be negative for fresh food, `shelfLifeHours`, `dateBasis`) or unmatched `{"name","count"}`; see `ReceiptResponse` and `presentation/upload/ReceiptMapper.kt`.
 
 ### Troubleshooting

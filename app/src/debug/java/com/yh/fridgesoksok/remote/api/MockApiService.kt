@@ -235,10 +235,25 @@ class MockApiService(
             id = UUID.randomUUID().toString(),
             recipeImageUrl = "",
             recipeName = "$main 볶음 (목업)",
+            // 실제 서버와 같은 형식의 본문 (구조화 필드는 앱이 본문에서 읽어낸다)
             recipeContent = buildString {
+                appendLine("[소개]")
+                appendLine("냉장고 재료로 빠르게 만드는 간단한 볶음 요리")
+                appendLine()
+                appendLine("[재료]")
+                names.forEach { appendLine("- $it: 적당량") }
+                appendLine("- 간장: 1큰술")
+                appendLine("- 후추: 약간")
+                appendLine()
+                appendLine("[조리 순서]")
                 appendLine("1. ${names.joinToString(", ")}을(를) 먹기 좋은 크기로 손질합니다.")
                 appendLine("2. 달군 팬에 기름을 두르고 단단한 재료부터 볶습니다.")
                 appendLine("3. 간장과 후추로 간을 맞춰 완성합니다.")
+                appendLine()
+                appendLine("[조리 정보]")
+                appendLine("- 인분: 2인분")
+                appendLine("- 난이도: 쉬움")
+                append("- 조리시간: 15분")
             },
             ingredientNames = names,
             ingredientTypes = types,

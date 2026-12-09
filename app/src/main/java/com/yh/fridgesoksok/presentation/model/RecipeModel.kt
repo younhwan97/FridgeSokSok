@@ -12,7 +12,16 @@ data class RecipeModel(
     val recipeContent: String,
     val ingredients: List<String>,
     val ingredientTypes: List<Int>,
-    val createdAt: String
+    val createdAt: String,
+    // Structured view of recipeContent; blank / empty when unknown.
+    // Empty steps mean the content could not be read and is shown as plain text.
+    val description: String = "",
+    val servings: String = "",
+    val cookingTime: String = "",
+    val difficulty: String = "",
+    val cookingMethod: String = "",
+    val ingredientItems: List<RecipeIngredientModel> = emptyList(),
+    val steps: List<String> = emptyList()
 ) : Parcelable
 
 fun Recipe.toPresentation(): RecipeModel {
@@ -23,6 +32,27 @@ fun Recipe.toPresentation(): RecipeModel {
         recipeContent = recipeContent,
         ingredients = ingredients,
         ingredientTypes = ingredientTypes,
-        createdAt = createdAt
+        createdAt = createdAt,
+        description = description,
+        servings = servings,
+        cookingTime = cookingTime,
+        difficulty = difficulty,
+        cookingMethod = cookingMethod,
+        ingredientItems = ingredientItems.map { RecipeIngredientModel(it.name, it.amount, it.group) },
+        steps = steps
     )
+}
+
+@Parcelize
+data class RecipeIngredientModel(
+    val name: String,
+    val amount: String = "",
+    val group: String = ""
+) : Parcelable
+
+/** Short text under a recipe's name in lists: the description, else the steps, else the raw content. */
+fun RecipeModel.previewText(): String = when {
+    description.isNotBlank() -> description
+    steps.isNotEmpty() -> steps.joinToString(" ")
+    else -> recipeContent
 }

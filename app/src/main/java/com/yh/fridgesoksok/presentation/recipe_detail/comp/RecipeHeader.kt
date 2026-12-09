@@ -1,8 +1,13 @@
 package com.yh.fridgesoksok.presentation.recipe_detail.comp
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -12,15 +17,23 @@ import androidx.compose.ui.res.stringResource
 import com.yh.fridgesoksok.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.yh.fridgesoksok.presentation.common.extension.DateFormatter
 import com.yh.fridgesoksok.presentation.common.extension.toFormattedDate
+import com.yh.fridgesoksok.presentation.theme.CustomGreyColor2
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor5
+import com.yh.fridgesoksok.presentation.theme.CustomGreyColor6
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor7
 
 @Composable
 fun RecipeHeader(
     recipeName: String,
     recipeCreatedAt: String,
+    description: String = "",
+    servings: String = "",
+    cookingTime: String = "",
+    difficulty: String = "",
+    cookingMethod: String = "",
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -31,6 +44,56 @@ fun RecipeHeader(
             style = MaterialTheme.typography.bodyLarge,
             color = CustomGreyColor7
         )
+
+        if (description.isNotBlank()) {
+            Text(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                text = description,
+                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
+                fontWeight = FontWeight.Normal,
+                color = CustomGreyColor6
+            )
+        }
+
+        // 인분 · 조리시간 · 난이도 · 조리방법 (값이 있는 것만, 항상 같은 순서)
+        val infos = listOf(
+            R.string.recipe_info_servings to servings,
+            R.string.recipe_info_time to cookingTime,
+            R.string.recipe_info_difficulty to difficulty,
+            R.string.recipe_info_method to cookingMethod,
+        ).filter { it.second.isNotBlank() }
+
+        if (infos.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                infos.forEach { (label, value) ->
+                    Row(
+                        modifier = Modifier
+                            .background(CustomGreyColor2, RoundedCornerShape(8.dp))
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = stringResource(label),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Normal,
+                            color = CustomGreyColor5
+                        )
+                        Text(
+                            text = value,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = CustomGreyColor7,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
 
         Text(
             modifier = Modifier.padding(horizontal = 16.dp),

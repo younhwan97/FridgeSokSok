@@ -40,7 +40,7 @@ fun RecipeIngredientSection(
     ) {
         Text(
             modifier = Modifier.padding(horizontal = 16.dp),
-            text = stringResource(R.string.recipe_ingredients),
+            text = stringResource(R.string.recipe_fridge_ingredients),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
             color = CustomGreyColor7

@@ -1,6 +1,8 @@
 package com.yh.fridgesoksok.remote.model
 
+import com.yh.fridgesoksok.common.RecipeContentParser
 import com.yh.fridgesoksok.data.model.RecipeEntity
+import com.yh.fridgesoksok.data.model.RecipeIngredientEntity
 
 data class RecipeResponse(
     val id: String?,
@@ -9,10 +11,34 @@ data class RecipeResponse(
     val recipeContent: String?,
     val ingredientNames: List<String>?,
     val ingredientTypes: List<Int>?,
-    val createdAt: String?
+    val createdAt: String?,
+    // Structured fields (absent on older servers; then they are read from recipeContent)
+    val description: String? = null,
+    val servings: String? = null,
+    val cookingTime: String? = null,
+    val difficulty: String? = null,
+    val cookingMethod: String? = null,
+    val ingredients: List<RecipeIngredientResponse?>? = null,
+    val steps: List<String?>? = null
+)
+
+data class RecipeIngredientResponse(
+    val name: String?,
+    val amount: String? = null,
+    val group: String? = null
 )
 
 fun RecipeResponse.toEntity(): RecipeEntity {
+    // Trust nothing: drop blank steps and nameless ingredients before deciding what to use
+    val serverSteps = steps.orEmpty().mapNotNull { it?.trim()?.takeIf(String::isNotEmpty) }
+    val serverIngredients = ingredients.orEmpty().mapNotNull { item ->
+        val name = item?.name?.trim().orEmpty()
+        if (name.isEmpty()) null
+        else RecipeIngredientEntity(name, item?.amount?.trim().orEmpty(), item?.group?.trim().orEmpty())
+    }
+    // No usable steps from the server: read the plain text ourselves
+    val parsed = if (serverSteps.isEmpty()) RecipeContentParser.parse(recipeContent) else null
+
     return RecipeEntity(
         id = id.orEmpty(),
         recipeImageUrl = recipeImageUrl.orEmpty(),
@@ -20,6 +46,17 @@ fun RecipeResponse.toEntity(): RecipeEntity {
         recipeContent = recipeContent.orEmpty(),
         ingredients = ingredientNames.orEmpty(),
         ingredientTypes = ingredientTypes.orEmpty(),
-        createdAt = createdAt.orEmpty()
+        createdAt = createdAt.orEmpty(),
+        description = description.clean() ?: parsed?.description.orEmpty(),
+        servings = servings.clean() ?: parsed?.servings.orEmpty(),
+        cookingTime = cookingTime.clean() ?: parsed?.cookingTime.orEmpty(),
+        difficulty = difficulty.clean() ?: parsed?.difficulty.orEmpty(),
+        cookingMethod = cookingMethod.clean() ?: parsed?.cookingMethod.orEmpty(),
+        ingredientItems = serverIngredients.ifEmpty {
+            parsed?.ingredients.orEmpty().map { RecipeIngredientEntity(it.name, it.amount, it.group) }
+        },
+        steps = serverSteps.ifEmpty { parsed?.steps.orEmpty() }
     )
 }
+
+private fun String?.clean(): String? = this?.trim()?.takeIf(String::isNotEmpty)
