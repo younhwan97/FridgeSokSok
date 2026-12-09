@@ -55,6 +55,7 @@ Test layout:
 
 ### Release / CI
 - Release builds run R8 (`isMinifyEnabled` + `isShrinkResources`). Keep rules in `app/proguard-rules.pro`: Gson models in `remote/model` and `local/model/CachedFood` must stay unobfuscated. After changing models or adding reflection-based libraries, run `./gradlew assembleRelease` and smoke-test the release APK (sign with the debug key via apksigner for the emulator).
+- Play bundles need `app/src/main/assets/initial.csv`, the offline food-name dictionary (~128k lines `name,hours,categoryId`, UTF-8 with BOM, CRLF). It is git-ignored (since Jul 2025; the copy in git history is older than the one Play ships), so `bundleRelease` stops in `checkFoodDictionary` when it is missing. Get it from the developer, or from the last Play bundle: App bundle explorer → the live version → Downloads → original file, then `unzip <n>.aab base/assets/initial.csv`.
 - GitHub Actions (`.github/workflows/ci.yml`) runs `testDebugUnitTest assembleDebug` on pushes to main and PRs with dummy `local.properties`/`google-services.json` and `USE_MOCK_API=true`.
 - OkHttp timeouts: connect 15s, read/write 90s (AI recipe generation and receipt OCR can be slow).
 
