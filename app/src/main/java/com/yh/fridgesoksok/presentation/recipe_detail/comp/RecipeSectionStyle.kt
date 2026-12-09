@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.TextUnit
@@ -27,6 +28,9 @@ internal val RecipeSectionHorizontalPadding = 16.dp
 
 // Korean wraps between words instead of mid-word. Android 13+ honours wordBreak; older versions keep their wrapping.
 private val RecipeLineBreak = LineBreak.Paragraph.copy(wordBreak = LineBreak.WordBreak.Phrase)
+
+// Phrase wrapping only applies to text in a Korean locale; without this, phones set to another language split words.
+private val RecipeLocale = LocaleList("ko-KR")
 
 // Every line gets the full line height (first and last included), so spacing adds up as designed
 private val RecipeLineHeightStyle = LineHeightStyle(
@@ -44,7 +48,8 @@ internal fun TextStyle.recipeText(
     lineHeight = lineHeight,
     fontWeight = fontWeight,
     lineBreak = RecipeLineBreak,
-    lineHeightStyle = RecipeLineHeightStyle
+    lineHeightStyle = RecipeLineHeightStyle,
+    localeList = RecipeLocale
 )
 
 /** The one separator between recipe detail sections: a full-width grey band. */
