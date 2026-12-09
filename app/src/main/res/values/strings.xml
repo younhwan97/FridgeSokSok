@@ -127,6 +127,7 @@
     <string name="recipe_info_time">조리시간</string>
     <string name="recipe_info_difficulty">난이도</string>
     <string name="recipe_info_method">조리방법</string>
+    <string name="recipe_image_source">사진 출처: %1$s</string>
     <string name="upload_expiry_input_required">소비기한 입력 필요</string>
     <string name="upload_change_option">옵션변경</string>
     <string name="upload_view_receipt">원본 영수증 보기</string>

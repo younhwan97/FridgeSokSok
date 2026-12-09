@@ -61,7 +61,7 @@ fun RecipeDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 100.dp)
             ) {
-                item { RecipeImage(currentRecipe.recipeImageUrl) }
+                item { RecipeImage(currentRecipe.recipeImageUrl, currentRecipe.recipeImageSource) }
                 item { Spacer(Modifier.height(8.dp)) }
                 item {
                     RecipeHeader(

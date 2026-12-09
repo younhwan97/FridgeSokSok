@@ -22,7 +22,9 @@ data class RecipeResponse(
     val steps: List<String?>? = null,
     // Ingredients beyond the user's own and basic condiments (absent on older servers)
     val addedIngredients: List<String?>? = null,
-    val hasAddedIngredients: Boolean? = null
+    val hasAddedIngredients: Boolean? = null,
+    // Who the photo at recipeImageUrl is credited to (e.g. 식품의약품안전처); absent for illustrations
+    val recipeImageSource: String? = null
 )
 
 data class RecipeIngredientResponse(
@@ -63,7 +65,8 @@ fun RecipeResponse.toEntity(): RecipeEntity {
         },
         steps = serverSteps.ifEmpty { parsed?.steps.orEmpty() },
         addedIngredients = added,
-        hasAddedIngredients = hasAddedIngredients == true || added.isNotEmpty()
+        hasAddedIngredients = hasAddedIngredients == true || added.isNotEmpty(),
+        recipeImageSource = recipeImageSource.clean().orEmpty()
     )
 }
 

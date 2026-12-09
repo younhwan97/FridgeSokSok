@@ -45,7 +45,7 @@ fun RecipeListItemImage(imageUrl: String) {
         error = {
             Image(
                 modifier = Modifier.fillMaxSize(),
-                painter = painterResource(R.drawable.basic_food_image),
+                painter = painterResource(R.drawable.recipe_image_fallback),
                 contentDescription = null,
                 contentScale = ContentScale.Crop
             )
