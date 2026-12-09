@@ -19,10 +19,12 @@ object RecipeContentParser {
         val difficulty: String = "",
         val cookingMethod: String = "",
         val ingredients: List<Ingredient> = emptyList(),
-        val steps: List<String> = emptyList()
+        val steps: List<String> = emptyList(),
+        // Ingredients the recipe needs beyond the user's own and basic condiments ([추가 재료])
+        val addedIngredients: List<String> = emptyList()
     )
 
-    private enum class Section { NONE, DESCRIPTION, INGREDIENTS, STEPS, INFO, OTHER }
+    private enum class Section { NONE, DESCRIPTION, INGREDIENTS, STEPS, INFO, ADDED, OTHER }
 
     private val SECTION = Regex("""^\[(.+)]$""")
     private val GROUP = Regex("""^\((.+)\)$""")
@@ -39,6 +41,7 @@ object RecipeContentParser {
 
         val ingredients = mutableListOf<Ingredient>()
         val steps = mutableListOf<String>()
+        val added = mutableListOf<String>()
         val description = StringBuilder()
         var servings = ""
         var cookingTime = ""
@@ -59,6 +62,7 @@ object RecipeContentParser {
                     "재료" -> Section.INGREDIENTS
                     "조리순서", "조리방법", "만드는법" -> Section.STEPS
                     "조리정보" -> Section.INFO
+                    "추가재료" -> Section.ADDED
                     else -> Section.OTHER
                 }
                 if (next == Section.OTHER && section == Section.INGREDIENTS) {
@@ -102,6 +106,8 @@ object RecipeContentParser {
                 // Oldest recipes: a bare numbered list with no sections at all
                 Section.NONE -> if (!sawSection && (NUMBERED.matches(line) || steps.isNotEmpty())) addStep(steps, line)
 
+                Section.ADDED -> line.replaceFirst(BULLET, "").trim().takeIf(String::isNotEmpty)?.let(added::add)
+
                 Section.OTHER -> Unit
             }
         }
@@ -113,7 +119,8 @@ object RecipeContentParser {
             difficulty = difficulty,
             cookingMethod = cookingMethod,
             ingredients = ingredients,
-            steps = steps
+            steps = steps,
+            addedIngredients = added
         )
     }
 

@@ -119,12 +119,17 @@
     <string name="recipe_empty_search_message">다른 이름으로 검색해보세요</string>
     <string name="recipe_empty_message">냉장고 화면 오른쪽 위 AI 버튼을 눌러\n냉장고 재료로 레시피를 만들어보세요</string>
     <string name="recipe_ingredients">재료</string>
+    <string name="recipe_ingredients_basis">%1$s 기준</string>
+    <string name="recipe_added_tag">추가</string>
     <string name="recipe_fridge_ingredients">냉장고에서 쓴 재료</string>
+    <string name="recipe_added_ingredients_notice">냉장고에 없는 재료가 추가된 레시피예요</string>
+    <string name="recipe_added_ingredients_names">추가 재료: %1$s</string>
     <string name="recipe_steps">조리 순서</string>
     <string name="recipe_info_servings">분량</string>
     <string name="recipe_info_time">조리시간</string>
     <string name="recipe_info_difficulty">난이도</string>
     <string name="recipe_info_method">조리방법</string>
+    <string name="recipe_image_source">사진 출처: %1$s</string>
     <string name="upload_expiry_input_required">소비기한 입력 필요</string>
     <string name="upload_change_option">옵션변경</string>
     <string name="upload_view_receipt">원본 영수증 보기</string>

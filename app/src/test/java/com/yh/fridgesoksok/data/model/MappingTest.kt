@@ -316,4 +316,24 @@ class MappingTest {
         // Then
         assertEquals(domain, converted)
     }
+
+    @Test
+    fun `레시피 사진 출처는 모든 계층 변환에서 유지되어야 한다`() {
+        val entity = RecipeEntity(
+            id = "recipe9",
+            recipeImageUrl = "https://soksok.io/recipe-images/mfds-28.png",
+            recipeName = "새우 두부 계란찜",
+            recipeContent = "내용",
+            ingredients = listOf("두부"),
+            ingredientTypes = listOf(17),
+            createdAt = "2026-12-09",
+            recipeImageSource = "식품의약품안전처"
+        )
+
+        val domain = entity.toDomain()
+
+        assertEquals("식품의약품안전처", domain.recipeImageSource)
+        assertEquals("식품의약품안전처", domain.toEntity().recipeImageSource)
+        assertEquals("식품의약품안전처", domain.toPresentation().recipeImageSource)
+    }
 }

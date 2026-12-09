@@ -82,4 +82,20 @@ class RecipeContentParserTest {
             assertTrue(parsed.ingredients.isEmpty())
         }
     }
+
+    @Test
+    fun `추가 재료 구역은 재료 목록과 섞이지 않고 따로 읽혀야 한다`() {
+        val parsed = RecipeContentParser.parse(
+            "[재료]\n- 계란: 2개\n[추가 재료]\n- 밥\n-  대파 \n-\n\n[조리 순서]\n1. 볶는다."
+        )
+
+        assertEquals(listOf("밥", "대파"), parsed.addedIngredients)
+        assertEquals(listOf(Ingredient("계란", "2개", "")), parsed.ingredients)
+        assertEquals(listOf("볶는다."), parsed.steps)
+    }
+
+    @Test
+    fun `추가 재료 구역이 없으면 빈 목록이어야 한다`() {
+        assertTrue(RecipeContentParser.parse("[재료]\n- 계란\n\n[조리 순서]\n1. 볶는다.").addedIngredients.isEmpty())
+    }
 }

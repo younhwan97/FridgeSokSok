@@ -19,7 +19,12 @@ data class RecipeEntity(
     val difficulty: String = "",
     val cookingMethod: String = "",
     val ingredientItems: List<RecipeIngredientEntity> = emptyList(),
-    val steps: List<String> = emptyList()
+    val steps: List<String> = emptyList(),
+    // Ingredients needed beyond the user's own and basic condiments; the flag can be true with no names
+    val addedIngredients: List<String> = emptyList(),
+    val hasAddedIngredients: Boolean = false,
+    // Credit line for the photo at recipeImageUrl; blank when there is none to give
+    val recipeImageSource: String = ""
 )
 
 fun Recipe.toEntity(): RecipeEntity {
@@ -37,7 +42,10 @@ fun Recipe.toEntity(): RecipeEntity {
         difficulty = difficulty,
         cookingMethod = cookingMethod,
         ingredientItems = ingredientItems.map { RecipeIngredientEntity(it.name, it.amount, it.group) },
-        steps = steps
+        steps = steps,
+        addedIngredients = addedIngredients,
+        hasAddedIngredients = hasAddedIngredients,
+        recipeImageSource = recipeImageSource
     )
 }
 
@@ -56,7 +64,10 @@ fun RecipeEntity.toDomain(): Recipe {
         difficulty = difficulty,
         cookingMethod = cookingMethod,
         ingredientItems = ingredientItems.map { RecipeIngredient(it.name, it.amount, it.group) },
-        steps = steps
+        steps = steps,
+        addedIngredients = addedIngredients,
+        hasAddedIngredients = hasAddedIngredients,
+        recipeImageSource = recipeImageSource
     )
 }
 
