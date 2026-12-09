@@ -82,7 +82,13 @@ fun RecipeDetailScreen(
                 if (currentRecipe.steps.isNotEmpty()) {
                     // Structured recipe: full ingredient list with amounts, then numbered steps
                     if (currentRecipe.ingredientItems.isNotEmpty()) {
-                        item { RecipeIngredientList(currentRecipe.ingredientItems) }
+                        item {
+                            RecipeIngredientList(
+                                ingredients = currentRecipe.ingredientItems,
+                                servings = currentRecipe.servings,
+                                addedIngredients = currentRecipe.addedIngredients
+                            )
+                        }
                                 item { RecipeSectionBand() }
                     }
                     item { RecipeSteps(currentRecipe.steps) }

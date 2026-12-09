@@ -1,7 +1,9 @@
 package com.yh.fridgesoksok.presentation.recipe_detail.comp
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,6 +18,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yh.fridgesoksok.presentation.theme.CustomGreyColor5
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor7
 
 /** Space above and below the content of every recipe detail section. */
@@ -60,11 +63,32 @@ fun RecipeSectionBand() {
 fun RecipeSectionTitle(
     text: String,
     modifier: Modifier = Modifier,
+    // Small note at the right end of the heading (e.g. 2인분 기준); blank for none
+    trailing: String = "",
 ) {
-    Text(
-        modifier = modifier.padding(bottom = 14.dp),
-        text = text,
-        style = MaterialTheme.typography.bodyLarge.recipeText(18.sp, 26.sp, FontWeight.SemiBold),
-        color = CustomGreyColor7
-    )
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(bottom = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            modifier = Modifier
+                .weight(1f)
+                .alignByBaseline(),
+            text = text,
+            style = MaterialTheme.typography.bodyLarge.recipeText(18.sp, 26.sp, FontWeight.SemiBold),
+            color = CustomGreyColor7
+        )
+        if (trailing.isNotBlank()) {
+            Text(
+                modifier = Modifier.alignByBaseline(),
+                text = trailing,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                fontWeight = FontWeight.Normal,
+                color = CustomGreyColor5,
+                maxLines = 1
+            )
+        }
+    }
 }
