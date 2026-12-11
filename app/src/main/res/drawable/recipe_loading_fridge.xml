@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fridge of the AI recipe loading animation: the speech-bubble fridge of the app icon (ic_launcher), redrawn as a vector -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="74dp"
+    android:viewportWidth="186"
+    android:viewportHeight="214">
+    <group
+        android:translateX="-135"
+        android:translateY="-107">
+        <!-- Body with the speech-bubble tail -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M145,145A28,28 0,0 1,173 117H266A28,28 0,0 1,294 145V250L311,268L294,286V297A14,14 0,0 1,280 311H173A28,28 0,0 1,145 283Z"
+            android:strokeColor="#1D1D1F"
+            android:strokeLineJoin="round"
+            android:strokeWidth="12" />
+        <!-- Doors in the app blue -->
+        <path
+            android:fillColor="#3182F7"
+            android:pathData="M179,141H260A12,12 0,0 1,272 153V277A12,12 0,0 1,260 289H179A12,12 0,0 1,167 277V153A12,12 0,0 1,179 141Z" />
+        <!-- Line between freezer and fridge -->
+        <path
+            android:pathData="M145,204H294"
+            android:strokeColor="#1D1D1F"
+            android:strokeWidth="12" />
+        <!-- Handles -->
+        <path
+            android:pathData="M256,161V173M256,235V247"
+            android:strokeColor="#1D1D1F"
+            android:strokeLineCap="round"
+            android:strokeWidth="11" />
+    </group>
+</vector>
