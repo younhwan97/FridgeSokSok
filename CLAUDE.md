@@ -371,7 +371,7 @@ When working with features, follow these patterns:
 - **Camera**: CameraX
 - **Push Notifications**: Firebase Cloud Messaging
 - **Analytics**: Firebase Analytics, Crashlytics
-- **Animations**: Lottie
+- **Animations**: Compose animation APIs. The AI recipe wait screen (`HomeGeneratingRecipe`) is drawn in Compose: the app icon's fridge (`res/drawable/recipe_loading_fridge.xml`) hops on a light-blue disc while the category food icons pop out of it; timing is in `RecipeLoadingMotion` (unit tested). The Lottie dependency is no longer used by any screen since Dec 2026.
 
 ## Common Utilities
 
