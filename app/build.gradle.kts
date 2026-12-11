@@ -33,7 +33,7 @@ android {
         applicationId = "com.yh.fridgesoksok"
         minSdk = 26
         targetSdk = 36
-        versionCode = 21
+        versionCode = 22
         versionName = "1.9"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
