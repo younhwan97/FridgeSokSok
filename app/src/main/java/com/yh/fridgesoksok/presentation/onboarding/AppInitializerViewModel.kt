@@ -38,6 +38,16 @@ private const val INSERT_BATCH_SIZE = 2000
 private const val PREFS_NAME = "app_init"
 private const val KEY_SEEDED_VERSION = "seeded_food_csv_version"
 
+// initial.csv 의 값만 바뀌고 줄 수는 그대로면 개수 비교로는 알 수 없으므로, 값이 바뀔 때마다 이 숫자를 올림.
+// 기록된 숫자가 이보다 작은 설치본은 업데이트 후 첫 실행에서 사전을 다시 넣음 (기록이 없으면 1).
+// 2: 냉장 식품에 냉동 제품의 기한이 들어가 있던 5,398개 값 수정 (tools/dictionary/chilled-2026-12-corrections.csv)
+internal const val FOOD_DICTIONARY_REVISION = 2
+private const val KEY_SEEDED_REVISION = "seeded_food_csv_revision"
+
+/** 사전을 다시 넣어야 하는지: 줄 수가 크게 다르거나, 설치본의 사전이 이전 revision 일 때 */
+internal fun needsReseed(dbCount: Int, csvCount: Int, seededRevision: Int): Boolean =
+    abs(dbCount - csvCount) > MAX_DATA_DIFFERENCE_THRESHOLD || seededRevision < FOOD_DICTIONARY_REVISION
+
 // 프로세스 전체에서 공유하는 초기화 락
 private val initializationMutex = Mutex()
 
@@ -125,12 +135,14 @@ class AppInitializerViewModel @Inject constructor(
 
             _initializationProgress.value = 40
 
-            val difference = abs(dbCount - expectedCount)
-            Logger.d(TAG, "DB 데이터 수: $dbCount, CSV 데이터 수: $expectedCount, 차이: $difference")
+            val seededRevision = withContext(Dispatchers.IO) {
+                prefs().getInt(KEY_SEEDED_REVISION, 1)
+            }
+            Logger.d(TAG, "DB 데이터 수: $dbCount, CSV 데이터 수: $expectedCount, 사전 revision: $seededRevision")
 
-            // 데이터 개수 차이가 임계값을 초과하면 재초기화
-            if (difference > MAX_DATA_DIFFERENCE_THRESHOLD) {
-                Logger.i(TAG, "데이터 차이가 크므로 재초기화 수행")
+            // 데이터 개수 차이가 임계값을 초과하거나 사전 값이 바뀌었으면 재초기화
+            if (needsReseed(dbCount, expectedCount, seededRevision)) {
+                Logger.i(TAG, "데이터 차이가 크거나 사전이 바뀌어 재초기화 수행")
                 initializeFoodsFromCsv()
             } else {
                 Logger.d(TAG, "로컬 데이터 초기화 스킵")
@@ -269,7 +281,10 @@ class AppInitializerViewModel @Inject constructor(
 
     // 정상적으로 확인/삽입을 마친 경우에만 기록 (중간에 실패하면 다음 실행에서 다시 확인)
     private suspend fun markSeeded() = withContext(Dispatchers.IO) {
-        prefs().edit(commit = true) { putInt(KEY_SEEDED_VERSION, BuildConfig.VERSION_CODE) }
+        prefs().edit(commit = true) {
+            putInt(KEY_SEEDED_VERSION, BuildConfig.VERSION_CODE)
+            putInt(KEY_SEEDED_REVISION, FOOD_DICTIONARY_REVISION)
+        }
     }
 
     /**

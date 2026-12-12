@@ -33,8 +33,8 @@ android {
         applicationId = "com.yh.fridgesoksok"
         minSdk = 26
         targetSdk = 36
-        versionCode = 21
-        versionName = "1.9"
+        versionCode = 23
+        versionName = "1.9.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -103,8 +103,12 @@ android {
 // The offline food-name dictionary (assets/initial.csv, read by AppInitializerViewModel) is git-ignored,
 // so a fresh checkout does not have it and bundleRelease would quietly build a Play bundle without it.
 // Stop the release bundle instead. Debug builds, release APKs and unit tests are not affected.
+// It also stops a bundle whose dictionary does not carry the tracked corrections (tools/dictionary): phones
+// record the dictionary revision once they load it, so old values shipped under a new revision would stay.
 val checkFoodDictionary by tasks.registering {
     val dictionary = layout.projectDirectory.file("src/main/assets/initial.csv")
+    val corrections = rootProject.fileTree("tools/dictionary") { include("*-corrections.csv") }
+    inputs.files(corrections)
     doLast {
         val file = dictionary.asFile
         if (!file.isFile || file.length() == 0L) {
@@ -114,6 +118,36 @@ val checkFoodDictionary by tasks.registering {
                     "or take base/assets/initial.csv out of the last Play bundle (Play Console, App bundle " +
                     "explorer, original file)."
             )
+        }
+        // Corrections are name,categoryId,old_hours,new_hours; dictionary rows are name,hours,categoryId
+        val pending = HashSet<String>()
+        val applied = HashSet<String>()
+        corrections.files.forEach { list ->
+            list.readLines(Charsets.UTF_8).drop(1).forEach { line ->
+                val c = line.trim().split(",")
+                if (c.size == 4) {
+                    pending.add("${c[0]},${c[2]},${c[1]}")
+                    applied.add("${c[0]},${c[3]},${c[1]}")
+                }
+            }
+        }
+        if (pending.isNotEmpty()) {
+            var notApplied = 0
+            var done = 0
+            file.useLines(Charsets.UTF_8) { rows ->
+                rows.forEach { row ->
+                    val key = row.trim().removePrefix("\uFEFF")
+                    if (key in pending) notApplied++ else if (key in applied) done++
+                }
+            }
+            if (notApplied > 0 || done == 0) {
+                throw GradleException(
+                    "app/src/main/assets/initial.csv does not carry the dictionary corrections " +
+                        "($notApplied rows still at an old value, $done corrected). Run " +
+                        "python3 tools/dictionary/apply_corrections.py on the current dictionary " +
+                        "(the one from the last Play bundle), then build again."
+                )
+            }
         }
     }
 }
@@ -189,7 +223,9 @@ dependencies {
     // Coil
     implementation(libs.coil)
 
-    // Lottie
+    // Lottie (view library). No screen of ours uses it; the Naver login SDK plays its sign-in progress
+    // dialog with it and asks only for 3.1.0. Every Play build so far ran that dialog on 6.6.2 (which
+    // lottie-compose used to pull in), so the version stays pinned there.
     implementation(libs.lottie)
 
     // Firebase
