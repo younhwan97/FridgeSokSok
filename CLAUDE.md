@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 FridgeSokSok is an Android application for managing fridge inventory and generating recipes. Built with Kotlin and Jetpack Compose, it follows Clean Architecture principles with MVVM presentation layer.
 
-- `compileSdk`/`targetSdk` 36 (Android 16), `minSdk` 26. Next build: versionCode 22 (21 is 1.9, already uploaded); `versionName` is still 1.9 and is set when the release is cut. Play's live build is versionCode 20 / 1.8 (13 Nov 2026) and codes 1–20 are already used there, so every upload needs a versionCode above the highest one in Play Console's App bundle explorer, not just above the last one in git.
+- `compileSdk`/`targetSdk` 36 (Android 16), `minSdk` 26. Current release: versionCode 22 / versionName 1.9.1 (21 is 1.9, live on Play since 9 Dec 2026); the next upload needs versionCode 23 or higher. Play's live build is versionCode 20 / 1.8 (13 Nov 2026) and codes 1–20 are already used there, so every upload needs a versionCode above the highest one in Play Console's App bundle explorer, not just above the last one in git.
 - Work history and open tasks: `docs/WORKLOG-2026-11-08.md`.
 
 ## Build Commands
@@ -372,7 +372,7 @@ When working with features, follow these patterns:
 - **Camera**: CameraX
 - **Push Notifications**: Firebase Cloud Messaging
 - **Analytics**: Firebase Analytics, Crashlytics
-- **Animations**: Compose animation APIs. The AI recipe wait screen (`HomeGeneratingRecipe`) is drawn in Compose: the app icon's fridge (`res/drawable/recipe_loading_fridge.xml`) hops on a light-blue disc while the category food icons pop out of it; timing is in `RecipeLoadingMotion` (unit tested). The Lottie dependency is no longer used by any screen since Dec 2026.
+- **Animations**: Compose animation APIs. The AI recipe wait screen (`HomeGeneratingRecipe`) is drawn in Compose: the app icon's fridge (`res/drawable/recipe_loading_fridge.xml`) hops on a light-blue disc while the category food icons pop out of it; timing is in `RecipeLoadingMotion` (unit tested). The Lottie dependency was removed in 1.9.1 (no screen used it).
 
 ## Common Utilities
 

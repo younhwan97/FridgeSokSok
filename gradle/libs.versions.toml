@@ -22,7 +22,6 @@ systemUiController = "0.32.0"       # Accompanist SystemUiController
 landscapistCoil = "2.4.8"           # Coil Image
 room = "2.7.2"                      # Room DB
 coil = "2.5.0"                      # Coil
-lottie = "6.6.2"                    # Lottie
 firebaseBom = "33.16.0"             # Firebase
 firebaseCrashlyticsPlugin = "3.0.4" # Firebase
 goolgeService = "4.4.3"             # Firebase
@@ -83,8 +82,6 @@ room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 room-compiler-ksp = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 # Coli
 coil = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
-# Lottie
-lottie = { group = "com.airbnb.android", name = "lottie-compose", version.ref = "lottie"}
 # Firebase Bom
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
 firebase-analytics = { group = "com.google.firebase", name = "firebase-analytics" }

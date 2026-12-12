@@ -34,7 +34,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 22
-        versionName = "1.9"
+        versionName = "1.9.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -189,8 +189,6 @@ dependencies {
     // Coil
     implementation(libs.coil)
 
-    // Lottie
-    implementation(libs.lottie)
 
     // Firebase
     implementation(platform(libs.firebase.bom))
