@@ -26,6 +26,7 @@ firebaseBom = "33.16.0"             # Firebase
 firebaseCrashlyticsPlugin = "3.0.4" # Firebase
 goolgeService = "4.4.3"             # Firebase
 coroutines = "1.9.0"                # Coroutines Test
+lottie = "6.6.2"                    # Lottie (for the Naver login SDK's progress dialog)
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -89,6 +90,9 @@ firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging
 firebase-crashlytics = { group = "com.google.firebase", name = "firebase-crashlytics" }
 # Coroutines Test
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
+
+# Lottie view library: pinned for the Naver login SDK (see app/build.gradle.kts)
+lottie = { group = "com.airbnb.android", name = "lottie", version.ref = "lottie"}
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
