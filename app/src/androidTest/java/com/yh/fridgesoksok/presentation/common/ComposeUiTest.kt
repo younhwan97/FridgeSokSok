@@ -1,14 +1,19 @@
 package com.yh.fridgesoksok.presentation.common
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.LineBreak
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.yh.fridgesoksok.presentation.common.comp.ConfirmDialog
 import com.yh.fridgesoksok.presentation.common.comp.ErrorScreen
 import com.yh.fridgesoksok.presentation.common.comp.SearchBar
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,6 +43,28 @@ title = title,
         // Then
         composeTestRule.onNodeWithText(title).assertIsDisplayed()
         composeTestRule.onNodeWithText(message).assertIsDisplayed()
+    }
+
+    // The receipt notice broke "멤버십 번 / 호는" mid-word; dialog text must wrap between words
+    // on phones in any language (phrase wrapping needs a Korean text locale).
+    @Test
+    fun confirmDialog_메시지는_한국어_단어_단위로_줄바꿈해야_한다() {
+        // Given
+        val message = "카드번호나 멤버십 번호는 가리거나 잘라서 보이지 않게 해 주세요."
+
+        // When
+        composeTestRule.setContent {
+            ConfirmDialog(
+                message = message,
+                onConfirm = {},
+                onDismiss = {}
+            )
+        }
+
+        // Then
+        val style = composeTestRule.onNodeWithText(message).textLayoutResult().layoutInput.style
+        assertEquals(LineBreak.WordBreak.Phrase, style.lineBreak.wordBreak)
+        assertEquals("ko", style.localeList?.first()?.language)
     }
 
     @Test
@@ -140,5 +167,11 @@ title = "테스트",
 
         // Then
         composeTestRule.onNodeWithText(query).assertIsDisplayed()
+    }
+
+    private fun SemanticsNodeInteraction.textLayoutResult(): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        return results.first()
     }
 }
