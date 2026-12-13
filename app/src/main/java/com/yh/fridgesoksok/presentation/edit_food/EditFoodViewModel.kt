@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yh.fridgesoksok.common.Resource
+import com.yh.fridgesoksok.domain.model.Storage
 import com.yh.fridgesoksok.domain.usecase.SearchLocalFoodsUseCase
 import com.yh.fridgesoksok.domain.usecase.UpdateFoodUseCase
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.FOOD_NAME_REQUIRED
@@ -15,11 +16,13 @@ import com.yh.fridgesoksok.presentation.model.LocalFoodModel
 import com.yh.fridgesoksok.presentation.model.Type
 import com.yh.fridgesoksok.presentation.model.toDomain
 import com.yh.fridgesoksok.presentation.model.toPresentation
+import com.yh.fridgesoksok.presentation.model.withStorage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -30,6 +33,7 @@ private const val MIN_SEARCH_LENGTH = 2
 private const val DEFAULT_EXPIRY_WEEKS = 2L
 private const val KEY_FOOD = "food"
 private const val KEY_IS_EDIT_MODE = "isEditMode"
+private const val FROZEN_WORD = "냉동"
 
 @HiltViewModel
 class EditFoodViewModel @Inject constructor(
@@ -77,6 +81,34 @@ class EditFoodViewModel @Inject constructor(
         // SavedStateHandle에도 저장 (프로세스 종료 대비)
         savedStateHandle[KEY_FOOD] = _food.value
         savedStateHandle[KEY_IS_EDIT_MODE] = isEditMode
+
+        _food.value?.let { lookUpShelfLifeHours(it) }
+    }
+
+    /**
+     * 저장된 식품처럼 보관 시간을 모르는 식품은 이름으로 찾아 둔다 (신선식품 표, 이름 사전).
+     * 날짜와 보관 장소는 바꾸지 않고, 나중에 냉동실로 옮기거나 꺼낼 때 날짜 계산에만 쓴다.
+     */
+    private fun lookUpShelfLifeHours(food: FoodModel) {
+        if (food.itemName.isBlank() || food.shelfLifeHours != null || food.frozenShelfLifeHours != null) return
+        viewModelScope.launch {
+            val result = searchLocalFoodsUseCase(food.itemName).first { it !is Resource.Loading }
+            val match = (result as? Resource.Success)?.data
+                ?.firstOrNull { it.itemName.withoutSpaces() == food.itemName.withoutSpaces() }
+                ?: return@launch
+            val current = _food.value ?: return@launch
+            // 조회하는 사이 사용자가 이름을 바꿨으면 버린다
+            if (current.itemName != food.itemName || current.shelfLifeHours != null || current.frozenShelfLifeHours != null) {
+                return@launch
+            }
+            val frozenName = match.itemName.contains(FROZEN_WORD)
+            updateFoodField(
+                current.copy(
+                    shelfLifeHours = if (frozenName) null else match.hours,
+                    frozenShelfLifeHours = if (frozenName) match.hours else match.frozenHours
+                )
+            )
+        }
     }
 
     /**
@@ -113,6 +145,22 @@ class EditFoodViewModel @Inject constructor(
     }
 
     /**
+     * 보관 장소 변경 (UI에서 호출). 냉동실에 넣거나 꺼낼 때 알고 있는 시간으로 날짜를 다시 계산한다.
+     */
+    fun changeStorage(storage: Storage) {
+        _food.value?.let { updateFoodField(it.withStorage(storage)) }
+    }
+
+    /**
+     * 이름을 직접 입력 (UI에서 호출). 다른 식품이 되었을 수 있으니 이전 이름의 보관 시간은 버린다.
+     */
+    fun renameFood(name: String) {
+        _food.value?.let {
+            updateFoodField(it.copy(itemName = name, shelfLifeHours = null, frozenShelfLifeHours = null))
+        }
+    }
+
+    /**
      * 음식 정보 업데이트 (UI에서 호출)
      */
     fun updateFoodField(updatedFood: FoodModel) {
@@ -137,15 +185,24 @@ class EditFoodViewModel @Inject constructor(
 
     /**
      * Applies a picked suggestion: name, category and an expiry date computed as for receipt items
-     * (shelfLifeExpiryDate).
+     * (shelfLifeExpiryDate). A name with 냉동 moves the food to the freezer; in the freezer the date uses
+     * the freezer time when the suggestion has one. Both times are kept for a later storage change.
      */
     fun selectSuggestion(suggestion: LocalFoodModel) {
         _food.value?.let { food ->
+            val frozenName = suggestion.itemName.contains(FROZEN_WORD)
+            val usualHours = if (frozenName) null else suggestion.hours
+            val frozenHours = if (frozenName) suggestion.hours else suggestion.frozenHours
+            val storage = if (frozenName) Storage.FREEZER else food.storage
+            val hours = (if (storage == Storage.FREEZER) frozenHours else usualHours) ?: suggestion.hours
             updateFoodField(
                 food.copy(
                     itemName = suggestion.itemName,
                     categoryId = suggestion.categoryId,
-                    expiryDate = shelfLifeExpiryDate(suggestion.hours).format(DateFormatter.yyyyMMdd)
+                    expiryDate = shelfLifeExpiryDate(hours).format(DateFormatter.yyyyMMdd),
+                    storage = storage,
+                    shelfLifeHours = usualHours,
+                    frozenShelfLifeHours = frozenHours
                 )
             )
         }
@@ -203,3 +260,5 @@ class EditFoodViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 }
+
+private fun String.withoutSpaces() = replace(" ", "")

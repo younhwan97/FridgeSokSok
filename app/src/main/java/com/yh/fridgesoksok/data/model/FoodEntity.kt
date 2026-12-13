@@ -1,6 +1,7 @@
 package com.yh.fridgesoksok.data.model
 
 import com.yh.fridgesoksok.domain.model.Food
+import com.yh.fridgesoksok.domain.model.Storage
 
 data class FoodEntity(
     val id: String,
@@ -10,6 +11,7 @@ data class FoodEntity(
     val categoryId: Int,
     val count: Int,
     val createdAt: String,
+    val storage: Storage = Storage.FRIDGE,
 )
 
 fun FoodEntity.toDomain(): Food {
@@ -20,7 +22,8 @@ fun FoodEntity.toDomain(): Food {
         expiryDate = expiryDate,
         categoryId = categoryId,
         count = count,
-        createdAt = createdAt
+        createdAt = createdAt,
+        storage = storage
     )
 }
 
@@ -32,6 +35,7 @@ fun Food.toEntity(): FoodEntity {
         expiryDate = this.expiryDate,
         categoryId = this.categoryId,
         count = this.count,
-        createdAt = this.createdAt
+        createdAt = this.createdAt,
+        storage = this.storage
     )
 }

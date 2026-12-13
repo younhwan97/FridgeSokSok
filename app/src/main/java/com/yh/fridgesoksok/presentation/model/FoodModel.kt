@@ -2,6 +2,7 @@ package com.yh.fridgesoksok.presentation.model
 
 import android.os.Parcelable
 import com.yh.fridgesoksok.domain.model.Food
+import com.yh.fridgesoksok.domain.model.Storage
 import com.yh.fridgesoksok.presentation.common.extension.DateFormatter
 import kotlinx.parcelize.Parcelize
 import java.time.LocalDate
@@ -20,7 +21,13 @@ data class FoodModel(
     // 영수증에서 유통기한을 찾지 못해 사용자가 직접 확인해야 하는 항목 (업로드 화면 전용)
     val needsExpiryInput: Boolean = false,
     // 제조일 기준 소비기한이라 포장에 적힌 날짜 확인이 필요한 항목 (업로드 화면 전용)
-    val needsLabelCheck: Boolean = false
+    val needsLabelCheck: Boolean = false,
+    // 보관 장소 (냉장/냉동/실온)
+    val storage: Storage = Storage.FRIDGE,
+    // 냉동이 아닌 평소 보관(냉장 또는 실온) 시간. 영수증·추천 목록·이름 조회로 알게 된 경우만 (보관 장소를 바꿀 때 날짜 계산용)
+    val shelfLifeHours: Int? = null,
+    // 냉동 보관 시간. 신선식품만 (보관 장소를 바꿀 때 날짜 계산용)
+    val frozenShelfLifeHours: Int? = null
 ) : Parcelable
 
 fun Food.toPresentation(): FoodModel {
@@ -32,9 +39,9 @@ fun Food.toPresentation(): FoodModel {
     // 실제 날짜 차이 (개월×30 으로 계산하면 31일/28일 달에서 하루씩 틀림)
     val totalDays = ChronoUnit.DAYS.between(LocalDate.now(), expiry)
 
-    return FoodModel(id, fridgeId, itemName, expiryDate, categoryId, count, createdAt, totalDays)
+    return FoodModel(id, fridgeId, itemName, expiryDate, categoryId, count, createdAt, totalDays, storage = storage)
 }
 
 
 fun FoodModel.toDomain() =
-    Food(id, fridgeId, itemName, expiryDate, categoryId, count, createdAt)
+    Food(id, fridgeId, itemName, expiryDate, categoryId, count, createdAt, storage)

@@ -53,20 +53,21 @@ class MockApiService(
         mockFood("콩나물", today(), categoryId = 17),
         mockFood("플레인 요거트", today().minusDays(2), categoryId = 6),
         mockFood("배추김치", today().plusDays(20), categoryId = 10),
-        mockFood("비비고 왕교자", today().plusMonths(6), categoryId = 7),
+        mockFood("비비고 왕교자", today().plusMonths(6), categoryId = 7, storage = "냉동"),
     )
     private val recipes = mutableListOf<RecipeResponse>()
     private var settings = UserSettingResponse(isNotification = true, useAllIngredients = false, autoDeleteFoods = false)
     private var recipeUsed = 0
     private var receiptUsed = 0
 
-    private fun mockFood(name: String, expiry: LocalDate, categoryId: Int, count: Int = 1) = FoodResponse(
+    private fun mockFood(name: String, expiry: LocalDate, categoryId: Int, count: Int = 1, storage: String = "냉장") = FoodResponse(
         id = UUID.randomUUID().toString(),
         itemName = name,
         expiryDate = expiry.format(serverDate),
         categoryId = categoryId,
         count = count,
-        registerDate = today().format(serverDate)
+        registerDate = today().format(serverDate),
+        storage = storage
     )
 
     private fun <T> ok(data: T, message: String = "Success") =
@@ -87,7 +88,8 @@ class MockApiService(
                 expiryDate = it.expiryDate,
                 categoryId = it.categoryId,
                 count = it.count,
-                registerDate = today().format(serverDate)
+                registerDate = today().format(serverDate),
+                storage = it.storage ?: "냉장"
             )
         }
         synchronized(foods) { foods += added }
@@ -99,12 +101,12 @@ class MockApiService(
         return ok(synchronized(foods) { foods.toList() }, "Food list retrieved")
     }
 
-    override suspend fun updateFood(foodId: String, itemName: String, expiryDate: String, categoryId: Int, count: Int): CommonResponse<FoodResponse> {
+    override suspend fun updateFood(foodId: String, itemName: String, expiryDate: String, categoryId: Int, count: Int, storage: String): CommonResponse<FoodResponse> {
         delay(NETWORK_DELAY_MS)
         val updated = synchronized(foods) {
             val index = foods.indexOfFirst { it.id == foodId }
             if (index < 0) httpError(404, "Food not found")
-            foods[index].copy(itemName = itemName, expiryDate = expiryDate, categoryId = categoryId, count = count)
+            foods[index].copy(itemName = itemName, expiryDate = expiryDate, categoryId = categoryId, count = count, storage = storage)
                 .also { foods[index] = it }
         }
         return ok(updated)
@@ -125,9 +127,10 @@ class MockApiService(
         // 매칭(신선/가공) + 미매칭 항목이 섞인 영수증 예시
         return ok(
             listOf(
-                ReceiptResponse(-168, "삼겹살", "냉장 3~5일", "육류", 72, 11, 1, "SAFETY"),
+                ReceiptResponse(-168, "삼겹살", "냉장 3~5일", "육류", 72, 11, 1, "SAFETY", storage = "냉장", frozenShelfLifeHours = 2880),
                 ReceiptResponse(983327, "서울우유", "제조일로부터 140일", "우유", 3360, 6, 2, "LABEL"),
-                ReceiptResponse(-120, "양파", "실온 1~2개월", "채소", 720, 1, 3, "QUALITY"),
+                ReceiptResponse(-120, "양파", "실온 1~2개월", "채소", 720, 1, 3, "QUALITY", storage = "실온"),
+                ReceiptResponse(-90, "냉동 새우", "냉동 6개월", "수산물", 4320, 15, 1, "QUALITY", storage = "냉동", frozenShelfLifeHours = 4320),
                 ReceiptResponse(null, "삼다수", null, null, null, null, 2, null),
             )
         )

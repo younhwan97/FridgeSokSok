@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.upload.comp
 
+import com.yh.fridgesoksok.domain.model.Storage
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,7 +23,8 @@ fun UploadItemListSection(
     onEdit: (FoodModel) -> Unit,
     onDelete: (String) -> Unit,
     onIncrease: (String) -> Unit,
-    onDecrease: (String) -> Unit
+    onDecrease: (String) -> Unit,
+    onStorageChange: (String, Storage) -> Unit = { _, _ -> }
 ) {
     val listState = rememberLazyListState()
 
@@ -48,7 +50,8 @@ fun UploadItemListSection(
                 onEdit = { onEdit(food) },
                 onDelete = { onDelete(food.id) },
                 onIncrease = { onIncrease(food.id) },
-                onDecrease = { onDecrease(food.id) }
+                onDecrease = { onDecrease(food.id) },
+                onStorageChange = { storage -> onStorageChange(food.id, storage) }
             )
         }
     }

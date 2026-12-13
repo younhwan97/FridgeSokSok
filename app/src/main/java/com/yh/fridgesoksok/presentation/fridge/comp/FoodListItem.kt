@@ -38,7 +38,9 @@ import androidx.compose.ui.unit.dp
 import com.yh.fridgesoksok.R
 import com.yh.fridgesoksok.presentation.common.extension.DateFormatter
 import com.yh.fridgesoksok.presentation.home.HomeUiMode
+import com.yh.fridgesoksok.domain.model.Storage
 import com.yh.fridgesoksok.presentation.model.FoodModel
+import com.yh.fridgesoksok.presentation.model.labelRes
 import com.yh.fridgesoksok.presentation.model.Type
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor3
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor5
@@ -85,7 +87,8 @@ fun FoodListItem(
                 .padding(8.dp),
             mode = mode,
             isSelected = isSelected,
-            dDay = food.dDay
+            dDay = food.dDay,
+            storage = food.storage
         )
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -130,6 +133,7 @@ private fun HeaderRow(
     mode: HomeUiMode,
     isSelected: Boolean,
     dDay: Long,
+    storage: Storage = Storage.FRIDGE,
 ) {
     val badgeBackgroundColor = when {
         dDay < 0 -> CustomGreyColor6
@@ -149,16 +153,32 @@ private fun HeaderRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Box(
-            modifier = Modifier
-                .background(badgeBackgroundColor, shape = RoundedCornerShape(12.dp))
-                .padding(horizontal = 8.dp, vertical = 4.dp)
-        ) {
-            Text(
-                text = if (dDay < 0) "D+${-dDay}" else "D-$dDay",
-                style = MaterialTheme.typography.bodySmall,
-                color = badgeTextColor
-            )
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Box(
+                modifier = Modifier
+                    .background(badgeBackgroundColor, shape = RoundedCornerShape(12.dp))
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = if (dDay < 0) "D+${-dDay}" else "D-$dDay",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = badgeTextColor
+                )
+            }
+            // 냉장이 기본이라 냉동·실온만 표시
+            if (storage != Storage.FRIDGE) {
+                Box(
+                    modifier = Modifier
+                        .background(MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(12.dp))
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = stringResource(storage.labelRes),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
         }
 
         if (mode == HomeUiMode.RECIPE_SELECT) {

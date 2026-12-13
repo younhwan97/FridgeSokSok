@@ -170,6 +170,8 @@ fun EditFoodScreen(
                     food = food,
                     nameError = false,
                     onFoodChange = viewModel::updateFoodField,
+                    onNameChange = viewModel::renameFood,
+                    onStorageChange = viewModel::changeStorage,
                     onDateEditRequest = { showDateSelectorDialog = true },
                     onSuggestionUpdate = viewModel::onNameInputChanged,
                     onSuggestionClear = viewModel::clearSuggestions,

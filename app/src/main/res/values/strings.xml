@@ -83,6 +83,10 @@
     <string name="label_food_name">식품명</string>
     <string name="label_food_type">유형</string>
     <string name="label_expiry_date">소비기한</string>
+    <string name="label_storage">보관 장소</string>
+    <string name="storage_fridge">냉장</string>
+    <string name="storage_freezer">냉동</string>
+    <string name="storage_pantry">실온</string>
     <string name="label_count">수량</string>
     <string name="cd_previous_month">이전 달</string>
     <string name="calendar_month_pattern">yyyy년 M월</string>

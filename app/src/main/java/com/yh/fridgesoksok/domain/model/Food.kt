@@ -8,4 +8,5 @@ data class Food(
     val categoryId: Int,
     val count: Int,
     val createdAt: String,
+    val storage: Storage = Storage.FRIDGE,
 )

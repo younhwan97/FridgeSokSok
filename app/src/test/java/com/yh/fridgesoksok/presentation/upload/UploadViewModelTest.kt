@@ -2,6 +2,7 @@ package com.yh.fridgesoksok.presentation.upload
 
 import com.yh.fridgesoksok.data.repository.FakeFoodRepository
 import com.yh.fridgesoksok.data.repository.FakeUserRepository
+import com.yh.fridgesoksok.domain.model.Storage
 import com.yh.fridgesoksok.domain.model.User
 import com.yh.fridgesoksok.domain.usecase.AddFoodsUseCase
 import com.yh.fridgesoksok.domain.usecase.LoadUserUseCase
@@ -115,5 +116,20 @@ class UploadViewModelTest {
         viewModel.addOrUpdateFood(labelFood.copy(expiryDate = "20261120"))
 
         assertFalse(viewModel.newFoods.value.single().needsLabelCheck)
+    }
+
+    @Test
+    fun `changing an item's storage moves its date with the freezer time`() {
+        val porkBelly = FoodModel(
+            id = "receipt-1", itemName = "삼겹살", count = 1, expiryDate = "20261111", categoryId = 11,
+            fridgeId = "", createdAt = "20261108", shelfLifeHours = 72, frozenShelfLifeHours = 2880
+        )
+        viewModel.addOrUpdateFood(porkBelly)
+
+        viewModel.changeStorage("receipt-1", Storage.FREEZER)
+
+        val food = viewModel.newFoods.value.single()
+        assertEquals(Storage.FREEZER, food.storage)
+        assertEquals("20270308", food.expiryDate)
     }
 }

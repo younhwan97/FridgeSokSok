@@ -43,7 +43,8 @@ class RemoteFoodDataSourceImpl @Inject constructor(
                 itemName = foodEntity.itemName,
                 expiryDate = LocalDate.parse(foodEntity.expiryDate, domainDateFormatter).format(serverDateFormatter),
                 categoryId = foodEntity.categoryId,
-                count = foodEntity.count
+                count = foodEntity.count,
+                storage = foodEntity.storage.value
             ).requireData("updateFood").toEntity()
         }
 

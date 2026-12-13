@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yh.fridgesoksok.common.Resource
+import com.yh.fridgesoksok.domain.model.Storage
 import com.yh.fridgesoksok.domain.usecase.AddFoodsUseCase
 import com.yh.fridgesoksok.domain.usecase.LoadUserUseCase
 import com.yh.fridgesoksok.domain.usecase.UploadReceiptImageUseCase
@@ -17,6 +18,7 @@ import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMe
 import com.yh.fridgesoksok.presentation.model.FoodModel
 import com.yh.fridgesoksok.presentation.model.toDomain
 import com.yh.fridgesoksok.presentation.model.toPresentation
+import com.yh.fridgesoksok.presentation.model.withStorage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -191,6 +193,17 @@ class UploadViewModel @Inject constructor(
         _newFoods.update { list ->
             list.map { food ->
                 if (food.id == id) food.copy(count = update(food.count)) else food
+            }
+        }
+    }
+
+    /**
+     * 보관 장소 변경 (냉동실로 옮기면 알고 있는 냉동 시간으로 날짜를 다시 계산)
+     */
+    fun changeStorage(id: String, storage: Storage) {
+        _newFoods.update { list ->
+            list.map { food ->
+                if (food.id == id) food.withStorage(storage) else food
             }
         }
     }
