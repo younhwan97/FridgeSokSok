@@ -1,0 +1,73 @@
+group,id,item_name,food_type,shelf_life_days,storage,options,source,detail,flags,expiration_description
+flag:held_back,504565,천천히 slow 갓김치,김치,360.0,,,unfilled,held back: type 냉장,held_back,제조일로부터 12개월
+flag:held_back,1115142,돼지항정살,포장육,720.0,,,unfilled,held back: foodkeeper 냉장,held_back,24개월
+flag:held_back,1171288,토종닭 통닭,포장육,720.0,,,unfilled,held back: foodkeeper 냉장,held_back,제조일로부터 24개월
+flag:held_back,496833,주시락가평잣막걸리,탁주,360.0,,,unfilled,held back: type 냉장,held_back,제조일로부터 12개월
+flag:held_back,313362,자연드림 우리콩 순두부,두부,27.0,,,unfilled,held back: type 냉장,held_back,제조일로부터 27일
+flag:held_back,995144,초록마을 동물복지 닭날개,포장육,720.0,,,unfilled,held back: foodkeeper 냉장,held_back,24개월
+flag:name_both,1128865,한우 갈비뼈(냉장/냉동),포장육,60.0,냉장,냉동+냉장,stated,name,name_both,"제조일로부터 24개월,제조일로부터60일"
+flag:name_both,1191120,"돈장족(냉장,냉동)",포장육,60.0,냉장,냉동+냉장,stated,name,name_both,"제조일로부터 60일, 제조일로부터 24개월"
+flag:name_both,1083566,"돈목심(냉장,냉동)",포장육,60.0,냉장,냉동+냉장,stated,name,name_both,60일
+flag:name_both,1128885,한우 통갈비(냉장/냉동),포장육,10.0,냉장,냉동+냉장,stated,name,name_both,제조일로부터 24개월.제조일로부터10일
+flag:name_both,1191118,"돈미박목등심(냉장,냉동)",포장육,60.0,냉장,냉동+냉장,stated,name,name_both,"제조일로부터 60일, 제조일로부터 24개월"
+flag:name_both,529957,자숙 피조개살(냉장/냉동),기타 수산물가공품,5.0,냉장,냉동+냉장,stated,name,name_both,포장일로부터 5일이내 / 포장일로부터 18개월
+flag:name_vs_text,1488459,고반)한우요리용등심 / 100g / 1++[냉장],포장육,720.0,냉동,냉동,stated,text,name_vs_text,냉장(-2~10℃) : 제조일로부터 60 / 냉동(-18℃이하) : 제조일로부터 24개월 - 하단첨부
+flag:name_vs_text,1348174,"한우 탕갈비 냉동(암소,거세/1++(9),1++(8),1++(7),1+,1,2,3,등외",포장육,45.0,냉장,냉장,stated,text,name_vs_text,제조일로부터 냉장(-2`c~5`c)45일 일반진공/제조일로부터 냉장(-2`c~5`c) 60일 (수축진공)
+flag:name_vs_text,209905,허니용믹스(콤보냉동용)2,곡류가공품,360.0,실온,실온,stated,text,name_vs_text,제조일부터 12개월 (실온보관)
+flag:name_vs_text,1103363,돈등심[냉동],포장육,10.0,냉장,냉장,stated,text,name_vs_text,냉장 : -2~10℃ 냉장보관(10일이내섭취)냉동 : -18℃ 이하 냉동보관
+flag:name_vs_text,1103322,한우꼬리[냉동],포장육,10.0,냉장,냉장,stated,text,name_vs_text,냉장 : -2~10℃ 냉장보관(10일이내섭취)냉동 : -18℃ 이하 냉동보관
+flag:name_vs_text,1425100,한우살치살 냉동,포장육,45.0,냉장,냉장,stated,text,name_vs_text,"냉장육 제조일로부터 진공포장 45일, 진공수축포장 60일"
+flag:room_with_cold,516349,웰빙삼색송편,떡류,1.0,냉동,냉동+실온,stated,text,room_with_cold,"제조일로부터 실온1일,냉동12개월"
+flag:room_with_cold,753941,꽃피는 빵,빵류,3.0,냉동,냉동+실온,stated,text,room_with_cold,"제조일로부터 12개월(냉동보관시), 3일(상온보관시) 제조일로부터 냉동보관 12개월"
+flag:room_with_cold,464216,쑥절편,떡류,4.0,냉장,냉장+실온,stated,text,room_with_cold,"상온1일,냉장4일"
+flag:room_with_cold,63979,가 당 백 앙 금,기타 농산가공품,30.0,냉장,냉장+실온,stated,text,room_with_cold,실온보관 제조일로부터 20일까지 냉장보관 제조일로부터 30일까지
+flag:room_with_cold,427640,지역66,즉석섭취식품,1.5,냉장,냉장+실온,stated,text,room_with_cold,상온8시간/냉장36시간
+flag:room_with_cold,427411,지역102-1,즉석섭취식품,1.5,냉장,냉장+실온,stated,text,room_with_cold,상온8시간/냉장36시간
+flag:stated_vs_type,657135,카페브리즈 디카페인 콜드브루,커피,360.0,냉동,냉동,stated,text,stated_vs_type,제조일로부터 12개월까지 (냉동)
+flag:stated_vs_type,1509119,아로니아떡반죽스테이크,분쇄가공육제품,10.0,냉장,냉장,stated,text,stated_vs_type,냉장 : 제조일로부터 10일
+flag:stated_vs_type,165150,커피추출액JS1,커피,90.0,냉장,냉장,stated,text,stated_vs_type,제조일부터 3월(냉장보관)
+flag:stated_vs_type,556832,콜드브루 프로페셔널,커피,90.0,냉장,냉장,stated,text,stated_vs_type,제조일로부터 냉장3개월
+flag:stated_vs_type,263579,빨간고추,고춧가루,180.0,냉장,냉장,stated,text,stated_vs_type,냉장6개월
+flag:stated_vs_type,683631,더치인콜렌온돌배커피,커피,90.0,냉장,냉장,stated,text,stated_vs_type,"제조일로부터 냉장 3개월, 냉동은 해동 후 냉장 3개월"
+foodkeeper:,1041075,와이즐렉 마음들인 안심,포장육,10.0,냉장,냉장,foodkeeper,소고기,,제조일로부터 10일
+foodkeeper:,1545514,아랫등심,포장육,60.0,냉장,냉장,foodkeeper,소고기,,제조일로부터 60일까지
+foodkeeper:,1062350,등갈비,포장육,45.0,냉장,냉장,foodkeeper,돼지갈비,,제조일로부터 45일
+foodkeeper:,1300715,퍼플 라벨]삼겹살,포장육,45.0,냉장,냉장,foodkeeper,돼지고기,,제조일로부터 45일
+foodkeeper:,1281996,닭가슴살,포장육,10.0,냉장,냉장,foodkeeper,닭가슴살,,10일
+foodkeeper:,1150701,육우부채살,포장육,59.0,냉장,냉장,foodkeeper,소고기,,제조일로부터 59일
+stated:name,1319409,한우 토시살 (냉장),포장육,60.0,냉장,냉장,stated,name,,제조일로부터 60일
+stated:name,1468234,한우샤브샤브(냉동),포장육,720.0,냉동,냉동,stated,name,,제조일로부터 24개월
+stated:name,1226699,국내산 돈삼겹(냉장육),포장육,25.0,냉장,냉장,stated,name,,25일
+stated:name,1179500,돈미박삼겹살[냉장](무항생제),포장육,45.0,냉장,냉장,stated,name,,제조일로부터 45일
+stated:name,1305934,얼룩도야지 목살(냉장),포장육,45.0,냉장,냉장,stated,name,,제조일로부터 45일
+stated:name,713246,철원순쌀 이모티붕어빵(팥)(냉동제품),빵류,270.0,냉동,냉동,stated,name,,제조일로부터 9개월
+stated:text,1504661,돈 항정살 (냉장),포장육,7.0,냉장,냉장,stated,text,,"냉장 - 제조일로부터 (-2~5도) 비닐포장,산소포장 7일 / PE필름,스킨포장 14일 / PE필름 비닐진공수축포장 45일이내"
+stated:text,1029305,화식한우양지(차돌박이)1++(8)등급,포장육,60.0,냉장,냉동+냉장,stated,text,,냉장:진공-2℃~10℃제조일로부터 60일/냉동:진공-18℃이하 제조일로부터 24개월
+stated:text,1548684,오곡한우잡뼈,포장육,720.0,냉동,냉동,stated,text,,냉동(-18℃이하보관시):제조일로부터 24개월까지
+stated:text,1462435,무항 한돈 삼겹살,포장육,45.0,냉장,냉동+냉장,stated,text,,"신선 10일, 진공냉장 45일, 냉동 24개월"
+stated:text,1081559,육우 스지,포장육,60.0,냉장,냉동+냉장,stated,text,,냉장 : 제조일로부터 60일 냉동 : 제조일로부터 24개월
+stated:text,733885,그릭요거트드레싱,소스,300.0,실온,실온,stated,text,,제조일부터 10개월 (실온보관)
+type:table,929741,손맛채움고춧가루,고춧가루,365.0,실온,실온,type,table,,제조일로부터 1년
+type:table,946111,티파니 콜롬비아 원두,커피,180.0,실온,실온,type,table,,6개월
+type:table,847796,라오스 팍세,커피,365.0,실온,실온,type,table,,제조일로부터 1년
+type:table,515365,플로럴 블라썸(Floral Blossom),커피,360.0,실온,실온,type,table,,제조일로부터 12개월
+type:table,864940,다온누리 고들빼기김치,김치,60.0,냉장,냉장,type,table,,제조일로부터 60일
+type:table,284915,박력 1등 엔(N),밀가루,360.0,실온,실온,type,table,,제조일로부터 12개월
+type:type name,986713,골드 메달 리본,아이스크림,365.0,냉동,냉동,type,type name,,제조일부터 1년까지
+type:type name,986798,베이스(NCC),아이스크림,365.0,냉동,냉동,type,type name,,제조일부터 1년
+type:type name,1376849,바닐라빈 젤라또,아이스크림,365.0,냉동,냉동,type,type name,,제조일 포함 1년
+type:type name,1084417,피스타치오 아몬드,아이스크림,365.0,냉동,냉동,type,type name,,1년
+type:type name,986566,한교동의 스윗 파티,아이스크림,365.0,냉동,냉동,type,type name,,제조일로부터 1년
+type:type name,1460620,하겐다즈 딸기 초콜릿 스윗 케이크,아이스크림,180.0,냉동,냉동,type,type name,,제조일부터 6개월
+unfilled,437925,야채수,즉석조리식품,360.0,,,unfilled,,,제조일로부터 12개월
+unfilled,237155,6년근고려홍삼정노니스틱,액상차,730.0,,,unfilled,,,제조일로부터 2년까지
+unfilled,615201,성자동불갈비소스,소스,180.0,,,unfilled,,,제조일로부터6개월
+unfilled,599255,제주고기국수,즉석조리식품,360.0,,,unfilled,,,제조일로부터 12개월
+unfilled,1214773,양념돼지불고기-A,양념육,360.0,,,unfilled,,,제조일로 부터 12개월
+unfilled,1334334,아워 간장 닭갈비,양념육,10.0,,,unfilled,,,10일
+unfilled:held,441589,건국 카페라떼 마일드,커피,14.0,,,unfilled,held back: type 실온,held_back,제조일로부터 14일
+unfilled:held,1478858,미트타임 LA갈비,포장육,720.0,,,unfilled,held back: foodkeeper 냉장,held_back,제조일로부터 24개월까지
+unfilled:held,921524,목련,탁주,150.0,,,unfilled,held back: type 냉장,held_back,150일
+unfilled:held,1526660,돼지 등갈비,포장육,360.0,,,unfilled,held back: foodkeeper 냉장,held_back,제조일로부터 12개월
+unfilled:held,1511508,만능대패삼겹살,포장육,360.0,,,unfilled,held back: foodkeeper 냉장,held_back,제조일로부터 12개월까지
+unfilled:held,1390465,양갈비(羊排),포장육,360.0,,,unfilled,held back: foodkeeper 냉장,held_back,12월

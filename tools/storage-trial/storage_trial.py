@@ -1,0 +1,414 @@
+"""Trial run: fill a storage method (냉장 / 냉동 / 실온) for every registered product.
+
+Report only. It reads a CSV export of shelf_life_data and writes files; it never
+connects to a database and changes nothing anywhere.
+
+Sources, in order (the first that answers wins):
+  1. stated     the maker's use-by text names the storage (or a -18℃ / 0~10℃ range),
+                or the product name says 냉동 / 냉장.
+  2. type       the hand-checked food-type table (food_type_storage.csv): types whose
+                products are nearly always kept one way.
+  3. foodkeeper the product name is a fresh food in the server's FoodKeeper table
+                (fresh_foods.csv), within the food types where such a match makes sense.
+  4. unfilled   none of the above.
+
+A type or FoodKeeper answer is held back (left unfilled, counted as a conflict) when the
+product's registered time contradicts it: 냉장 longer than its food type's chilled limit,
+냉동 within that limit, 실온 under 30 days. The chilled limit is the 90th percentile over
+products of that type whose text says 냉장 only, for types with 30 or more of them; the
+same limit SokSokServer uses for receipts (tools/shelf-life/README.md, "Chilled or frozen").
+
+Usage:
+  python3 -I tools/storage-trial/storage_trial.py derive --registry registry.csv.gz \
+      --server-repo ../SokSokServer --out type_candidates.csv
+  python3 -I tools/storage-trial/storage_trial.py run --registry registry.csv.gz \
+      --server-repo ../SokSokServer --type-table tools/storage-trial/food_type_storage.csv \
+      --out-dir build/storage-trial
+
+registry.csv.gz columns (no header): id, item_name, food_type, shelf_life_hours,
+expiration_description, shelf_life_source; the read-only export is in the report.
+"""
+import argparse
+import collections
+import csv
+import gzip
+import json
+import random
+import re
+import sys
+import types
+from pathlib import Path
+
+FRIDGE, FREEZER, ROOM = "냉장", "냉동", "실온"
+NORMALIZE_WORD = {"상온": ROOM}
+
+# Temperatures stand in for storage words: -18℃ is the freezer, 0~10℃ the fridge.
+DEGREE = r"(?:도|℃|°C|ºC|˚C|°|C)"
+FROZEN_TEMP = re.compile(r"(?:[-－−]\s*18\s*" + DEGREE + r"|영하\s*18)")
+CHILLED_TEMP = re.compile(
+    r"(?<![-－−\d.])(?:0\s*" + DEGREE + r"?\s*[~∼～\-]\s*10\s*" + DEGREE + r"|10\s*" + DEGREE + r"\s*이하)"
+)
+CLAUSE_SPLIT = re.compile(r"[,/;·\n]")
+AFTER_OPENING = re.compile(r"(?<!미)개봉")
+STORAGE_WORD = re.compile(r"냉장|냉동|실온|상온")
+
+# Food types whose name says how they are kept (식품공전: 아이스크림류 and 빙과 at -18℃ or below).
+FROZEN_TYPE_WORDS = ("냉동", "아이스크림", "아이스밀크", "샤베트", "빙과")
+CATCH_ALL_PREFIX = "기타"
+
+# FoodKeeper is about fresh food, so a name match counts only in the registry's food
+# types that sell it fresh: packaged raw meat, tofu and fresh-cut produce. Elsewhere the
+# same names are flavours or ingredients (복숭아 juice, 깐쇼새우, 옛날통닭), so they are left alone.
+FOODKEEPER_TYPES = {
+    "meat": {"포장육"},
+    "poultry": {"포장육"},
+    "tofu": {"두부"},
+    "vegetable": {"신선편의식품"},
+    "fruit": {"신선편의식품"},
+}
+FOODKEEPER_STORAGE = {"fridge": FRIDGE, "pantry": ROOM, "freezer": FREEZER}
+# Room temperature for something registered for less than this is doubtful (chilled cup
+# coffee, fresh soy milk), so a type or FoodKeeper answer of 실온 is held back below it.
+ROOM_MIN_HOURS = 30 * 24
+PROCESSED = re.compile(
+    r"양념|훈제|구이|볶음|튀김|칩|스낵|즙|주스|쥬스|잼|소스|절임|장아찌|건조|말린|분말|가루|조림|무침|"
+    r"찜|떡|까스|커틀릿|스테이크|햄|소시지|베이컨|육포|통조림|피클|김치|만두|볼|패티|가공|숙성육|자숙|삶은|데친"
+)
+BRACKETS = re.compile(r"[\(\[\{（【<].*?[\)\]\}）】>]")
+QUANTITY = re.compile(r"\d+(?:\.\d+)?\s*(?:kg|g|ml|l|개|입|팩|봉|구|마리|EA|ea|KG|G|ML|L)?")
+NOT_HANGUL = re.compile(r"[^가-힣]")
+
+
+def load_tagged_durations(server_repo):
+    """Import tagged_durations from SokSokServer's tools/shelf-life/fix_shelf_life.py.
+
+    The same parser fills shelf_life_hours today, so the trial reads the texts exactly as
+    the server does. psycopg is only needed by that script's database code, so a stub
+    stands in for it.
+    """
+    sys.modules.setdefault("psycopg", types.ModuleType("psycopg"))
+    sys.path.insert(0, str(Path(server_repo) / "tools" / "shelf-life"))
+    from fix_shelf_life import tagged_durations  # noqa: E402
+    return tagged_durations
+
+
+def normalize_temperatures(text):
+    return CHILLED_TEMP.sub(" 냉장 ", FROZEN_TEMP.sub(" 냉동 ", text or ""))
+
+
+def words_outside_opening(text):
+    """Storage words in the text, leaving out what to do after opening."""
+    found = set()
+    for clause in CLAUSE_SPLIT.split(text):
+        opened = AFTER_OPENING.search(clause)
+        if opened:
+            clause = clause[:opened.start()]
+        for m in STORAGE_WORD.finditer(clause):
+            found.add(NORMALIZE_WORD.get(m.group(), m.group()))
+    return found
+
+
+def stated_in_text(desc, tagged_durations):
+    """Return ({storage: [hours, ...]}, set of storages named) from the maker's use-by text."""
+    text = normalize_temperatures(desc)
+    times = collections.defaultdict(list)
+    for hours, word in tagged_durations(text):
+        if word:
+            times[NORMALIZE_WORD.get(word, word)].append(hours)
+    named = set(times) or words_outside_opening(text)
+    return dict(times), named
+
+
+def stated_in_name(name):
+    n = (name or "").replace(" ", "")
+    named = set()
+    if FREEZER in n:
+        named.add(FREEZER)
+    if FRIDGE in n:
+        named.add(FRIDGE)
+    return named
+
+
+def primary_of(named):
+    """One storage for a product that names several: the fridge when listed, as
+    fix_shelf_life.choose() already picks the fridge time for shelf_life_hours."""
+    if len(named) == 1:
+        return next(iter(named))
+    if FRIDGE in named:
+        return FRIDGE
+    if FREEZER in named:
+        return FREEZER
+    return ROOM
+
+
+def is_frozen_type(food_type):
+    t = (food_type or "").replace(" ", "")
+    return any(w in t for w in FROZEN_TYPE_WORDS)
+
+
+def name_core(name):
+    return NOT_HANGUL.sub("", QUANTITY.sub("", BRACKETS.sub("", name or "")))
+
+
+class FoodKeeper:
+    """Name lookup over SokSokServer's fresh_foods.csv (names and aliases)."""
+
+    def __init__(self, rows):
+        self.aliases = []  # (alias, row), longest first
+        for r in rows:
+            if r.get("match") == "none" or r.get("storage") not in FOODKEEPER_STORAGE:
+                continue
+            names = [r["item_name"]] + [a for a in (r.get("aliases") or "").split("|") if a]
+            for a in names:
+                self.aliases.append((NOT_HANGUL.sub("", a), r))
+        self.aliases.sort(key=lambda x: -len(x[0]))
+
+    @classmethod
+    def from_csv(cls, path):
+        with open(path, encoding="utf-8-sig") as f:
+            return cls(list(csv.DictReader(f)))
+
+    def match(self, item_name, food_type):
+        """Return (storage, fresh food name) or None. One-letter names (배, 무, 닭) must be
+        the whole name; longer ones may end it (한돈삼겹살 -> 삼겹살)."""
+        if PROCESSED.search(item_name or ""):
+            return None
+        core = name_core(item_name)
+        if not core:
+            return None
+        ft = (food_type or "").replace(" ", "")
+        for alias, row in self.aliases:
+            if not alias or ft not in FOODKEEPER_TYPES.get(row["group"], ()):
+                continue
+            if core == alias or (len(alias) >= 2 and core.endswith(alias)):
+                return FOODKEEPER_STORAGE[row["storage"]], row["item_name"]
+        return None
+
+
+def read_registry(path):
+    opener = gzip.open if str(path).endswith(".gz") else open
+    with opener(path, "rt", encoding="utf-8", newline="") as f:
+        for row in csv.reader(f):
+            if len(row) < 5:
+                continue
+            pid, name, ft, hours, desc = row[:5]
+            yield int(pid), name, ft or "", int(hours), desc
+
+
+def percentile(values, q):
+    v = sorted(values)
+    k = (len(v) - 1) * q
+    lo, hi = int(k), min(int(k) + 1, len(v) - 1)
+    return v[lo] + (v[hi] - v[lo]) * (k - lo)
+
+
+def type_statistics(rows, tagged_durations):
+    """Per food type: counts of single stated storages, and the chilled limit."""
+    single = collections.defaultdict(collections.Counter)
+    silent = collections.Counter()
+    chilled_hours = collections.defaultdict(list)
+    for _pid, _name, ft, hours, desc in rows:
+        _times, named = stated_in_text(desc, tagged_durations)
+        if len(named) == 1:
+            s = next(iter(named))
+            single[ft][s] += 1
+            if s == FRIDGE:
+                chilled_hours[ft].append(hours)
+        elif not named:
+            silent[ft] += 1
+    limits = {ft: percentile(h, 0.9) for ft, h in chilled_hours.items() if len(h) >= 30}
+    return single, silent, limits
+
+
+def derive(args):
+    tagged = load_tagged_durations(args.server_repo)
+    rows = list(read_registry(args.registry))
+    single, silent, limits = type_statistics(rows, tagged)
+    out = []
+    for ft in set(single) | set(silent):
+        c = single[ft]
+        n = sum(c.values())
+        top, top_n = c.most_common(1)[0] if c else ("", 0)
+        out.append({
+            "food_type": ft, "stating_one": n, "top_storage": top,
+            "top_share": round(top_n / n, 3) if n else "",
+            "fridge": c[FRIDGE], "freezer": c[FREEZER], "room": c[ROOM],
+            "silent": silent[ft], "chilled_limit_days": round(limits[ft] / 24, 1) if ft in limits else "",
+            "candidate": int(n >= 30 and top_n / n >= 0.9 and not ft.startswith(CATCH_ALL_PREFIX)) if n else 0,
+        })
+    out.sort(key=lambda r: -r["silent"])
+    with open(args.out, "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(out[0]))
+        w.writeheader()
+        w.writerows(out)
+    print(f"{len(out)} food types, {sum(r['candidate'] for r in out)} candidates -> {args.out}")
+
+
+def load_type_table(path):
+    table = {}
+    with open(path, encoding="utf-8-sig") as f:
+        for r in csv.DictReader(f):
+            if r["decision"] == "use":
+                table[r["food_type"]] = r["storage"]
+    return table
+
+
+def assign(pid, name, ft, hours, desc, tagged, type_table, foodkeeper, limits):
+    """Return a dict describing the storage given to one product."""
+    times, text_named = stated_in_text(desc, tagged)
+    name_named = stated_in_name(name)
+    flags = []
+    if text_named:
+        if name_named and not (name_named & text_named):
+            flags.append("name_vs_text")
+        if len(text_named) >= 2 and ROOM in text_named:
+            flags.append("room_with_cold")
+        return dict(storage=primary_of(text_named), options="+".join(sorted(text_named)),
+                    source="stated", detail="text", flags=flags, times=times)
+    if name_named:
+        if len(name_named) >= 2:
+            flags.append("name_both")
+        return dict(storage=primary_of(name_named), options="+".join(sorted(name_named)),
+                    source="stated", detail="name", flags=flags, times=times)
+
+    limit = limits.get(ft)
+    held = None
+    candidates = []
+    if is_frozen_type(ft):
+        candidates.append((FREEZER, "type", "type name"))
+    elif ft in type_table:
+        candidates.append((type_table[ft], "type", "table"))
+    fk = foodkeeper.match(name, ft) if foodkeeper else None
+    if fk:
+        candidates.append((fk[0], "foodkeeper", fk[1]))
+    for storage, source, detail in candidates:
+        if contradicts(storage, hours, limit):
+            held = held or f"{source} {storage}"
+            continue
+        return dict(storage=storage, options=storage, source=source, detail=detail, flags=flags, times=times)
+    if held:
+        flags.append("held_back")
+        return dict(storage="", options="", source="unfilled", detail=f"held back: {held}",
+                    flags=flags, times=times)
+    return dict(storage="", options="", source="unfilled", detail="", flags=flags, times=times)
+
+
+def contradicts(storage, hours, chilled_limit):
+    """True when the registered time rules the storage out (see the module docstring)."""
+    if storage == FRIDGE:
+        return chilled_limit is not None and hours > chilled_limit
+    if storage == FREEZER:
+        return chilled_limit is not None and hours <= chilled_limit
+    return hours < ROOM_MIN_HOURS
+
+
+def run(args):
+    tagged = load_tagged_durations(args.server_repo)
+    rows = list(read_registry(args.registry))
+    single, _silent, limits = type_statistics(rows, tagged)
+    type_table = load_type_table(args.type_table)
+    foodkeeper = FoodKeeper.from_csv(Path(args.server_repo) / "tools" / "shelf-life" / "fresh_foods.csv")
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    by_source = collections.Counter()
+    by_detail = collections.Counter()
+    by_storage = collections.defaultdict(collections.Counter)
+    options = collections.Counter()
+    flags = collections.Counter()
+    unfilled_by_type = collections.Counter()
+    filled_by_type = collections.defaultdict(collections.Counter)
+    stated_vs_type = collections.defaultdict(collections.Counter)
+    fk_by_fresh = collections.Counter()
+    alt_times = collections.Counter()
+    pools = collections.defaultdict(list)
+
+    with gzip.open(out_dir / "assignments.csv.gz", "wt", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["id", "item_name", "food_type", "shelf_life_hours", "storage", "options", "source",
+                    "detail", "chilled_hours", "frozen_hours", "room_hours", "flags", "expiration_description"])
+        for pid, name, ft, hours, desc in rows:
+            a = assign(pid, name, ft, hours, desc, tagged, type_table, foodkeeper, limits)
+            src = a["source"]
+            by_source[src] += 1
+            by_detail[(src, a["detail"] if src != "foodkeeper" else "name match")] += 1
+            if a["storage"]:
+                by_storage[src][a["storage"]] += 1
+                filled_by_type[ft][src] += 1
+            else:
+                unfilled_by_type[ft] += 1
+            if src == "stated":
+                options[a["options"]] += 1
+                if ft in type_table and a["storage"] != type_table[ft] and a["detail"] == "text":
+                    stated_vs_type[ft][a["storage"]] += 1
+                    a["flags"].append("stated_vs_type")
+            if src == "foodkeeper":
+                fk_by_fresh[a["detail"]] += 1
+            for fl in a["flags"]:
+                flags[fl] += 1
+            t = a["times"]
+            ch = round(min(t[FRIDGE])) if FRIDGE in t else ""
+            fr = round(min(t[FREEZER])) if FREEZER in t else ""
+            rm = round(min(t[ROOM])) if ROOM in t else ""
+            alt_times[tuple(k for k, v in ((FRIDGE, ch), (FREEZER, fr), (ROOM, rm)) if v != "")] += 1
+            line = [pid, name, ft, hours, a["storage"], a["options"], src, a["detail"], ch, fr, rm,
+                    "|".join(a["flags"]), (desc or "").replace("\n", " ")[:300]]
+            w.writerow(line)
+            key = src + ":" + (a["detail"] if src in ("stated", "type") else "")
+            if src == "unfilled":
+                key = "unfilled:held" if a["detail"] else "unfilled"
+            pools[key].append(line)
+            for fl in a["flags"]:
+                pools["flag:" + fl].append(line)
+
+    rnd = random.Random(20261214)
+    with open(out_dir / "sample.csv", "w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["group", "id", "item_name", "food_type", "shelf_life_days", "storage", "options", "source",
+                    "detail", "flags", "expiration_description"])
+        for key in sorted(pools):
+            pool = pools[key]
+            for line in rnd.sample(pool, min(args.sample, len(pool))):
+                w.writerow([key, line[0], line[1], line[2], round(line[3] / 24, 1), line[4], line[5], line[6],
+                            line[7], line[11], line[12][:160]])
+
+    total = sum(by_source.values())
+    summary = {
+        "products": total,
+        "by_source": dict(by_source),
+        "by_detail": {f"{k[0]}:{k[1]}": v for k, v in by_detail.most_common()},
+        "storage_by_source": {k: dict(v) for k, v in by_storage.items()},
+        "stated_options": dict(options.most_common()),
+        "flags": dict(flags.most_common()),
+        "times_named": {"+".join(k) or "(none)": v for k, v in alt_times.most_common()},
+        "foodkeeper_by_fresh_food": dict(fk_by_fresh.most_common()),
+        "unfilled_top_types": unfilled_by_type.most_common(25),
+        "stated_vs_type": {ft: dict(c) for ft, c in sorted(stated_vs_type.items(), key=lambda x: -sum(x[1].values()))},
+        "type_table_types": len(type_table),
+        "types_with_chilled_limit": len(limits),
+    }
+    with open(out_dir / "summary.json", "w", encoding="utf-8") as f:
+        json.dump(summary, f, ensure_ascii=False, indent=1)
+    print(json.dumps({k: summary[k] for k in ("products", "by_source", "storage_by_source", "flags")},
+                     ensure_ascii=False, indent=1))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    d = sub.add_parser("derive", help="list food types with their stated storages (input to the hand check)")
+    d.add_argument("--registry", required=True)
+    d.add_argument("--server-repo", required=True)
+    d.add_argument("--out", required=True)
+    r = sub.add_parser("run", help="assign a storage to every product and write the report files")
+    r.add_argument("--registry", required=True)
+    r.add_argument("--server-repo", required=True)
+    r.add_argument("--type-table", required=True)
+    r.add_argument("--out-dir", required=True)
+    r.add_argument("--sample", type=int, default=6, help="sample rows per group")
+    args = ap.parse_args()
+    derive(args) if args.cmd == "derive" else run(args)
+
+
+if __name__ == "__main__":
+    main()
