@@ -8,11 +8,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -29,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -45,6 +48,19 @@ import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeSteps
 /** Test tag of the line under the top bar, present only while the bar is shown. */
 internal const val RECIPE_TOP_BAR_LINE_TAG = "recipe_detail_top_bar_line"
 
+private val RecipeTopBarHeight = 60.dp
+
+/**
+ * The top bar shows once the picture (the first item) has scrolled up past the bar's bottom edge,
+ * so recipe text never reaches the clock or the back button, even while a sliver of the picture is left.
+ */
+internal fun isRecipeTopBarShown(
+    firstVisibleItemIndex: Int,
+    firstItemSizePx: Int,
+    firstItemScrollOffsetPx: Int,
+    topBarBottomPx: Int
+): Boolean = firstVisibleItemIndex > 0 || firstItemSizePx - firstItemScrollOffsetPx < topBarBottomPx
+
 @Composable
 fun RecipeDetailScreen(
     navController: NavController,
@@ -58,7 +74,18 @@ fun RecipeDetailScreen(
 
     // Once the picture has scrolled away, the top bar fills in so text never runs under the clock or the back button
     val listState = rememberLazyListState()
-    val pastImage by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+    val density = LocalDensity.current
+    val topBarBottomPx = WindowInsets.statusBars.getTop(density) + with(density) { RecipeTopBarHeight.roundToPx() }
+    val pastImage by remember(topBarBottomPx) {
+        derivedStateOf {
+            isRecipeTopBarShown(
+                firstVisibleItemIndex = listState.firstVisibleItemIndex,
+                firstItemSizePx = listState.layoutInfo.visibleItemsInfo.firstOrNull()?.size ?: Int.MAX_VALUE,
+                firstItemScrollOffsetPx = listState.firstVisibleItemScrollOffset,
+                topBarBottomPx = topBarBottomPx
+            )
+        }
+    }
     val topBarColor by animateColorAsState(
         targetValue = if (pastImage) MaterialTheme.colorScheme.background else Color.Transparent,
         label = "recipeTopBarColor"
@@ -124,7 +151,7 @@ fun RecipeDetailScreen(
                     .fillMaxWidth()
                     .background(topBarColor)
                     .statusBarsPadding()
-                    .height(60.dp)
+                    .height(RecipeTopBarHeight)
             ) {
                 if (pastImage) {
                     Box(
