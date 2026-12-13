@@ -3,15 +3,19 @@ package com.yh.fridgesoksok.presentation.recipe_detail
 import com.yh.fridgesoksok.R
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBackIosNew
@@ -19,10 +23,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.navigation.NavController
@@ -35,6 +42,9 @@ import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeIngredientList
 import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeIngredientSection
 import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeSteps
 
+/** Test tag of the line under the top bar, present only while the bar is shown. */
+internal const val RECIPE_TOP_BAR_LINE_TAG = "recipe_detail_top_bar_line"
+
 @Composable
 fun RecipeDetailScreen(
     navController: NavController,
@@ -46,6 +56,14 @@ fun RecipeDetailScreen(
     // 중복처리 제어
     val (canTrigger, triggerCooldown) = rememberActionCooldown()
 
+    // Once the picture has scrolled away, the top bar fills in so text never runs under the clock or the back button
+    val listState = rememberLazyListState()
+    val pastImage by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+    val topBarColor by animateColorAsState(
+        targetValue = if (pastImage) MaterialTheme.colorScheme.background else Color.Transparent,
+        label = "recipeTopBarColor"
+    )
+
     recipe?.let { currentRecipe ->
         Box(
             modifier = Modifier
@@ -54,6 +72,7 @@ fun RecipeDetailScreen(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
+                state = listState,
                 contentPadding = PaddingValues(bottom = 100.dp)
             ) {
                 item { RecipeImage(currentRecipe.recipeImageUrl, currentRecipe.recipeImageSource) }
@@ -95,6 +114,27 @@ fun RecipeDetailScreen(
                 } else {
                     // Content that could not be read into steps: show the text as it is
                     item { RecipeContent(currentRecipe.recipeContent) }
+                }
+            }
+
+            // Top bar: above the list, below the back button
+            Box(
+                modifier = Modifier
+                    .zIndex(0.5f)
+                    .fillMaxWidth()
+                    .background(topBarColor)
+                    .statusBarsPadding()
+                    .height(60.dp)
+            ) {
+                if (pastImage) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .testTag(RECIPE_TOP_BAR_LINE_TAG)
+                    )
                 }
             }
 
