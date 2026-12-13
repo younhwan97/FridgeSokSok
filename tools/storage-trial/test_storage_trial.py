@@ -16,6 +16,7 @@ import storage_trial as st  # noqa: E402
 SERVER = Path(sys.argv[sys.argv.index("--server-repo") + 1]) if "--server-repo" in sys.argv \
     else HERE.parents[2] / "SokSokServer"
 TAGGED = st.load_tagged_durations(SERVER)
+from fix_shelf_life import choose  # noqa: E402  (importable once the path above is set)
 
 FRESH = [
     {"group": "meat", "item_name": "돼지고기", "aliases": "삼겹살|목살|한돈", "storage": "fridge", "match": "close"},
@@ -24,7 +25,7 @@ FRESH = [
     {"group": "fruit", "item_name": "감", "aliases": "단감", "storage": "fridge", "match": "none"},
 ]
 FK = st.FoodKeeper(FRESH)
-TYPES = {"커피": st.ROOM, "두부": st.FRIDGE, "분쇄가공육제품": st.FREEZER}
+TYPES = {"커피": st.ROOM, "두부": st.FRIDGE, "분쇄가공육제품": st.FREEZER, "아이스밀크믹스": st.FRIDGE}
 LIMITS = {"두부": 23 * 24, "포장육": 60 * 24, "분쇄가공육제품": 30 * 24}
 DAY = 24
 
@@ -66,6 +67,53 @@ class StatedTest(unittest.TestCase):
         self.assertEqual(a["storage"], st.FRIDGE)
         self.assertIn("name_vs_text", a["flags"])
 
+    def test_every_storage_named_counts_when_the_parser_ties_two_times_to_one(self):
+        # The parser ties both times to 냉동 (the nearest word before each), so 냉장 got none.
+        a = assign("배즙농축액-60", "과.채가공품", 365, "제조일로부터 2년(냉동보관)1년(냉장보관)")
+        self.assertEqual((a["storage"], a["options"]), (st.FRIDGE, "냉동+냉장"))
+        self.assertEqual(a["times"], {})
+        self.assertIn("times_unclear", a["flags"])
+
+    def test_a_storage_named_without_a_time_drops_the_separate_times(self):
+        a = assign("돈등심[냉동]", "포장육", 10,
+                   "냉장 : -2~10℃ 냉장보관(10일이내섭취)냉동 : -18℃ 이하 냉동보관")
+        self.assertEqual((a["storage"], a["options"]), (st.FRIDGE, "냉동+냉장"))
+        self.assertEqual(a["times"], {})
+        self.assertNotIn("name_vs_text", a["flags"])
+
+    def test_a_time_hidden_by_a_line_break_does_not_become_the_fridge_time(self):
+        a = assign("당면김말이", "기타가공품", 270,
+                   "제조일로부터 7일\n(0℃~10℃이하 냉장보관) 제조일로부터 9개월 (-18℃이하 냉동보관)")
+        self.assertEqual((a["storage"], a["options"], a["times"]), (st.FRIDGE, "냉동+냉장", {}))
+        self.assertIn("times_unclear", a["flags"])
+
+    def test_frozen_and_room_follow_the_time_choose_keeps(self):
+        desc = "제조일로부터 실온1일,냉동12개월"
+        a = assign("웰빙삼색송편", "떡류", 1, desc)
+        self.assertEqual((a["storage"], a["options"]), (st.ROOM, "냉동+실온"))
+        self.assertEqual(choose(desc), min(a["times"][a["storage"]]))
+
+    def test_frozen_and_room_without_clear_times_are_held_back(self):
+        a = assign("x", "떡류", 365, "제조일로부터 2년(냉동보관)1년(실온보관)")
+        self.assertEqual((a["storage"], a["source"]), ("", "unfilled"))
+        self.assertEqual(a["detail"], "held back: stated 냉동+실온, times unclear")
+
+    def test_a_shorter_time_without_storage_is_flagged(self):
+        a = assign("선맛꼬치", "어묵", 10, "유탕제품10일,살균제품15일,냉동제품3개월")
+        self.assertEqual((a["storage"], a["times"]), (st.FREEZER, {st.FREEZER: [2160.0]}))
+        self.assertIn("shelf_life_is_other_time", a["flags"])
+        self.assertNotIn("shelf_life_is_other_time", assign("x", "어묵", 90, "냉동 3개월")["flags"])
+
+    def test_a_temperature_the_server_does_not_read_is_flagged(self):
+        a = assign("녹두앙금", "두류가공품", 10, "제조일로부터 상온에서10일 0℃~10℃30일 -5℃이하1년")
+        self.assertEqual(a["storage"], st.FRIDGE)
+        self.assertIn("shelf_life_is_other_time", a["flags"])
+
+    def test_word_only_after_opening_is_not_a_stated_storage(self):
+        a = assign("x", "소스", 365, "제조일로부터 12개월(개봉 후 냉장보관)")
+        self.assertEqual(a["source"], "unfilled")
+        self.assertIn("after_opening_word", a["flags"])
+
     def test_stated_beats_the_type_table(self):
         a = assign("멸균 두부", "두부", 180, "실온 6개월")
         self.assertEqual((a["storage"], a["source"]), (st.ROOM, "stated"))
@@ -92,6 +140,13 @@ class TypeTableTest(unittest.TestCase):
     def test_frozen_type_name(self):
         a = assign("콘", "아이스크림", 730, "")
         self.assertEqual((a["storage"], a["detail"]), (st.FREEZER, "type name"))
+        self.assertEqual(assign("콘", "비유지방아이스크림", 730, "")["storage"], st.FREEZER)
+
+    def test_mix_types_are_not_frozen_by_name(self):
+        a = assign("소프트믹스", "아이스밀크믹스", 30, "제조일로부터 30일")
+        self.assertEqual((a["storage"], a["detail"]), (st.FRIDGE, "table"))
+        self.assertEqual(assign("x", "아이스크림믹스", 365, "")["source"], "unfilled")
+        self.assertEqual(assign("x", "샤베트믹스", 365, "")["source"], "unfilled")
 
 
 class FoodKeeperTest(unittest.TestCase):

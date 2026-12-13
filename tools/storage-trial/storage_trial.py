@@ -88,8 +88,14 @@ def load_tagged_durations(server_repo):
     """
     sys.modules.setdefault("psycopg", types.ModuleType("psycopg"))
     sys.path.insert(0, str(Path(server_repo) / "tools" / "shelf-life"))
-    from fix_shelf_life import tagged_durations  # noqa: E402
+    from fix_shelf_life import choose, tagged_durations  # noqa: E402
+    global SERVER_CHOOSE
+    SERVER_CHOOSE = choose
     return tagged_durations
+
+
+# fix_shelf_life.choose(), the rule behind shelf_life_hours; set by load_tagged_durations.
+SERVER_CHOOSE = None
 
 
 def normalize_temperatures(text):
@@ -109,14 +115,36 @@ def words_outside_opening(text):
 
 
 def stated_in_text(desc, tagged_durations):
-    """Return ({storage: [hours, ...]}, set of storages named) from the maker's use-by text."""
+    """Read the maker's use-by text.
+
+    Returns (times, named, flags):
+      times  {storage: [hours, ...]} for the durations the server's parser ties to a
+             storage, or {} when those ties are unreliable (see below);
+      named  every storage the text names outside what to do after opening;
+      flags  "times_unclear" when the ties are dropped, "after_opening_word" when the
+             parser tied a time to a word that appears only after 개봉.
+
+    The parser gives each duration the nearest storage word before it, so in
+    "2년(냉동보관)1년(냉장보관)" both times go to 냉동 and 냉장 gets none, and in
+    "7일\n(냉장보관) 9개월 (냉동보관)" the freezer's 9 months go to 냉장. So when the text
+    names a storage that got no time, the ties are not trusted: the storages still
+    count, their separate times do not (shelf_life_hours is still there).
+    """
     text = normalize_temperatures(desc)
-    times = collections.defaultdict(list)
+    tagged = collections.defaultdict(list)
     for hours, word in tagged_durations(text):
         if word:
-            times[NORMALIZE_WORD.get(word, word)].append(hours)
-    named = set(times) or words_outside_opening(text)
-    return dict(times), named
+            tagged[NORMALIZE_WORD.get(word, word)].append(hours)
+    named = words_outside_opening(text)
+    flags = []
+    if set(tagged) - named:
+        # "12개월(개봉 후 냉장보관)": the word belongs to the after-opening part.
+        flags.append("after_opening_word")
+    times = {k: v for k, v in tagged.items() if k in named}
+    if times and named - set(times):
+        flags.append("times_unclear")
+        times = {}
+    return times, named, flags
 
 
 def stated_in_name(name):
@@ -129,21 +157,26 @@ def stated_in_name(name):
     return named
 
 
-def primary_of(named):
-    """One storage for a product that names several: the fridge when listed, as
-    fix_shelf_life.choose() already picks the fridge time for shelf_life_hours."""
+def primary_of(named, times=None):
+    """One storage for a product: the one whose time fix_shelf_life.choose() keeps in
+    shelf_life_hours, i.e. 냉장 when it has a time, otherwise the storage of the shortest
+    time. Without usable times: 냉장 when named, else None (held back), since nothing
+    says which of the others the registered time belongs to."""
     if len(named) == 1:
         return next(iter(named))
-    if FRIDGE in named:
-        return FRIDGE
-    if FREEZER in named:
-        return FREEZER
-    return ROOM
+    if times:
+        if FRIDGE in times:
+            return FRIDGE
+        shortest = min(min(v) for v in times.values())
+        return next(st for st in (FREEZER, ROOM) if st in times and min(times[st]) == shortest)
+    return FRIDGE if FRIDGE in named else None
 
 
 def is_frozen_type(food_type):
+    """Ice cream and the like; their mixes (아이스크림믹스, 샤베트믹스) are liquids or
+    powders kept chilled or at room temperature, so they are left out."""
     t = (food_type or "").replace(" ", "")
-    return any(w in t for w in FROZEN_TYPE_WORDS)
+    return "믹스" not in t and any(w in t for w in FROZEN_TYPE_WORDS)
 
 
 def name_core(name):
@@ -208,7 +241,7 @@ def type_statistics(rows, tagged_durations):
     silent = collections.Counter()
     chilled_hours = collections.defaultdict(list)
     for _pid, _name, ft, hours, desc in rows:
-        _times, named = stated_in_text(desc, tagged_durations)
+        _times, named, _flags = stated_in_text(desc, tagged_durations)
         if len(named) == 1:
             s = next(iter(named))
             single[ft][s] += 1
@@ -255,16 +288,26 @@ def load_type_table(path):
 
 def assign(pid, name, ft, hours, desc, tagged, type_table, foodkeeper, limits):
     """Return a dict describing the storage given to one product."""
-    times, text_named = stated_in_text(desc, tagged)
+    times, text_named, flags = stated_in_text(desc, tagged)
     name_named = stated_in_name(name)
-    flags = []
     if text_named:
         if name_named and not (name_named & text_named):
             flags.append("name_vs_text")
         if len(text_named) >= 2 and ROOM in text_named:
             flags.append("room_with_cold")
-        return dict(storage=primary_of(text_named), options="+".join(sorted(text_named)),
-                    source="stated", detail="text", flags=flags, times=times)
+        options = "+".join(sorted(text_named))
+        storage = primary_of(text_named, times)
+        if storage is None:
+            flags.append("held_back")
+            return dict(storage="", options=options, source="unfilled",
+                        detail=f"held back: stated {options}, times unclear", flags=flags, times=times)
+        kept = SERVER_CHOOSE(desc) if SERVER_CHOOSE and storage in times else None
+        if kept is not None and abs(round(min(times[storage])) - kept) > 1:
+            # shelf_life_hours holds another time than this storage's own: a variant that
+            # names no storage ("살균제품 15일, 냉동제품 3개월"), or a temperature range the
+            # server's parser does not read as a storage word.
+            flags.append("shelf_life_is_other_time")
+        return dict(storage=storage, options=options, source="stated", detail="text", flags=flags, times=times)
     if name_named:
         if len(name_named) >= 2:
             flags.append("name_both")
@@ -274,10 +317,10 @@ def assign(pid, name, ft, hours, desc, tagged, type_table, foodkeeper, limits):
     limit = limits.get(ft)
     held = None
     candidates = []
-    if is_frozen_type(ft):
-        candidates.append((FREEZER, "type", "type name"))
-    elif ft in type_table:
+    if ft in type_table:
         candidates.append((type_table[ft], "type", "table"))
+    elif is_frozen_type(ft):
+        candidates.append((FREEZER, "type", "type name"))
     fk = foodkeeper.match(name, ft) if foodkeeper else None
     if fk:
         candidates.append((fk[0], "foodkeeper", fk[1]))
