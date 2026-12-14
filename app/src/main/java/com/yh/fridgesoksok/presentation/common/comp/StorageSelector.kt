@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yh.fridgesoksok.domain.model.Storage
 import com.yh.fridgesoksok.presentation.model.labelRes
-import com.yh.fridgesoksok.presentation.theme.CustomGreyColor5
+import com.yh.fridgesoksok.presentation.theme.CustomGreyColor6
 
 /**
  * 보관 장소 선택 (냉장 / 냉동 / 실온). 영수증 결과 카드와 식품 추가·수정 화면에서 함께 쓴다.
@@ -70,7 +70,7 @@ fun StorageSelector(
                     text = stringResource(storage.labelRes),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (isSelected) MaterialTheme.colorScheme.primary else CustomGreyColor5
+                    color = if (isSelected) MaterialTheme.colorScheme.primary else CustomGreyColor6
                 )
             }
         }

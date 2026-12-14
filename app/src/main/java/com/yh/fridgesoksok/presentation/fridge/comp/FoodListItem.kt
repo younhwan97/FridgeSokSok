@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -150,45 +151,43 @@ private fun HeaderRow(
     }
 
     Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.SpaceBetween
+        modifier = modifier.heightIn(min = 24.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Box(
-                modifier = Modifier
-                    .background(badgeBackgroundColor, shape = RoundedCornerShape(12.dp))
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-            ) {
-                Text(
-                    text = if (dDay < 0) "D+${-dDay}" else "D-$dDay",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = badgeTextColor
-                )
-            }
-            // 냉장이 기본이라 냉동·실온만 표시
-            if (storage != Storage.FRIDGE) {
-                Box(
-                    modifier = Modifier
-                        .background(MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(12.dp))
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = stringResource(storage.labelRes),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
+        Box(
+            modifier = Modifier
+                .background(badgeBackgroundColor, shape = RoundedCornerShape(12.dp))
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+        ) {
+            Text(
+                text = if (dDay < 0) "D+${-dDay}" else "D-$dDay",
+                style = MaterialTheme.typography.bodySmall,
+                color = badgeTextColor
+            )
         }
 
-        if (mode == HomeUiMode.RECIPE_SELECT) {
-            Image(
+        when {
+            mode == HomeUiMode.RECIPE_SELECT -> Image(
                 painter = painterResource(if (isSelected) R.drawable.checked else R.drawable.unchecked),
                 contentDescription = null,
                 contentScale = ContentScale.None
             )
-        } else {
-            Spacer(modifier = Modifier.size(24.dp))
+            // 냉장이 기본이라 냉동·실온만, 카드 오른쪽 위에 표시 (360dp 폰에서 D-day 배지 옆에는 자리가 없음)
+            storage != Storage.FRIDGE -> Box(
+                modifier = Modifier
+                    .background(MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(12.dp))
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = stringResource(storage.labelRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+            else -> Spacer(modifier = Modifier.size(24.dp))
         }
     }
 }
