@@ -48,10 +48,22 @@ NORMALIZE_WORD = {"상온": ROOM}
 
 # Temperatures stand in for storage words: -18℃ is the freezer, 0~10℃ the fridge.
 DEGREE = r"(?:도|℃|°C|ºC|˚C|°|C)"
-FROZEN_TEMP = re.compile(r"(?:[-－−]\s*18\s*" + DEGREE + r"|영하\s*18)")
+# "？18℃" is a minus sign lost in the registry's encoding.
+FROZEN_TEMP = re.compile(r"(?:[-－−？]\s*18\s*" + DEGREE + r"|영하\s*18)")
+# 0~10℃, -2~10℃, -2℃~5℃, 0~4℃ and "5℃ 이하" / "10℃ 이하" are the fridge.
 CHILLED_TEMP = re.compile(
-    r"(?<![-－−\d.])(?:0\s*" + DEGREE + r"?\s*[~∼～\-]\s*10\s*" + DEGREE + r"|10\s*" + DEGREE + r"\s*이하)"
+    r"(?<![\d.])(?:[-－−]\s*)?[0-5]\s*" + DEGREE + r"?\s*[~∼～\-]\s*(?:4|5|10)\s*" + DEGREE
+    + r"|(?<![-－−\d.])(?:5|10)\s*" + DEGREE + r"\s*이하"
 )
+# 1~35℃ and 15~25℃ are the food code's room temperature (실온, 상온).
+ROOM_TEMP = re.compile(r"(?<![-－−\d.])(?:1|15)\s*" + DEGREE + r"?\s*[~∼～\-]\s*(?:25|30|35)\s*" + DEGREE)
+# A cool, dry or dark place is room temperature. Counted only when the text has no
+# storage word, so "서늘한 곳에 냉장보관" stays 냉장 alone.
+ROOM_HINT = re.compile(r"서늘|건냉|냉암소")
+# A registered time up to this many times the chilled limit is still taken as chilled
+# for a food type sold chilled only: the limit is a 90th percentile, so one chilled
+# product in ten is past it (149 of 149 stating products in that band are 냉장).
+CHILLED_MARGIN = 1.5
 CLAUSE_SPLIT = re.compile(r"[,/;·\n]")
 AFTER_OPENING = re.compile(r"(?<!미)개봉")
 STORAGE_WORD = re.compile(r"냉장|냉동|실온|상온")
@@ -103,19 +115,23 @@ SERVER_CHOOSE = None
 
 
 def normalize_temperatures(text):
-    return CHILLED_TEMP.sub(" 냉장 ", FROZEN_TEMP.sub(" 냉동 ", text or ""))
+    text = FROZEN_TEMP.sub(" 냉동 ", text or "")
+    return ROOM_TEMP.sub(" 실온 ", CHILLED_TEMP.sub(" 냉장 ", text))
 
 
 def words_outside_opening(text):
     """Storage words in the text, leaving out what to do after opening."""
     found = set()
+    hinted = False
     for clause in CLAUSE_SPLIT.split(text):
         opened = AFTER_OPENING.search(clause)
         if opened:
             clause = clause[:opened.start()]
         for m in STORAGE_WORD.finditer(clause):
             found.add(NORMALIZE_WORD.get(m.group(), m.group()))
-    return found
+        if ROOM_HINT.search(clause):
+            hinted = True
+    return found or ({ROOM} if hinted else set())
 
 
 def stated_in_text(desc, tagged_durations):
@@ -152,12 +168,17 @@ def stated_in_text(desc, tagged_durations):
 
 
 def stated_in_name(name):
-    n = (name or "").replace(" ", "")
+    """냉동 / 냉장 in the product name, and 멸균 (sterilised, kept at room temperature:
+    88 of 88 such products that state a storage say 실온). 냉장고 is a fridge, usually
+    part of a brand name ("냉장고 속 작은텃밭"), not a storage."""
+    n = (name or "").replace(" ", "").replace("냉장고", "")
     named = set()
     if FREEZER in n:
         named.add(FREEZER)
     if FRIDGE in n:
         named.add(FRIDGE)
+    if not named and "멸균" in n:
+        named.add(ROOM)
     return named
 
 
@@ -172,7 +193,8 @@ def primary_of(named, times=None):
         if FRIDGE in times:
             return FRIDGE
         shortest = min(min(v) for v in times.values())
-        return next(st for st in (FREEZER, ROOM) if st in times and min(times[st]) == shortest)
+        # Equal times ("실온 9개월 / 냉동 9개월"): room temperature, the way it is sold.
+        return next(st for st in (ROOM, FREEZER) if st in times and min(times[st]) == shortest)
     return FRIDGE if FRIDGE in named else None
 
 
@@ -282,12 +304,40 @@ def derive(args):
 
 
 def load_type_table(path):
+    """{food type: (storage, storage past the chilled limit or "")}."""
     table = {}
     with open(path, encoding="utf-8-sig") as f:
         for r in csv.DictReader(f):
             if r["decision"] == "use":
-                table[r["food_type"]] = r["storage"]
+                table[r["food_type"]] = (r["storage"], r.get("past_limit") or "")
     return table
+
+
+def type_row(type_table, ft):
+    row = type_table[ft]
+    return (row, "") if isinstance(row, str) else row
+
+
+def type_answer(storage, past, hours, limit):
+    """The table's answer for a registered time, or None when the time rules it out.
+
+    A 냉장 row covers three bands: up to the type's chilled limit 냉장; past
+    CHILLED_MARGIN times the limit the row's past_limit storage (냉동 for meat and
+    other types sold chilled or frozen and never at room temperature, 냉장 for 김치,
+    empty = held back); in between 냉장, unless the type is also sold frozen, where
+    that band is mixed and held back.
+    """
+    if storage != FRIDGE:
+        return None if contradicts(storage, hours, limit) else storage
+    if limit is None or hours <= limit:
+        return FRIDGE
+    if hours > limit * CHILLED_MARGIN:
+        return past or None
+    return None if past == FREEZER else FRIDGE
+
+
+def other_durations(desc, tagged_durations):
+    return sorted({round(h) for h, _word in tagged_durations(normalize_temperatures(desc))})
 
 
 def assign(pid, name, ft, hours, desc, tagged, type_table, foodkeeper, limits):
@@ -312,6 +362,13 @@ def assign(pid, name, ft, hours, desc, tagged, type_table, foodkeeper, limits):
             reason = "registered time past the chilled limit"
             storage = next((st for st in (FREEZER, ROOM)
                             if st in text_named and not contradicts(st, hours, limits.get(ft))), None)
+        if storage is None and text_named == {FREEZER, ROOM}:
+            # "180일(냉동) 30일(실온)": freezing never shortens a time, so when the text
+            # gives different times and the registered one is the shortest, it is 실온's.
+            found = other_durations(desc, tagged)
+            if len(found) >= 2 and abs(found[0] - hours) <= 1:
+                flags.append("room_is_shorter_time")
+                storage = ROOM
         if storage is None:
             flags.append("held_back")
             return dict(storage="", options=options, source="unfilled",
@@ -322,18 +379,37 @@ def assign(pid, name, ft, hours, desc, tagged, type_table, foodkeeper, limits):
             # names no storage ("살균제품 15일, 냉동제품 3개월"), or a temperature range the
             # server's parser does not read as a storage word.
             flags.append("shelf_life_is_other_time")
+            split = ft in type_table and type_row(type_table, ft) == (FRIDGE, FREEZER)
+            if split and text_named == {FREEZER} and limits.get(ft) and hours <= limits[ft]:
+                # "비닐포장 10일, 진공포장 45일, 냉동 24개월" in a type sold chilled or frozen
+                # only: the registered 10 days are the chilled product's, with no word.
+                flags.append("unlabelled_chilled_time")
+                storage, options = FRIDGE, "+".join(sorted({FREEZER, FRIDGE}))
         return dict(storage=storage, options=options, source="stated", detail="text", flags=flags, times=times)
     if name_named:
         if len(name_named) >= 2:
             flags.append("name_both")
-        return dict(storage=primary_of(name_named), options="+".join(sorted(name_named)),
-                    source="stated", detail="name", flags=flags, times=times)
+        storage = primary_of(name_named)
+        options = "+".join(sorted(name_named))
+        margin = CHILLED_MARGIN if storage == FRIDGE else 1
+        if len(name_named) == 1 and contradicts(storage, hours, limits.get(ft), margin):
+            # "한우우족(냉장)" registered for 24 months, "우육등심(냉동)" for 15 days.
+            flags += ["name_vs_time", "held_back"]
+            return dict(storage="", options=options, source="unfilled",
+                        detail=f"held back: name {storage}", flags=flags, times=times)
+        return dict(storage=storage, options=options, source="stated", detail="name", flags=flags, times=times)
 
     limit = limits.get(ft)
     held = None
     candidates = []
     if ft in type_table:
-        candidates.append((type_table[ft], "type", "table"))
+        storage, past = type_row(type_table, ft)
+        answer = type_answer(storage, past, hours, limit)
+        if answer:
+            detail = "table" if answer == storage and (limit is None or hours <= limit * CHILLED_MARGIN) \
+                else "table, past the chilled limit"
+            return dict(storage=answer, options=answer, source="type", detail=detail, flags=flags, times=times)
+        held = f"type {storage}"
     elif is_frozen_type(ft):
         candidates.append((FREEZER, "type", "type name"))
     fk = foodkeeper.match(name, ft) if foodkeeper else None
@@ -351,10 +427,10 @@ def assign(pid, name, ft, hours, desc, tagged, type_table, foodkeeper, limits):
     return dict(storage="", options="", source="unfilled", detail="", flags=flags, times=times)
 
 
-def contradicts(storage, hours, chilled_limit):
+def contradicts(storage, hours, chilled_limit, margin=1):
     """True when the registered time rules the storage out (see the module docstring)."""
     if storage == FRIDGE:
-        return chilled_limit is not None and hours > chilled_limit
+        return chilled_limit is not None and hours > chilled_limit * margin
     if storage == FREEZER:
         return chilled_limit is not None and hours <= chilled_limit
     return hours < ROOM_MIN_HOURS
@@ -397,7 +473,8 @@ def run(args):
                 unfilled_by_type[ft] += 1
             if src == "stated":
                 options[a["options"]] += 1
-                if ft in type_table and a["storage"] != type_table[ft] and a["detail"] == "text":
+                if ft in type_table and a["detail"] == "text" \
+                        and a["storage"] not in type_row(type_table, ft):
                     stated_vs_type[ft][a["storage"]] += 1
                     a["flags"].append("stated_vs_type")
             if src == "foodkeeper":
