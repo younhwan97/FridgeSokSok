@@ -295,5 +295,58 @@ class ReviewRound3Test(unittest.TestCase):
         self.assertEqual(assign("쿠키", "과자", 90, "냉동 3개월, 실온 3개월")["storage"], st.ROOM)
 
 
+class FrozenShorterTest(unittest.TestCase):
+    """Freezing never shortens a time, so a freezer time shorter than the fridge time is
+    a wrong tie by the server's parser (or a slip in the text), not a separate time."""
+
+    def test_time_before_the_freezer_word_is_not_the_freezer_time(self):
+        # "비닐포장시 10일 냉동 24개월": with no word before it in its clause, 10일 is tied to
+        # the 냉동 that follows, so the freezer looked like 10 days against the fridge's 15.
+        desc = ("냉장: 진공포장시:제조일로부터60일, 가스치환포장시:제조일로부터15일, "
+                "비닐(벌크)포장시:제조일로부터10일 냉동:제조일로부터24개월")
+        a = assign("유우차돌박이", "포장육", 15, desc)
+        self.assertEqual((a["storage"], a["options"], a["times"]), (st.FRIDGE, "냉동+냉장", {}))
+        self.assertIn("frozen_shorter_than_chilled", a["flags"])
+
+    def test_past_the_chilled_limit_it_takes_the_freezer(self):
+        desc = ("냉장: 진공포장시:제조일로부터60일, 가스치환포장시:제조일로부터15일, "
+                "비닐(벌크)포장시:제조일로부터10일 냉동:제조일로부터24개월")
+        a = assign("x", "포장육", 720, desc)
+        self.assertEqual(a["storage"], st.FREEZER)
+        self.assertIn("fridge_past_limit", a["flags"])
+
+    def test_a_registered_time_shorter_than_the_longest_stays_chilled(self):
+        # "." does not end a clause, so 9개월 is tied to 냉장 and the times are dropped. The
+        # registered 14 days are past 만두's 11-day limit, but the text lists a longer time,
+        # which is the freezer's, so the 14 days are not: they stay 냉장.
+        limits = dict(LIMITS, 만두=11 * DAY, 양념육=30 * DAY)
+        a = st.assign(1, "초원고기손만두", "만두", 14 * DAY,
+                      "제조일로부터 14일(냉장보관). 제조일로부터 9개월(냉동보관)", TAGGED, TYPES, FK, limits)
+        self.assertEqual((a["storage"], a["source"]), (st.FRIDGE, "stated"))
+        self.assertIn("chilled_time_past_limit", a["flags"])
+        self.assertNotIn("fridge_past_limit", a["flags"])
+        b = st.assign(1, "서울식소불고기", "양념육", 45 * DAY,
+                      "제조일로부터 냉장-진공포장:45일, 산소,밀봉포장:15일 냉동:1년", TAGGED, TYPES, FK, limits)
+        self.assertEqual(b["storage"], st.FRIDGE)
+        self.assertIn("frozen_shorter_than_chilled", b["flags"])
+
+    def test_a_short_time_tied_to_the_only_storage_word_is_not_the_freezer_time(self):
+        # Only 냉동 is named, so the parser ties the unlabelled 15일 and 45일 to it as well.
+        desc = "제조일로부터 24개월(냉동), 제조일로부터 15일(일반), 제조일로부터 45일(진공)"
+        a = assign("x", "포장육", 15, desc)
+        self.assertEqual((a["storage"], a["options"], a["times"]), (st.FRIDGE, "냉동+냉장", {}))
+        self.assertIn("frozen_time_too_short", a["flags"])
+        self.assertIn("unlabelled_chilled_time", a["flags"])
+        # Outside the types sold only chilled or frozen it stays 냉동, flagged.
+        b = assign("x", "떡류", 3, "3일(냉동 12개월)")
+        self.assertEqual((b["storage"], b["times"]), (st.FREEZER, {}))
+        self.assertIn("frozen_time_too_short", b["flags"])
+
+    def test_a_longer_freezer_time_is_kept(self):
+        a = assign("x", "포장육", 10, "냉장 10일, 냉동 24개월")
+        self.assertEqual(a["times"], {st.FRIDGE: [240.0], st.FREEZER: [17280.0]})
+        self.assertNotIn("frozen_shorter_than_chilled", a["flags"])
+
+
 if __name__ == "__main__":
     unittest.main(argv=[sys.argv[0]])

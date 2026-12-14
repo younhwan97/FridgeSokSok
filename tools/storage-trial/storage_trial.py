@@ -164,6 +164,16 @@ def stated_in_text(desc, tagged_durations):
     if times and named - set(times):
         flags.append("times_unclear")
         times = {}
+    if FREEZER in times and FRIDGE in times and min(times[FREEZER]) < min(times[FRIDGE]):
+        # Freezing never shortens a time. In "비닐포장시 10일 냉동 24개월" the parser ties
+        # 10일 to the 냉동 that follows it, so the freezer looks shorter than the fridge.
+        flags.append("frozen_shorter_than_chilled")
+        times = {}
+    if FREEZER in times and min(times[FREEZER]) < ROOM_MIN_HOURS < max(times[FREEZER]):
+        # Several times tied to 냉동, the shortest under 30 days: "24개월(냉동), 15일(일반),
+        # 45일(진공)" names only 냉동, so the parser ties the unlabelled chilled times to it.
+        flags.append("frozen_time_too_short")
+        times = {}
     return times, named, flags
 
 
@@ -354,14 +364,21 @@ def assign(pid, name, ft, hours, desc, tagged, type_table, foodkeeper, limits):
         reason = "times unclear"
         if storage == FRIDGE and not times and len(text_named) >= 2 \
                 and contradicts(FRIDGE, hours, limits.get(ft)):
-            # 냉장 was picked only because it is named, and the registered time is past the
-            # type's chilled limit: shelf_life_hours is another storage's time (in
-            # "75일(냉장)/ 24개월(냉동)" the parser ties 24개월 to 냉장). Take the other named
-            # storage that the registered time fits, or hold the product back.
-            flags.append("fridge_past_limit")
-            reason = "registered time past the chilled limit"
-            storage = next((st for st in (FREEZER, ROOM)
-                            if st in text_named and not contradicts(st, hours, limits.get(ft))), None)
+            found = other_durations(desc, tagged)
+            if FREEZER in text_named and len(found) >= 2 and found[-1] - hours > 1:
+                # The text lists a longer time, and the freezer's is the longest (freezing
+                # never shortens a time), so the registered one is not the freezer's: it stays
+                # 냉장 although it is past the limit ("14일(냉장보관). 9개월(냉동보관)").
+                flags.append("chilled_time_past_limit")
+            else:
+                # 냉장 was picked only because it is named, and the registered time is past
+                # the type's chilled limit and is the text's only or longest time: it is
+                # another storage's ("2년(냉동보관)1년(냉장보관)" registered for 2년). Take the
+                # other named storage that the registered time fits, or hold it back.
+                flags.append("fridge_past_limit")
+                reason = "registered time past the chilled limit"
+                storage = next((st for st in (FREEZER, ROOM)
+                                if st in text_named and not contradicts(st, hours, limits.get(ft))), None)
         if storage is None and text_named == {FREEZER, ROOM}:
             # "180일(냉동) 30일(실온)": freezing never shortens a time, so when the text
             # gives different times and the registered one is the shortest, it is 실온's.
@@ -385,6 +402,12 @@ def assign(pid, name, ft, hours, desc, tagged, type_table, foodkeeper, limits):
                 # only: the registered 10 days are the chilled product's, with no word.
                 flags.append("unlabelled_chilled_time")
                 storage, options = FRIDGE, "+".join(sorted({FREEZER, FRIDGE}))
+        if storage == FREEZER and "frozen_time_too_short" in flags and ft in type_table \
+                and type_row(type_table, ft) == (FRIDGE, FREEZER) and limits.get(ft) and hours <= limits[ft]:
+            # As for unlabelled_chilled_time below: in a type sold chilled or frozen only, a
+            # registered time within the chilled limit is the chilled product's.
+            flags.append("unlabelled_chilled_time")
+            storage, options = FRIDGE, "+".join(sorted({FREEZER, FRIDGE} | text_named))
         return dict(storage=storage, options=options, source="stated", detail="text", flags=flags, times=times)
     if name_named:
         if len(name_named) >= 2:

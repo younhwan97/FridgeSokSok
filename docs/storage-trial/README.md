@@ -4,7 +4,7 @@ Trial approved by the owner on 14 Dec 2026 (follow-up to jobs j-4xu1citc and j-h
 
 Revised the same day after two reviews of PR #15; see "Corrections after review" at the end.
 
-**Round 3 (full review of the output, 14 Dec 2026): the current counts are in "Round 3" at the end and in `summary-2026-12-14.json`. The Result, Sample and Doubtful sections below still show round 2 and are superseded where round 3 gives a new number.**
+**Round 3 and 4 (14 Dec 2026): the current counts are in "Round 3", corrected by "Round 4" at the end, and in `summary-2026-12-14.json`. The Result, Sample and Doubtful sections below still show round 2 and are superseded where round 3 gives a new number.**
 
 ## Result
 
@@ -245,3 +245,21 @@ Unchanged from the list above, and still awaiting approval. Only the row counts 
 `python3 -I -B tools/storage-trial/test_storage_trial.py --server-repo ../SokSokServer`: 46 tests, 14 new in `ReviewRound3Test`, one per fix above. Five older tests were changed because their example now means something else (분쇄가공육제품 is split, 멸균 in a name is 실온, FoodKeeper comes after a 포장육 row, and two texts are now read correctly); each says why in a comment.
 
 Not done in this round: the Result, Sample and Doubtful sections above were not rewritten with round-3 numbers, and the 2,626 long-registered chilled-type products were not sampled again after the change.
+
+## Round 4: are the 1,083 everything? (owner's question, 14 Dec 2026)
+
+No. The path behind them (a 냉장 picked only because the text names it, with a registered time past the limit) is now fully covered: no product is left on it. But a check of every filled product against its registered time and its own times found the same parser flaw in three more shapes. Each is fixed here, with tests that fail on round 3:
+
+1. **The freezer time is shorter than the fridge time** (4,137 products, flag `frozen_shorter_than_chilled`). Freezing never shortens a time. In "비닐포장시 10일 냉동 24개월" the parser ties 10일 to the 냉동 that follows it, so the freezer looked like 10 days. The separate times are now dropped. The storage stays 냉장 except for 13 products registered for their text's longest time: makers who wrote, e.g., "냉장유통 45개월, 냉동 2년" for raw pork, so the registered two-plus years are frozen.
+2. **Several times tied to 냉동, the shortest under 30 days** (2,101 products, flag `frozen_time_too_short`). Examples: "24개월(냉동), 15일(일반), 45일(진공)" or "-18℃ 12개월 또는 10도씨 이하 12일", where only 냉동 is named. The separate times are dropped. In the types sold only chilled or frozen (포장육, 양념육, 어묵 …), a registered time within the chilled limit is the chilled product's, so 320 products move from 냉동 to 냉장.
+3. **My round-2 rule overshot** (42 products, flag `chilled_time_past_limit`). A registered time past the limit is the freezer's only when it is the text's longest time. In "14일(냉장보관). 9개월(냉동보관)" the registered 14 days are chilled even though 만두's limit is 11 days. These now stay 냉장, so 22 that round 3 had as 냉동 go back to 냉장 and 1,017 remain `fridge_past_limit`.
+
+Against round 3: 355 products have a different storage (342 냉동 → 냉장, 13 냉장 → 냉동) and 6,238 have different separate times. The source totals don't change (stated 584,411, type 305,502, unfilled 614,219); stated is now 냉장 368,339, 냉동 172,173, 실온 43,899. No product is left with a freezer time shorter than its fridge time.
+
+What the check also turned up, left as it is on purpose:
+- **The maker's own 냉장 time is far past its type's** (1,715 products, more than 1.5 times the limit: 1,104 name only 냉장, 611 name more). Examples: 묵은지 "3년까지(냉장보관)", "살균제품 40일간(냉장보관)". This is what the maker registered, not our inference, so the trial follows it.
+- **Sold frozen, read by the after-thaw instruction** (362 products, e.g. "냉동 12개월, 해동 후 냉장 10일" gives 냉장 10 days). Shops often sell these thawed and the printed date is then the thawed one, so either reading can be right. The server reads them the same way today.
+- **By design:** bread and 떡 stated at room temperature for under 30 days (7,033). Products stated 냉동 in types whose chilled limit is a year, such as sauces (10,933). Round 3's 김치 and 1.5-times margins.
+- **Not checkable:** types with fewer than 30 products stated 냉장 have no chilled limit, so nothing can be compared there (mostly room-temperature type answers).
+
+Tests: 51 (5 new in `FrozenShorterTest`).

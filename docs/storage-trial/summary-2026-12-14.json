@@ -21,8 +21,8 @@
  "storage_by_source": {
   "stated": {
    "실온": 43899,
-   "냉동": 172502,
-   "냉장": 368010
+   "냉동": 172173,
+   "냉장": 368339
   },
   "type": {
    "냉장": 61529,
@@ -31,8 +31,8 @@
   }
  },
  "stated_options": {
-  "냉동+냉장": 223567,
-  "냉동": 171491,
+  "냉동+냉장": 223887,
+  "냉동": 171171,
   "냉장": 144298,
   "실온": 43104,
   "냉장+실온": 1032,
@@ -41,22 +41,25 @@
  },
  "flags": {
   "times_unclear": 4587,
+  "frozen_shorter_than_chilled": 4137,
   "held_back": 3121,
-  "shelf_life_is_other_time": 2898,
+  "shelf_life_is_other_time": 2852,
+  "frozen_time_too_short": 2101,
   "room_with_cold": 1980,
-  "unlabelled_chilled_time": 1069,
-  "fridge_past_limit": 1026,
+  "unlabelled_chilled_time": 1389,
+  "fridge_past_limit": 1017,
   "stated_vs_type": 647,
   "name_vs_text": 283,
   "name_vs_time": 280,
   "room_is_shorter_time": 50,
   "after_opening_word": 44,
+  "chilled_time_past_limit": 42,
   "name_both": 14
  },
  "times_named": {
-  "(none)": 1001172,
-  "냉장+냉동": 218105,
-  "냉동": 126866,
+  "(none)": 1007410,
+  "냉장+냉동": 212321,
+  "냉동": 126412,
   "냉장": 115008,
   "실온": 41214,
   "냉장+실온": 961,
