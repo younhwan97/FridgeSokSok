@@ -12,6 +12,7 @@ import com.yh.fridgesoksok.presentation.common.util.shelfLifeExpiryDate
 import com.yh.fridgesoksok.presentation.model.FoodModel
 import com.yh.fridgesoksok.presentation.model.LocalFoodModel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -157,6 +158,29 @@ class EditFoodViewModelTest {
 
         assertEquals(Storage.FREEZER, viewModel.food.value!!.storage)
         assertEquals("20261120", viewModel.food.value!!.expiryDate)
+        assertTrue(viewModel.food.value!!.needsDateCheck)
+    }
+
+    @Test
+    fun `a date the user or a suggestion sets no longer needs a check`() {
+        val saved = FoodModel(
+            id = "food-3", fridgeId = "fridge", itemName = "왕교자", expiryDate = "20270601",
+            categoryId = 7, createdAt = "20261108", storage = Storage.FREEZER
+        )
+        viewModel.initializeFood(saved, isEditMode = true)
+        mainDispatcherRule.advance()
+        viewModel.changeStorage(Storage.FRIDGE)
+        assertTrue(viewModel.food.value!!.needsDateCheck)
+
+        viewModel.changeExpiryDate(LocalDate.of(2026, 11, 20))
+
+        assertEquals("20261120", viewModel.food.value!!.expiryDate)
+        assertFalse(viewModel.food.value!!.needsDateCheck)
+
+        viewModel.changeStorage(Storage.PANTRY)
+        assertTrue(viewModel.food.value!!.needsDateCheck)
+        viewModel.selectSuggestion(LocalFoodModel(itemName = "삼겹살", categoryId = 11, hours = 72))
+        assertFalse(viewModel.food.value!!.needsDateCheck)
     }
 
     @Test

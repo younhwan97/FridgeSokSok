@@ -120,6 +120,10 @@ fun UploadItem(
                     Text(
                         text = when {
                             food.needsExpiryInput -> stringResource(R.string.upload_expiry_input_required)
+                            food.needsDateCheck -> stringResource(
+                                R.string.upload_expiry_date_check,
+                                food.expiryDate.toFormattedDate(DateFormatter.yyyyMMddDot)
+                            )
                             food.needsLabelCheck -> stringResource(
                                 R.string.upload_expiry_max_check,
                                 food.expiryDate.toFormattedDate(DateFormatter.yyyyMMddDot)
@@ -131,7 +135,7 @@ fun UploadItem(
                         },
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Normal,
-                        color = if (food.needsExpiryInput) CustomErrorColor else CustomGreyColor5,
+                        color = if (food.needsExpiryInput || food.needsDateCheck) CustomErrorColor else CustomGreyColor5,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

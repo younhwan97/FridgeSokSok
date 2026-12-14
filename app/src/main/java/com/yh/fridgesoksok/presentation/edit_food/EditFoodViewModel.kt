@@ -152,6 +152,15 @@ class EditFoodViewModel @Inject constructor(
     }
 
     /**
+     * 소비기한을 직접 선택 (UI에서 호출). 사용자가 날짜를 정했으니 날짜 확인 안내는 내린다.
+     */
+    fun changeExpiryDate(date: LocalDate) {
+        _food.value?.let {
+            updateFoodField(it.copy(expiryDate = date.format(DateFormatter.yyyyMMdd), needsDateCheck = false))
+        }
+    }
+
+    /**
      * 이름을 직접 입력 (UI에서 호출). 다른 식품이 되었을 수 있으니 이전 이름의 보관 시간은 버린다.
      */
     fun renameFood(name: String) {
@@ -202,7 +211,8 @@ class EditFoodViewModel @Inject constructor(
                     expiryDate = shelfLifeExpiryDate(hours).format(DateFormatter.yyyyMMdd),
                     storage = storage,
                     shelfLifeHours = usualHours,
-                    frozenShelfLifeHours = frozenHours
+                    frozenShelfLifeHours = frozenHours,
+                    needsDateCheck = false
                 )
             )
         }

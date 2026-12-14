@@ -27,7 +27,9 @@ data class FoodModel(
     // 냉동이 아닌 평소 보관(냉장 또는 실온) 시간. 영수증·추천 목록·이름 조회로 알게 된 경우만 (보관 장소를 바꿀 때 날짜 계산용)
     val shelfLifeHours: Int? = null,
     // 냉동 보관 시간. 신선식품만 (보관 장소를 바꿀 때 날짜 계산용)
-    val frozenShelfLifeHours: Int? = null
+    val frozenShelfLifeHours: Int? = null,
+    // 보관 장소를 바꿨지만 새 보관의 시간을 몰라 날짜를 그대로 둔 식품 → 사용자에게 날짜 확인을 안내 (화면 전용, 저장되지 않음)
+    val needsDateCheck: Boolean = false
 ) : Parcelable
 
 fun Food.toPresentation(): FoodModel {

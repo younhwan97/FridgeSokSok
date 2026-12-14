@@ -11,17 +11,20 @@ import java.time.LocalDate
  *   냉동은 품질 기준이라 날짜가 길어지고, 꺼내면 원래 냉장 날짜로 돌아간다.
  * - 시간을 모르면(포장 식품의 냉동, 이름을 찾지 못한 저장 식품) 날짜는 그대로 두고 사용자가 고친다.
  * - 냉장 ↔ 실온은 값이 하나뿐이라 날짜를 바꾸지 않는다.
+ * - 날짜를 그대로 둔 경우 needsDateCheck 로 표시해 화면이 날짜 확인을 안내한다
+ *   (냉동 식품을 냉장으로 옮기면 몇 달짜리 냉동 날짜가 그대로 남기 때문).
  */
 fun FoodModel.withStorage(newStorage: Storage): FoodModel {
     if (newStorage == storage) return this
     val crossesFreezer = (newStorage == Storage.FREEZER) != (storage == Storage.FREEZER)
     val hours = if (!crossesFreezer) null else if (newStorage == Storage.FREEZER) frozenShelfLifeHours else shelfLifeHours
-    if (hours == null) return copy(storage = newStorage)
+    if (hours == null) return copy(storage = newStorage, needsDateCheck = true)
 
     val addedOn = runCatching { LocalDate.parse(createdAt, DateFormatter.yyyyMMdd) }.getOrDefault(LocalDate.now())
     return copy(
         storage = newStorage,
         expiryDate = shelfLifeExpiryDate(hours, addedOn).format(DateFormatter.yyyyMMdd),
-        needsExpiryInput = false
+        needsExpiryInput = false,
+        needsDateCheck = false
     )
 }

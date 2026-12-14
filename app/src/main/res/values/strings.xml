@@ -87,6 +87,7 @@
     <string name="storage_fridge">냉장</string>
     <string name="storage_freezer">냉동</string>
     <string name="storage_pantry">실온</string>
+    <string name="storage_date_check_notice">보관 장소를 바꿔도 소비기한은 그대로예요. 날짜를 확인해 주세요.</string>
     <string name="label_count">수량</string>
     <string name="cd_previous_month">이전 달</string>
     <string name="calendar_month_pattern">yyyy년 M월</string>
@@ -147,6 +148,7 @@
     <string name="recipe_created_at">생성날짜 %1$s</string>
     <string name="upload_expiry_max_check">소비기한 최대 %1$s · 포장 확인</string>
     <string name="upload_expiry">소비기한 %1$s</string>
+    <string name="upload_expiry_date_check">소비기한 %1$s · 날짜 확인</string>
     <string name="upload_step_reading">영수증을 읽고 있어요</string>
     <string name="upload_step_sorting">품목을 정리하고 있어요</string>
     <string name="upload_step_expiry">소비기한을 찾고 있어요</string>

@@ -78,6 +78,30 @@ class StorageChangeTest {
     }
 
     @Test
+    fun `a date that could not be moved asks the user to check it`() {
+        // A frozen product with no fridge time: moved to the fridge it keeps its months-long freezer date
+        val frozenDumplings = porkBelly.copy(
+            itemName = "왕교자", storage = Storage.FREEZER, expiryDate = "20270601",
+            shelfLifeHours = null, frozenShelfLifeHours = null
+        )
+
+        val moved = frozenDumplings.withStorage(Storage.FRIDGE)
+
+        assertEquals("20270601", moved.expiryDate)
+        assertTrue(moved.needsDateCheck)
+        assertTrue(porkBelly.copy(frozenShelfLifeHours = null).withStorage(Storage.FREEZER).needsDateCheck)
+        assertTrue(porkBelly.withStorage(Storage.PANTRY).needsDateCheck)
+    }
+
+    @Test
+    fun `a date that was moved needs no check`() {
+        assertFalse(porkBelly.needsDateCheck)
+        assertFalse(porkBelly.withStorage(Storage.FREEZER).needsDateCheck)
+        // pantry (kept, check) -> freezer (computed): the earlier request is dropped
+        assertFalse(porkBelly.withStorage(Storage.PANTRY).withStorage(Storage.FREEZER).needsDateCheck)
+    }
+
+    @Test
     fun `the 냉동 filter shows foods kept in the freezer and foods of the old 냉동 category`() {
         val inFreezer = porkBelly.copy(storage = Storage.FREEZER)
         val frozenCategory = porkBelly.copy(categoryId = Type.Frozen.id)

@@ -196,13 +196,7 @@ fun EditFoodScreen(
             EditFoodDateSelector(
                 selectedDate = LocalDate.parse(currentFood?.expiryDate, DateFormatter.yyyyMMdd),
                 onDismissRequest = { showDateSelectorDialog = false },
-                onConfirm = { date ->
-                    currentFood?.let { food ->
-                        viewModel.updateFoodField(
-                            food.copy(expiryDate = date.format(DateFormatter.yyyyMMdd))
-                        )
-                    }
-                }
+                onConfirm = viewModel::changeExpiryDate
             )
         }
 
