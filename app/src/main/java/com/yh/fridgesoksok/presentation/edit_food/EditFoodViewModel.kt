@@ -202,9 +202,11 @@ class EditFoodViewModel @Inject constructor(
     fun selectSuggestion(suggestion: LocalFoodModel) {
         _food.value?.let { food ->
             val frozenName = suggestion.itemName.contains(FROZEN_WORD)
-            val usualHours = if (frozenName) null else suggestion.hours
-            val frozenHours = if (frozenName) suggestion.hours else suggestion.frozenHours
             val storage = if (frozenName) Storage.FREEZER else food.storage
+            // 냉동으로 두는 식품에 값이 하나뿐이면(이름에 냉동, 또는 냉동 시간이 없는 포장 식품) 그 값은 냉동 시간으로만 쓴다
+            val onlyFreezerTime = frozenName || (storage == Storage.FREEZER && suggestion.frozenHours == null)
+            val usualHours = if (onlyFreezerTime) null else suggestion.hours
+            val frozenHours = if (onlyFreezerTime) suggestion.hours else suggestion.frozenHours
             val hours = (if (storage == Storage.FREEZER) frozenHours else usualHours) ?: suggestion.hours
             updateFoodField(
                 food.copy(

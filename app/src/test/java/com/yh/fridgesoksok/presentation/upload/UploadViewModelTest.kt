@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -116,6 +117,21 @@ class UploadViewModelTest {
         viewModel.addOrUpdateFood(labelFood.copy(expiryDate = "20261120"))
 
         assertFalse(viewModel.newFoods.value.single().needsLabelCheck)
+    }
+
+    @Test
+    fun `an item that went through the edit screen no longer asks for a date check`() {
+        val milk = FoodModel(
+            id = "receipt-3", itemName = "서울우유", count = 1, expiryDate = "20270328", categoryId = 6,
+            fridgeId = "", createdAt = "20261108"
+        )
+        viewModel.addOrUpdateFood(milk)
+        viewModel.changeStorage("receipt-3", Storage.FREEZER)
+        assertTrue(viewModel.newFoods.value.single().needsDateCheck)
+
+        viewModel.addOrUpdateFood(viewModel.newFoods.value.single().copy(expiryDate = "20270601"))
+
+        assertFalse(viewModel.newFoods.value.single().needsDateCheck)
     }
 
     @Test

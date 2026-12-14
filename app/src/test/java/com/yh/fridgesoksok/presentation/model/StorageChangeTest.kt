@@ -7,8 +7,14 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 class StorageChangeTest {
+
+    // The day the tests' foods were bought; a recomputed date is only used when it is not before today
+    private val today = LocalDate.of(2026, 11, 8)
+
+    private fun FoodModel.withStorage(storage: Storage) = withStorage(storage, today)
 
     // 삼겹살 bought on 8 Nov 2026: 3 days in the fridge, 120 days in the freezer (FoodKeeper values)
     private val porkBelly = FoodModel(
@@ -91,6 +97,28 @@ class StorageChangeTest {
         assertTrue(moved.needsDateCheck)
         assertTrue(porkBelly.copy(frozenShelfLifeHours = null).withStorage(Storage.FREEZER).needsDateCheck)
         assertTrue(porkBelly.withStorage(Storage.PANTRY).needsDateCheck)
+    }
+
+    @Test
+    fun `leaving the freezer weeks later keeps the date and asks for a check instead of a date already past`() {
+        // 삼겹살 added 1 Oct and frozen; in January its fridge date (4 Oct) is long past
+        val frozenSinceOctober = porkBelly.copy(createdAt = "20261001", storage = Storage.FREEZER, expiryDate = "20270129")
+
+        val thawed = frozenSinceOctober.withStorage(Storage.FRIDGE, LocalDate.of(2027, 1, 5))
+
+        assertEquals(Storage.FRIDGE, thawed.storage)
+        assertEquals("20270129", thawed.expiryDate)
+        assertTrue(thawed.needsDateCheck)
+    }
+
+    @Test
+    fun `a recomputed date that is today is still used`() {
+        val frozen = porkBelly.withStorage(Storage.FREEZER)
+
+        val thawed = frozen.withStorage(Storage.FRIDGE, LocalDate.of(2026, 11, 11))
+
+        assertEquals("20261111", thawed.expiryDate)
+        assertFalse(thawed.needsDateCheck)
     }
 
     @Test

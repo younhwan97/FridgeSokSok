@@ -129,20 +129,56 @@ class EditFoodViewModelTest {
     @Test
     fun `a saved food finds its hours by name, so moving it to the freezer counts from the day it was added`() {
         fakeFoodRepository.initializeLocalFoods(listOf(LocalFood("삼겹살", 11, 72, frozenHours = 2880)))
+        // Added yesterday: a recomputed date is only used when it is not already past, so the dates follow the clock
+        val addedOn = LocalDate.now().minusDays(1)
         val saved = FoodModel(
-            id = "food-1", fridgeId = "fridge", itemName = "삼겹살", expiryDate = "20261111",
-            categoryId = 11, createdAt = "20261108"
+            id = "food-1", fridgeId = "fridge", itemName = "삼겹살", expiryDate = dateIn(72, addedOn),
+            categoryId = 11, createdAt = addedOn.format(DateFormatter.yyyyMMdd)
         )
 
         viewModel.initializeFood(saved, isEditMode = true)
         mainDispatcherRule.advance()
-        assertEquals("20261111", viewModel.food.value!!.expiryDate)
+        assertEquals(dateIn(72, addedOn), viewModel.food.value!!.expiryDate)
 
         viewModel.changeStorage(Storage.FREEZER)
-        assertEquals(dateIn(2880, LocalDate.of(2026, 11, 8)), viewModel.food.value!!.expiryDate)
+        assertEquals(dateIn(2880, addedOn), viewModel.food.value!!.expiryDate)
 
         viewModel.changeStorage(Storage.FRIDGE)
-        assertEquals("20261111", viewModel.food.value!!.expiryDate)
+        assertEquals(dateIn(72, addedOn), viewModel.food.value!!.expiryDate)
+    }
+
+    @Test
+    fun `a saved fresh food thawed weeks later keeps its freezer date and asks for a check`() {
+        fakeFoodRepository.initializeLocalFoods(listOf(LocalFood("삼겹살", 11, 72, frozenHours = 2880)))
+        val saved = FoodModel(
+            id = "food-5", fridgeId = "fridge", itemName = "삼겹살", expiryDate = "20991231",
+            categoryId = 11, createdAt = "20261001", storage = Storage.FREEZER
+        )
+        viewModel.initializeFood(saved, isEditMode = true)
+        mainDispatcherRule.advance()
+
+        viewModel.changeStorage(Storage.FRIDGE)
+
+        assertEquals("20991231", viewModel.food.value!!.expiryDate)
+        assertTrue(viewModel.food.value!!.needsDateCheck)
+    }
+
+    @Test
+    fun `a packaged product picked while the freezer is chosen keeps its one time as a freezer time`() {
+        viewModel.initializeFood(null, isEditMode = false)
+        viewModel.changeStorage(Storage.FREEZER)
+
+        viewModel.selectSuggestion(LocalFoodModel(itemName = "비비고 왕교자", categoryId = 7, hours = 6480))
+
+        val picked = viewModel.food.value!!
+        assertEquals(dateIn(6480), picked.expiryDate)
+        assertNull(picked.shelfLifeHours)
+        assertEquals(6480, picked.frozenShelfLifeHours)
+
+        viewModel.changeStorage(Storage.FRIDGE)
+
+        assertEquals(dateIn(6480), viewModel.food.value!!.expiryDate)
+        assertTrue(viewModel.food.value!!.needsDateCheck)
     }
 
     @Test
