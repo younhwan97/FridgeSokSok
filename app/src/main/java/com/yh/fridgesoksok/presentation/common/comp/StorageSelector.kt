@@ -24,7 +24,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.yh.fridgesoksok.R
 import com.yh.fridgesoksok.domain.model.Storage
+import com.yh.fridgesoksok.presentation.common.extension.koreanWordWrap
 import com.yh.fridgesoksok.presentation.model.labelRes
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor6
 
@@ -75,4 +77,18 @@ fun StorageSelector(
             }
         }
     }
+}
+
+/**
+ * The storage the app suggested for a food ("추천 보관: 냉장"), shown under the selector so the user can
+ * still see it after picking another one.
+ */
+@Composable
+fun SuggestedStorageText(suggested: Storage, modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(R.string.storage_suggested, stringResource(suggested.labelRes)),
+        modifier = modifier,
+        style = MaterialTheme.typography.bodySmall.koreanWordWrap(),
+        color = CustomGreyColor6
+    )
 }

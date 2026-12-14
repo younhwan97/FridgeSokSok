@@ -87,6 +87,7 @@
     <string name="storage_fridge">냉장</string>
     <string name="storage_freezer">냉동</string>
     <string name="storage_pantry">실온</string>
+    <string name="storage_suggested">추천 보관: %1$s</string>
     <string name="storage_date_check_notice">보관 장소를 바꿔도 소비기한은 그대로예요. 날짜를 확인해 주세요.</string>
     <string name="label_count">수량</string>
     <string name="cd_previous_month">이전 달</string>

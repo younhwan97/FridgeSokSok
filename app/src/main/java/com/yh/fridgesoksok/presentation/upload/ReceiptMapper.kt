@@ -15,6 +15,7 @@ import java.util.UUID
  * - 유통기한 정보가 없는 항목(미매칭)은 오늘 날짜로 두고 사용자 확인 필요로 표시
  * - 제조일 기준(LABEL) 항목은 구입일로 계산한 날짜가 실제보다 늦을 수 있어 포장 확인 필요로 표시
  * - 보관 장소는 서버가 알려준 보관 방법으로, 없으면 이름에 냉동이 있을 때 냉동, 그 밖에는 냉장
+ * - 그 보관 장소가 앱의 추천(suggestedStorage)이다. 소비기한 정보가 없는 항목은 냉장이 기본값일 뿐이라 추천으로 치지 않는다
  * - 냉장/냉동 시간을 함께 들고 있어 사용자가 보관 장소를 바꾸면 날짜를 다시 계산할 수 있음 (withStorage)
  */
 internal fun List<Receipt>.toUploadFoods(today: LocalDate = LocalDate.now()): List<FoodModel> =
@@ -27,8 +28,9 @@ internal fun List<Receipt>.toUploadFoods(today: LocalDate = LocalDate.now()): Li
                 shelfLifeExpiryDate(shelfLifeHours, today)
             }
 
-            val storage = item.storage
-                ?: if (item.itemName.contains(FROZEN_WORD)) Storage.FREEZER else Storage.FRIDGE
+            val namedStorage = item.storage
+                ?: if (item.itemName.contains(FROZEN_WORD)) Storage.FREEZER else null
+            val storage = namedStorage ?: Storage.FRIDGE
             // 냉동으로 시작하는 항목(서버가 냉동으로 맞췄거나 이름에 냉동)은 shelfLifeHours 가 이미 냉동 시간이고, 냉장 시간은 알 수 없음
             val frozenHours = if (storage == Storage.FREEZER) {
                 item.frozenShelfLifeHours ?: shelfLifeHours
@@ -50,6 +52,7 @@ internal fun List<Receipt>.toUploadFoods(today: LocalDate = LocalDate.now()): Li
                 storage = storage,
                 shelfLifeHours = usualHours,
                 frozenShelfLifeHours = frozenHours,
+                suggestedStorage = namedStorage ?: storage.takeIf { shelfLifeHours != null },
             )
         }
 

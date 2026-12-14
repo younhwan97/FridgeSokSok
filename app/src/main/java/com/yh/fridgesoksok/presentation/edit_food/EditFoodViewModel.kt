@@ -166,10 +166,18 @@ class EditFoodViewModel @Inject constructor(
 
     /**
      * 이름을 직접 입력 (UI에서 호출). 다른 식품이 되었을 수 있으니 이전 이름의 보관 시간은 버린다.
+     * 아직 저장하지 않은 식품은 추천 보관도 버린다 (저장된 식품의 추천 보관은 저장할 때 정해져 바뀌지 않는다).
      */
     fun renameFood(name: String) {
         _food.value?.let {
-            updateFoodField(it.copy(itemName = name, shelfLifeHours = null, frozenShelfLifeHours = null))
+            updateFoodField(
+                it.copy(
+                    itemName = name,
+                    shelfLifeHours = null,
+                    frozenShelfLifeHours = null,
+                    suggestedStorage = if (_isEditMode.value) it.suggestedStorage else null
+                )
+            )
         }
     }
 
@@ -200,6 +208,9 @@ class EditFoodViewModel @Inject constructor(
      * Applies a picked suggestion: name, category and an expiry date computed as for receipt items
      * (shelfLifeExpiryDate). A name with 냉동 moves the food to the freezer; in the freezer the date uses
      * the freezer time when the suggestion has one. Both times are kept for a later storage change.
+     * The date now belongs to the storage on screen, so that storage becomes the one a later change is
+     * compared with. For a food not saved yet, a name with 냉동 is the app's suggested storage; other
+     * suggestions name no storage, so there is none.
      */
     fun selectSuggestion(suggestion: LocalFoodModel) {
         _food.value?.let { food ->
@@ -218,7 +229,14 @@ class EditFoodViewModel @Inject constructor(
                     storage = storage,
                     shelfLifeHours = usualHours,
                     frozenShelfLifeHours = frozenHours,
-                    needsDateCheck = false
+                    needsDateCheck = false,
+                    originalStorage = null,
+                    originalExpiryDate = null,
+                    suggestedStorage = when {
+                        _isEditMode.value -> food.suggestedStorage
+                        frozenName -> Storage.FREEZER
+                        else -> null
+                    }
                 )
             )
         }

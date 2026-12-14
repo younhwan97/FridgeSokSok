@@ -12,6 +12,7 @@ data class FoodEntity(
     val count: Int,
     val createdAt: String,
     val storage: Storage = Storage.FRIDGE,
+    val suggestedStorage: Storage? = null,
 )
 
 fun FoodEntity.toDomain(): Food {
@@ -23,7 +24,8 @@ fun FoodEntity.toDomain(): Food {
         categoryId = categoryId,
         count = count,
         createdAt = createdAt,
-        storage = storage
+        storage = storage,
+        suggestedStorage = suggestedStorage
     )
 }
 
@@ -36,6 +38,7 @@ fun Food.toEntity(): FoodEntity {
         categoryId = this.categoryId,
         count = this.count,
         createdAt = this.createdAt,
-        storage = this.storage
+        storage = this.storage,
+        suggestedStorage = this.suggestedStorage
     )
 }

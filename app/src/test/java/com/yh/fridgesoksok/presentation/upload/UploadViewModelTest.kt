@@ -154,4 +154,22 @@ class UploadViewModelTest {
         assertEquals(Storage.FREEZER, food.storage)
         assertEquals(shelfLifeExpiryDate(2880, today).format(DateFormatter.yyyyMMdd), food.expiryDate)
     }
+
+    @Test
+    fun `picking the suggested storage again drops the date check and the suggestion stays`() {
+        val milk = FoodModel(
+            id = "receipt-4", itemName = "서울우유", count = 1, expiryDate = "20270328", categoryId = 6,
+            fridgeId = "", createdAt = "20261108", suggestedStorage = Storage.FRIDGE
+        )
+        viewModel.addOrUpdateFood(milk)
+
+        viewModel.changeStorage("receipt-4", Storage.PANTRY)
+        assertTrue(viewModel.newFoods.value.single().needsDateCheck)
+        assertEquals(Storage.FRIDGE, viewModel.newFoods.value.single().suggestedStorage)
+
+        viewModel.changeStorage("receipt-4", Storage.FRIDGE)
+        assertFalse(viewModel.newFoods.value.single().needsDateCheck)
+        assertEquals("20270328", viewModel.newFoods.value.single().expiryDate)
+        assertEquals(Storage.FRIDGE, viewModel.newFoods.value.single().suggestedStorage)
+    }
 }

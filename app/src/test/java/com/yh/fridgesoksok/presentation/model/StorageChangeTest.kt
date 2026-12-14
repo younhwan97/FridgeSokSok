@@ -140,4 +140,65 @@ class StorageChangeTest {
         assertTrue(inFreezer.matchesType(Type.Meat))
         assertTrue(porkBelly.matchesType(Type.All))
     }
+
+    @Test
+    fun `going back to the first storage drops the date check and keeps the first date`() {
+        // fridge -> pantry: no pantry time is known, so the date stays and the check is asked
+        val moved = porkBelly.withStorage(Storage.PANTRY)
+        assertTrue(moved.needsDateCheck)
+
+        val back = moved.withStorage(Storage.FRIDGE)
+
+        assertEquals(Storage.FRIDGE, back.storage)
+        assertEquals("20261111", back.expiryDate)
+        assertFalse(back.needsDateCheck)
+        assertEquals(porkBelly, back)
+    }
+
+    @Test
+    fun `the check shows only while the storage differs from the first one`() {
+        val frozenDumplings = porkBelly.copy(
+            itemName = "왕교자", storage = Storage.FREEZER, expiryDate = "20270601",
+            shelfLifeHours = null, frozenShelfLifeHours = null
+        )
+
+        val inFridge = frozenDumplings.withStorage(Storage.FRIDGE)
+        val inPantry = inFridge.withStorage(Storage.PANTRY)
+        val backInFreezer = inPantry.withStorage(Storage.FREEZER)
+
+        assertTrue(inFridge.needsDateCheck)
+        assertTrue(inPantry.needsDateCheck)
+        assertFalse(backInFreezer.needsDateCheck)
+        assertEquals(frozenDumplings, backInFreezer)
+    }
+
+    @Test
+    fun `going back to the first storage puts its date back even after the user set another date`() {
+        // The user fixed the date for the pantry; back in the fridge the fridge date applies again
+        val inPantry = porkBelly.withStorage(Storage.PANTRY).copy(expiryDate = "20261120", needsDateCheck = false)
+
+        val back = inPantry.withStorage(Storage.FRIDGE)
+
+        assertEquals("20261111", back.expiryDate)
+        assertFalse(back.needsDateCheck)
+    }
+
+    @Test
+    fun `thawing weeks later and freezing again returns the freezer date without a check`() {
+        val frozenSinceOctober = porkBelly.copy(createdAt = "20261001", storage = Storage.FREEZER, expiryDate = "20270129")
+        val january = LocalDate.of(2027, 1, 5)
+
+        val refrozen = frozenSinceOctober.withStorage(Storage.FRIDGE, january).withStorage(Storage.FREEZER, january)
+
+        assertEquals("20270129", refrozen.expiryDate)
+        assertFalse(refrozen.needsDateCheck)
+    }
+
+    @Test
+    fun `changing the storage keeps the suggested one`() {
+        val suggested = porkBelly.copy(suggestedStorage = Storage.FRIDGE)
+
+        assertEquals(Storage.FRIDGE, suggested.withStorage(Storage.FREEZER).suggestedStorage)
+        assertEquals(Storage.FRIDGE, suggested.withStorage(Storage.PANTRY).withStorage(Storage.FREEZER).suggestedStorage)
+    }
 }

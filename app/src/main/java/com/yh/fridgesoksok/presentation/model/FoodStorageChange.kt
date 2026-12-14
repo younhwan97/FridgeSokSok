@@ -15,18 +15,32 @@ import java.time.LocalDate
  *   지난 날짜로 저장되면 기한 지남으로 표시되고, 자동 삭제를 켠 사용자는 식품이 지워진다.
  * - 날짜를 그대로 둔 경우 needsDateCheck 로 표시해 화면이 날짜 확인을 안내한다
  *   (냉동 식품을 냉장으로 옮기면 몇 달짜리 냉동 날짜가 그대로 남기 때문).
+ * - 처음 보관 장소(originalStorage: 화면에서 처음 바꾸기 전의 보관, 영수증 항목이면 앱이 추천한 보관)로 돌아오면
+ *   그때의 날짜를 되돌리고 날짜 확인 안내도 내린다. 안내는 처음과 다른 보관을 고른 동안에만 보인다.
  */
 fun FoodModel.withStorage(newStorage: Storage, today: LocalDate = LocalDate.now()): FoodModel {
     if (newStorage == storage) return this
+    val firstStorage = originalStorage ?: storage
+    val firstDate = originalExpiryDate ?: expiryDate
+    if (newStorage == firstStorage) {
+        return copy(
+            storage = newStorage,
+            expiryDate = firstDate,
+            needsDateCheck = false,
+            originalStorage = null,
+            originalExpiryDate = null
+        )
+    }
     val crossesFreezer = (newStorage == Storage.FREEZER) != (storage == Storage.FREEZER)
     val hours = if (!crossesFreezer) null else if (newStorage == Storage.FREEZER) frozenShelfLifeHours else shelfLifeHours
-    if (hours == null) return copy(storage = newStorage, needsDateCheck = true)
+    val moved = copy(originalStorage = firstStorage, originalExpiryDate = firstDate)
+    if (hours == null) return moved.copy(storage = newStorage, needsDateCheck = true)
 
     val addedOn = runCatching { LocalDate.parse(createdAt, DateFormatter.yyyyMMdd) }.getOrDefault(today)
     val newDate = shelfLifeExpiryDate(hours, addedOn)
-    if (newDate.isBefore(today)) return copy(storage = newStorage, needsDateCheck = true)
+    if (newDate.isBefore(today)) return moved.copy(storage = newStorage, needsDateCheck = true)
 
-    return copy(
+    return moved.copy(
         storage = newStorage,
         expiryDate = newDate.format(DateFormatter.yyyyMMdd),
         needsExpiryInput = false,
