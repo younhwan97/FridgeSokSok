@@ -347,6 +347,65 @@ class FrozenShorterTest(unittest.TestCase):
         self.assertEqual(a["times"], {st.FRIDGE: [240.0], st.FREEZER: [17280.0]})
         self.assertNotIn("frozen_shorter_than_chilled", a["flags"])
 
+class ReviewOfRound3Test(unittest.TestCase):
+    """Findings of the independent review of round 3 (README, round 5)."""
+
+    def test_room_temperature_in_a_name_is_room(self):
+        a = assign("상온 튀김어묵", "어묵", 450, "제조일로부터 15개월")
+        self.assertEqual((a["storage"], a["source"], a["detail"]), (st.ROOM, "stated", "name"))
+        self.assertEqual(assign("저당 실온 닭가슴살", "햄", 300, "10개월")["storage"], st.ROOM)
+
+    def test_room_in_a_name_is_not_held_back_for_a_short_time(self):
+        self.assertEqual(assign("송편세트(상온)", "떡류", 2, "제조일로부터2일")["storage"], st.ROOM)
+        # 멸균 is not the maker's storage word, so its time is still checked.
+        self.assertEqual(assign("멸균 두유", "소스", 7, "7일")["source"], "unfilled")
+
+    def test_name_with_frozen_and_room_is_held_back(self):
+        a = assign("찹쌀떡(냉동/실온)", "떡류", 30, "30일")
+        self.assertEqual((a["storage"], a["source"], a["detail"]), ("", "unfilled", "held back: name 냉동+실온"))
+
+    def test_text_still_wins_over_a_room_name(self):
+        a = assign("실온 닭가슴살", "햄", 30, "제조일로부터 30일(냉장보관)")
+        self.assertEqual(a["storage"], st.FRIDGE)
+        self.assertIn("name_vs_text", a["flags"])
+
+    def test_jerky_is_kept_out_of_the_split_rows_freezer(self):
+        a = assign("한우 육포", "분쇄가공육제품", 360, "제조일로부터 12개월")
+        self.assertEqual((a["storage"], a["detail"]), ("", "held back: type 냉동, dried meat name"))
+        self.assertIn("dried_meat_name", a["flags"])
+        self.assertEqual(assign("비프져키", "분쇄가공육제품", 360, "12개월")["source"], "unfilled")
+        # A stated storage is untouched, and so is the chilled band.
+        self.assertEqual(assign("한우 육포", "분쇄가공육제품", 360, "실온 12개월")["storage"], st.ROOM)
+        self.assertEqual(assign("촉촉 육포", "분쇄가공육제품", 20, "20일")["storage"], st.FRIDGE)
+
+    def test_packaged_meat_is_not_jerky(self):
+        # "포장육포함" would match 육포 only through the type's own word 포장육.
+        self.assertFalse(st.is_dried_meat("한돈 포장육 포함 세트"))
+        self.assertEqual(assign("한돈 포장육 포함 세트", "포장육", 720, "24개월")["storage"], st.FREEZER)
+
+    def test_chilled_mackerel_is_not_a_fridge(self):
+        self.assertEqual(st.stated_in_name("냉장고등어"), {st.FRIDGE})
+        self.assertEqual(st.stated_in_name("냉장 고추장 돼지불고기"), {st.FRIDGE})
+        self.assertEqual(st.stated_in_name("시골냉장고 사과 뻥튀기"), set())
+        self.assertEqual(st.stated_in_name("냉장고 속 작은텃밭 석류즙"), set())
+
+    def test_fifteen_to_twenty_five_degrees_is_room(self):
+        a = assign("도시락", "소스", 0, "제조일로부터 (상온15℃ ~ 25℃) 8시간")
+        self.assertEqual(a["storage"], st.ROOM)
+        self.assertEqual(st.stated_in_text("15~25℃에서 6개월", TAGGED)[1], {st.ROOM})
+
+    def test_committed_table_has_the_split_rows(self):
+        table = st.load_type_table(HERE / "food_type_storage.csv")
+        split = {ft for ft, row in table.items() if row == (st.FRIDGE, st.FREEZER)}
+        self.assertEqual(split, {"포장육", "양념육", "분쇄가공육제품", "어묵", "간편조리세트", "만두",
+                                 "식육함유가공품", "햄", "소시지", "치즈", "갈비가공품", "베이컨류"})
+        self.assertEqual(table["김치"], (st.FRIDGE, st.FRIDGE))
+        self.assertEqual(table["커피"], (st.ROOM, ""))
+        self.assertNotIn("즉석조리식품", table)  # decision: skip
+        limits = {"포장육": 60 * DAY}
+        a = st.assign(1, "한우 아롱사태", "포장육", 720 * DAY, "24개월", TAGGED, table, FK, limits)
+        self.assertEqual(a["storage"], st.FREEZER)
+
 
 if __name__ == "__main__":
     unittest.main(argv=[sys.argv[0]])

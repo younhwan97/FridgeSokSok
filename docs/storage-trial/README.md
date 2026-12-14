@@ -4,7 +4,7 @@ Trial approved by the owner on 14 Dec 2026 (follow-up to jobs j-4xu1citc and j-h
 
 Revised the same day after two reviews of PR #15; see "Corrections after review" at the end.
 
-**Round 3 and 4 (14 Dec 2026): the current counts are in "Round 3", corrected by "Round 4" at the end, and in `summary-2026-12-14.json`. The Result, Sample and Doubtful sections below still show round 2 and are superseded where round 3 gives a new number.**
+**Rounds 3 to 5 (14 Dec 2026): the current counts are in "Round 5" at the end and in `summary-2026-12-14.json`. The Result and Doubtful sections below still show round 2 and are superseded where a later round gives a new number.**
 
 ## Result
 
@@ -54,10 +54,12 @@ Order: stated, then type, then FoodKeeper; the first that answers wins.
 3. **FoodKeeper.** The product name is one of the fresh foods in SokSokServer's `tools/shelf-life/fresh_foods.csv` (USDA FoodKeeper), within 포장육 for meat and poultry. The same applies to 두부 and 신선편의식품, but the type table answers those first.
    - Names that say they are processed (양념, 훈제, 구이, 볶음, …) don't match.
    - Elsewhere the same words name flavours, not fresh food (복숭아 juice, 깐쇼새우, 옛날통닭), and matching them would be wrong.
-4. **Time check.** A type or FoodKeeper answer is held back (left unfilled) when the registered time rules it out:
-   - 냉장, but longer than the food type's chilled limit. The limit is the 90th percentile of the type's products stated 냉장 only, the one the server's receipt matching already uses.
-   - 냉동, but within that limit.
-   - 실온, but under 30 days.
+4. **Time check** (as of round 5; `type_answer()` in the script). The chilled limit is the 90th percentile of the type's products stated 냉장 only, the one the server's receipt matching already uses.
+   - A 냉장 row of the type table answers 냉장 up to the limit, and up to 1.5 times the limit for types sold chilled only.
+   - Past 1.5 times the limit it answers the row's `past_limit`: 냉동 for the 12 types split by registered time (포장육, 양념육 …), 냉장 for 김치. With no `past_limit` the product is held back (left unfilled).
+   - In the split types the band between the limit and 1.5 times it is mixed and held back, and a dried-meat name (육포) is held back instead of getting 냉동.
+   - 냉동 within the limit and 실온 under 30 days are held back.
+   - A name's 냉장 or 냉동 that the time rules out is held back. A name's 실온 or 상온 is not checked.
 
 ## Sample (96 rows, 6 per source and per doubt, with the use-by text: `sample-2026-12-14.csv`; 배즙농축액-60, 웰빙삼색송편 and 한우꼬리반골 are the reviews' examples)
 
@@ -67,7 +69,7 @@ Order: stated, then type, then FoodKeeper; the first that answers wins.
 | 귤품은소시지(냉동) | 소시지 | 270 | 냉동 | stated | text |
 | 배즙농축액-60 | 과.채가공품 | 365 | 냉장 (options 냉동+냉장, times dropped) | stated | text |
 | 웰빙삼색송편 | 떡류 | 1 | 실온 (options 냉동+실온) | stated | text |
-| 한우꼬리반골 | 포장육 | 720 | 냉동 (options 냉동+냉장, times dropped, past the chilled limit) | stated | text |
+| 한우꼬리반골 | 포장육 | 720 | 냉장 with its own 75 days, 냉동 720 days kept as an option (round 3; was 냉동 in round 2) | stated | text |
 | 한우설깃살(좌)/암소/냉장 | 포장육 | 60 | 냉장 | stated | name |
 | 선진불고기맛패티2 | 분쇄가공육제품 | 180 | 냉동 | type | table |
 | 에티오피아 예가체프 원두 | 커피 | 365 | 실온 | type | table |
@@ -158,7 +160,7 @@ Code changes the same run needs, for the reviewed pull request; none of them is 
 - Data: one read-only export of `shelf_life_data` at 08:37 KST on 14 Dec 2026, with `\copy (SELECT id, item_name, food_type, shelf_life_hours, expiration_description, coalesce(shelf_life_source,'') FROM shelf_life_data WHERE shelf_life_hours IS NOT NULL ORDER BY id) TO STDOUT`. It was saved to `build/storage-trial/registry.csv.gz`, which git ignores. There was also one read-only query of the column list.
 - Ran `python3 -I -B tools/storage-trial/storage_trial.py run --registry build/storage-trial/registry.csv.gz --server-repo ../SokSokServer --type-table tools/storage-trial/food_type_storage.csv --out-dir build/storage-trial`, which takes about 30 s. The full per-product result is in `build/storage-trial/assignments.csv.gz` (not committed, 1.5 M rows), and the counts are in `summary-2026-12-14.json`.
 - `derive` rebuilds the candidate list behind the type table.
-- Tests: `python3 -I -B tools/storage-trial/test_storage_trial.py --server-repo ../SokSokServer` (32 tests).
+- Tests: `python3 -I -B tools/storage-trial/test_storage_trial.py --server-repo ../SokSokServer` (60 tests as of round 5).
 - No new dependency: Python standard library only, plus SokSokServer's own parser, read and never modified.
 
 ## Corrections after review (PR #15, round 1)
@@ -242,7 +244,7 @@ Unchanged from the list above, and still awaiting approval. Only the row counts 
 
 ### Tests
 
-`python3 -I -B tools/storage-trial/test_storage_trial.py --server-repo ../SokSokServer`: 46 tests, 14 new in `ReviewRound3Test`, one per fix above. Five older tests were changed because their example now means something else (분쇄가공육제품 is split, 멸균 in a name is 실온, FoodKeeper comes after a 포장육 row, and two texts are now read correctly); each says why in a comment.
+`python3 -I -B tools/storage-trial/test_storage_trial.py --server-repo ../SokSokServer`: 46 tests, 14 new in `ReviewRound3Test`, one per fix above. Seven older tests were changed because their example now means something else (분쇄가공육제품 is split, 멸균 in a name is 실온, three FoodKeeper tests and the FoodKeeper time check now pass a table without a 포장육 row, and two texts are now read correctly); each says why in a comment.
 
 Not done in this round: the Result, Sample and Doubtful sections above were not rewritten with round-3 numbers, and the 2,626 long-registered chilled-type products were not sampled again after the change.
 
@@ -263,3 +265,33 @@ What the check also turned up, left as it is on purpose:
 - **Not checkable:** types with fewer than 30 products stated 냉장 have no chilled limit, so nothing can be compared there (mostly room-temperature type answers).
 
 Tests: 51 (5 new in `FrozenShorterTest`).
+
+## Round 5: corrections after the independent review of round 3
+
+The reviewer checked round 3's output and found that the new split rows put room-temperature goods in the freezer. Both bugs were confirmed against the round-4 output and fixed, each with tests that fail on round 4.
+
+1. **실온 and 상온 in a product name were not read.** 122 products in the split types got 냉동 from their long registered time ("상온 튀김어묵", 15 months; 102 "실온 닭가슴살" in 햄), and 515 more stayed unfilled. A name saying 실온 or 상온 is now 실온 (141 of 142 such names whose text states a storage agree). It is the maker's word, so it is not held back for a short time (떡 "송편세트(상온)", 2 days). A name with 냉동 and 실온 and no 냉장 is held back.
+2. **Jerky got 냉동 from the split rows.** Dried-meat names (육포, 어포, 치즈포, 화적포, 져키, 저키; 포장육 is taken out first so it does not match 육포) no longer take a split row's 냉동. 272 products are held back instead. They are not set to 실온: 270 of 329 such names that state a storage say 실온 (82%), under the 90% bar used everywhere else.
+3. **"냉장고" was stripped from every name**, which also removed a real 냉장 in 냉장고등어. It is now stripped only when it is the appliance (not before 등어, 추, 구마, 기); 3 chilled mackerel products are 냉장 again.
+
+Against round 4, 914 products changed: 515 unfilled → 실온, 272 냉동 → held back, 122 냉동 → 실온, 3 unfilled → 냉장, 2 냉장 → 실온.
+
+| Source | Round 4 | Round 5 | 냉장 | 냉동 | 실온 |
+|---|---:|---:|---:|---:|---:|
+| Stated by the maker | 584,411 | 585,065 (38.9%) | 368,348 | 172,173 | 44,544 |
+| Food-type table | 305,502 | 305,094 (20.3%) | 61,521 | 70,989 | 172,584 |
+| Filled | 889,913 | 890,159 (59.2%) | | | |
+| Unfilled | 614,219 | 613,973 (40.8%) | | | |
+| of which held back | 3,121 | 3,393 | | | |
+
+Held back now: 2,626 type 냉장, 272 dried-meat names, 186 type 실온 under 30 days, 280 names against their time, 29 냉동+실온 texts with one time.
+
+Checked and left as it is:
+- **장조림 and 삼계탕 in the split types** (109 and 25 products get 냉동 past 90 days). The reviewer suspected room-temperature retort products. Of the 861 장조림 in these types that state a storage, 1 says 실온 (248 냉장, 122 냉동, 490 both); of 88 삼계탕, 3 say 실온. The data does not support moving them, so they stay 냉동 and remain a known risk for canned ones.
+- **Other room-temperature goods in the split types.** All 115 products there that state 실온 were read one by one: jerky and 치즈포 (now handled), about 20 shelf-stable sausages and chicken-breast snacks, three canned 닭볶음, and short-lived 족발 and 닭강정. The sausage and snack names share no word that separates them from frozen ones, so silent products of that kind can still get 냉동; among stating products past the limit this is 0.4% in 소시지 and 1% in 분쇄가공육제품.
+
+Also in this round: the script's docstring, step 4 of "How each source works", the 한우꼬리반골 sample row and the test count were brought up to date, and tests were added for 15~25℃ and for the committed `food_type_storage.csv` with its `past_limit` column (12 split rows plus 김치).
+
+Database changes: unchanged and still awaiting approval; about 890,200 rows would get a storage.
+
+Tests: 60 (9 new in `ReviewOfRound3Test`). No older test was changed in this round.

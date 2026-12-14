@@ -1,17 +1,18 @@
 {
  "products": 1504132,
  "by_source": {
-  "unfilled": 614219,
-  "stated": 584411,
-  "type": 305502
+  "unfilled": 613973,
+  "stated": 585065,
+  "type": 305094
  },
  "by_detail": {
-  "unfilled:": 611098,
+  "unfilled:": 610580,
   "stated:text": 511299,
-  "type:table": 190606,
-  "type:table, past the chilled limit": 114701,
-  "stated:name": 73112,
+  "type:table": 190594,
+  "type:table, past the chilled limit": 114305,
+  "stated:name": 73766,
   "unfilled:held back: type 냉장": 2626,
+  "unfilled:held back: type 냉동, dried meat name": 272,
   "type:type name": 195,
   "unfilled:held back: type 실온": 186,
   "unfilled:held back: name 냉동": 147,
@@ -20,21 +21,21 @@
  },
  "storage_by_source": {
   "stated": {
-   "실온": 43899,
+   "실온": 44544,
    "냉동": 172173,
-   "냉장": 368339
+   "냉장": 368348
   },
   "type": {
-   "냉장": 61529,
-   "냉동": 71383,
-   "실온": 172590
+   "냉장": 61521,
+   "냉동": 70989,
+   "실온": 172584
   }
  },
  "stated_options": {
   "냉동+냉장": 223887,
   "냉동": 171171,
-  "냉장": 144298,
-  "실온": 43104,
+  "냉장": 144307,
+  "실온": 43749,
   "냉장+실온": 1032,
   "냉동+실온": 780,
   "냉동+냉장+실온": 139
@@ -42,15 +43,16 @@
  "flags": {
   "times_unclear": 4587,
   "frozen_shorter_than_chilled": 4137,
-  "held_back": 3121,
+  "held_back": 3393,
   "shelf_life_is_other_time": 2852,
   "frozen_time_too_short": 2101,
   "room_with_cold": 1980,
   "unlabelled_chilled_time": 1389,
   "fridge_past_limit": 1017,
   "stated_vs_type": 647,
-  "name_vs_text": 283,
+  "name_vs_text": 284,
   "name_vs_time": 280,
+  "dried_meat_name": 272,
   "room_is_shorter_time": 50,
   "after_opening_word": 44,
   "chilled_time_past_limit": 42,
@@ -70,19 +72,19 @@
  "unfilled_top_types": [
   [
    "소스",
-   113241
+   113227
   ],
   [
    "기타가공품",
-   71765
+   71751
   ],
   [
    "빵류",
-   38774
+   38668
   ],
   [
    "즉석조리식품",
-   33299
+   33290
   ],
   [
    "액상차",
@@ -90,27 +92,27 @@
   ],
   [
    "기타 수산물가공품",
-   29489
+   29486
   ],
   [
    "곡류가공품",
-   24847
+   24846
   ],
   [
    "과자",
-   24502
+   24461
   ],
   [
    "과.채가공품",
-   22872
+   22871
   ],
   [
    "떡류",
-   19418
+   19288
   ],
   [
    "절임식품",
-   16909
+   16908
   ],
   [
    "즉석섭취식품",
@@ -122,7 +124,7 @@
   ],
   [
    "조림류",
-   9966
+   9964
   ],
   [
    "캔디류",
@@ -130,15 +132,15 @@
   ],
   [
    "혼합음료",
-   8840
+   8834
   ],
   [
    "식육추출가공품",
-   7866
+   7850
   ],
   [
    "과.채주스",
-   7645
+   7644
   ],
   [
    "음료베이스",
@@ -150,11 +152,11 @@
   ],
   [
    "영.유아용 이유식",
-   5715
+   5569
   ],
   [
    "두류가공품",
-   4780
+   4778
   ],
   [
    "양념젓갈",
@@ -166,7 +168,7 @@
   ],
   [
    "숙면",
-   4051
+   4042
   ]
  ],
  "stated_vs_type": {
