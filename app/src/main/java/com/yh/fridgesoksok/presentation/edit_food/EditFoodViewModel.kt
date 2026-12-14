@@ -103,7 +103,9 @@ class EditFoodViewModel @Inject constructor(
             }
             val frozenName = match.itemName.contains(FROZEN_WORD)
             // 냉동실에 있는 포장 식품: 사전의 값 하나는 포장에 적힌 기간(대개 냉동 기준)이라 냉장 시간으로 쓰면 안 된다
-            if (!frozenName && match.frozenHours == null && current.storage == Storage.FREEZER) return@launch
+            // (화면을 열 때 냉동이었으면, 조회가 끝나기 전에 사용자가 꺼냈더라도 마찬가지)
+            val inFreezer = food.storage == Storage.FREEZER || current.storage == Storage.FREEZER
+            if (!frozenName && match.frozenHours == null && inFreezer) return@launch
             updateFoodField(
                 current.copy(
                     shelfLifeHours = if (frozenName) null else match.hours,

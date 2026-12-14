@@ -10,6 +10,9 @@ import com.yh.fridgesoksok.domain.usecase.UploadReceiptImageUseCase
 import com.yh.fridgesoksok.presentation.model.FoodModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import com.yh.fridgesoksok.presentation.common.extension.DateFormatter
+import com.yh.fridgesoksok.presentation.common.util.shelfLifeExpiryDate
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -136,9 +139,12 @@ class UploadViewModelTest {
 
     @Test
     fun `changing an item's storage moves its date with the freezer time`() {
+        // A receipt item is added today; the dates follow the clock because a recomputed date already past is not used
+        val today = LocalDate.now()
         val porkBelly = FoodModel(
-            id = "receipt-1", itemName = "삼겹살", count = 1, expiryDate = "20261111", categoryId = 11,
-            fridgeId = "", createdAt = "20261108", shelfLifeHours = 72, frozenShelfLifeHours = 2880
+            id = "receipt-1", itemName = "삼겹살", count = 1,
+            expiryDate = shelfLifeExpiryDate(72, today).format(DateFormatter.yyyyMMdd), categoryId = 11,
+            fridgeId = "", createdAt = today.format(DateFormatter.yyyyMMdd), shelfLifeHours = 72, frozenShelfLifeHours = 2880
         )
         viewModel.addOrUpdateFood(porkBelly)
 
@@ -146,6 +152,6 @@ class UploadViewModelTest {
 
         val food = viewModel.newFoods.value.single()
         assertEquals(Storage.FREEZER, food.storage)
-        assertEquals("20270308", food.expiryDate)
+        assertEquals(shelfLifeExpiryDate(2880, today).format(DateFormatter.yyyyMMdd), food.expiryDate)
     }
 }

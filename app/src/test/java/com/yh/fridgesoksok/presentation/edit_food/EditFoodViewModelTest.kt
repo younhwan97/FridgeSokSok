@@ -215,6 +215,23 @@ class EditFoodViewModelTest {
     }
 
     @Test
+    fun `a frozen product moved out before its name lookup finishes still gets no fridge time`() {
+        fakeFoodRepository.initializeLocalFoods(listOf(LocalFood("비비고 왕교자", 7, 6480)))
+        val saved = FoodModel(
+            id = "food-6", fridgeId = "fridge", itemName = "비비고 왕교자", expiryDate = "20270601",
+            categoryId = 7, createdAt = "20261108", storage = Storage.FREEZER
+        )
+        viewModel.initializeFood(saved, isEditMode = true)
+
+        viewModel.changeStorage(Storage.FRIDGE)
+        mainDispatcherRule.advance()
+
+        assertNull(viewModel.food.value!!.shelfLifeHours)
+        assertEquals("20270601", viewModel.food.value!!.expiryDate)
+        assertTrue(viewModel.food.value!!.needsDateCheck)
+    }
+
+    @Test
     fun `a date the user or a suggestion sets no longer needs a check`() {
         val saved = FoodModel(
             id = "food-3", fridgeId = "fridge", itemName = "왕교자", expiryDate = "20270601",
