@@ -63,9 +63,9 @@ class FreshFoodCatalog(
     }
 
     /**
-     * Same rule as the server's FoodCategory.idForApp: until the app turns on categories 18-22, they are
-     * sent as their older category (vegetables and fruits → Others, eggs → Dairy, alcohol → Beverages,
-     * baby food → Health).
+     * Same rule as the server's FoodCategory.idForApp. Vegetables (18) and fruits (19) are shown by the app
+     * and kept; until the app turns on categories 20-22, they are sent as their older category
+     * (eggs → Dairy, alcohol → Beverages, baby food → Health).
      */
     fun categoryIdForApp(categoryId: Int): Int =
         if (extendedCategories) categoryId else OLDER_CATEGORY[categoryId] ?: categoryId
@@ -75,7 +75,7 @@ class FreshFoodCatalog(
 
         private const val FROZEN_WORD = "냉동"
 
-        private val OLDER_CATEGORY = mapOf(18 to 1, 19 to 1, 20 to 6, 21 to 2, 22 to 8)
+        private val OLDER_CATEGORY = mapOf(20 to 6, 21 to 2, 22 to 8)
 
         // Same pattern as the server's FreshFoodCatalog.QUANTITY: "500g", "1.5kg", "30구", "1단", "한모"
         private val QUANTITY = Regex(

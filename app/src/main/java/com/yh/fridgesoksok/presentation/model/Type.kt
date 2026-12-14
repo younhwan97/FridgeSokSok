@@ -7,7 +7,8 @@ import com.yh.fridgesoksok.R
 
 /**
  * 식품 카테고리 (id 는 서버 FoodCategory 와 동일)
- * @param isExtended 서버에 추가된 카테고리(18~22). EXTENDED_CATEGORIES 가 켜져야 선택지에 노출
+ * @param isExtended 서버에 추가된 카테고리 중 아직 열지 않은 것(달걀 20, 주류 21, 유아식 22). EXTENDED_CATEGORIES 가 켜져야 선택지에 노출.
+ *   채소(18)·과일(19)은 1.11 부터 항상 노출
  */
 enum class Type(
     val id: Int,
@@ -23,8 +24,8 @@ enum class Type(
     Eggs(20, R.string.type_eggs, R.drawable.daily, R.drawable.daily_large, isExtended = true), // TODO: 전용 아이콘
     Meat(11, R.string.type_meat, R.drawable.meat, R.drawable.meat_large),
     Seafood(15, R.string.type_seafood, R.drawable.seafood, R.drawable.seafood_large),
-    Vegetables(18, R.string.type_vegetables, R.drawable.ingredients, R.drawable.ingredients_large, isExtended = true), // TODO: 전용 아이콘
-    Fruits(19, R.string.type_fruits, R.drawable.ingredients, R.drawable.ingredients_large, isExtended = true), // TODO: 전용 아이콘
+    Vegetables(18, R.string.type_vegetables, R.drawable.vegetables, R.drawable.vegetables_large),
+    Fruits(19, R.string.type_fruits, R.drawable.fruits, R.drawable.fruits_large),
     Bakery(3, R.string.type_bakery, R.drawable.bakery, R.drawable.bakery_large),
     Sauces(5, R.string.type_sauces, R.drawable.sauces, R.drawable.sauces_large),
     Health(8, R.string.type_health, R.drawable.health, R.drawable.health_large),
