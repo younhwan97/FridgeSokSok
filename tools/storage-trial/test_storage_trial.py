@@ -274,6 +274,8 @@ class ReviewRound3Test(unittest.TestCase):
         self.assertEqual(assign("우육등심(냉동)", "포장육", 15, "제조일부터 15일")["source"], "unfilled")
         self.assertEqual(assign("한우설깃살/냉장", "포장육", 60, "60일")["storage"], st.FRIDGE)
         self.assertEqual(assign("한우샤브샤브(냉동)", "포장육", 365, "12개월")["storage"], st.FREEZER)
+        # 과자's chilled limit here is 180 days; a frozen name at 90 days is not doubted.
+        self.assertEqual(assign("냉동 쿠키반죽", "과자", 90, "3개월")["storage"], st.FREEZER)
 
     def test_fridge_as_an_appliance_is_not_a_storage(self):
         a = assign("냉장고 속 작은텃밭 석류즙", "소스", 1080, "제조일로부터 36개월")

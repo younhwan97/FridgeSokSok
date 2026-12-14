@@ -392,7 +392,10 @@ def assign(pid, name, ft, hours, desc, tagged, type_table, foodkeeper, limits):
         storage = primary_of(name_named)
         options = "+".join(sorted(name_named))
         margin = CHILLED_MARGIN if storage == FRIDGE else 1
-        if len(name_named) == 1 and contradicts(storage, hours, limits.get(ft), margin):
+        # A frozen name is doubted only under 30 days: some types' chilled limit is a year.
+        doubted = contradicts(storage, hours, limits.get(ft), margin) \
+            and not (storage == FREEZER and hours >= ROOM_MIN_HOURS)
+        if len(name_named) == 1 and doubted:
             # "한우우족(냉장)" registered for 24 months, "우육등심(냉동)" for 15 days.
             flags += ["name_vs_time", "held_back"]
             return dict(storage="", options=options, source="unfilled",

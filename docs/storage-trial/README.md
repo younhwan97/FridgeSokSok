@@ -4,6 +4,8 @@ Trial approved by the owner on 14 Dec 2026 (follow-up to jobs j-4xu1citc and j-h
 
 Revised the same day after two reviews of PR #15; see "Corrections after review" at the end.
 
+**Round 3 (full review of the output, 14 Dec 2026): the current counts are in "Round 3" at the end and in `summary-2026-12-14.json`. The Result, Sample and Doubtful sections below still show round 2 and are superseded where round 3 gives a new number.**
+
 ## Result
 
 Of the 1,504,132 products with a shelf life, 795,288 (52.9%) get a storage method and 708,844 (47.1%) stay unfilled.
@@ -190,3 +192,56 @@ The round-1 fix let a 냉장 picked only because the text names it skip the time
 - They are counted under "Doubtful" and covered by three new tests.
 
 The count columns of `food_type_storage.csv` now come from the corrected reading (e.g. 커피 2,501 stating products, was 2,505). The same 40 types and storages come out, so no decision changed.
+
+## Round 3: full review of the trial output
+
+Every row of the round-2 output (1,504,132 products) was gone through by source, flag, food type and registered time, not by sample. Still report-only: no database was written, no schema changed, no new dependency.
+
+### New counts
+
+| Source | Round 2 | Round 3 | 냉장 | 냉동 | 실온 |
+|---|---:|---:|---:|---:|---:|
+| Stated by the maker | 582,346 | 584,411 (38.9%) | 368,010 | 172,502 | 43,899 |
+| Food-type table | 204,034 | 305,502 (20.3%) | 61,529 | 71,383 | 172,590 |
+| FoodKeeper | 8,908 | 0 | | | |
+| Filled | 795,288 (52.9%) | 889,913 (59.2%) | | | |
+| Unfilled | 708,844 | 614,219 (40.8%) | | | |
+| of which held back | 12,677 | 3,121 | | | |
+
+About 98,300 products changed against round 2: about 60,300 unfilled → 냉동, 34,000 unfilled → 냉장, 650 unfilled → 실온, 3,030 냉동 → 냉장, about 280 now held back, 30 others.
+
+### What was wrong and what changed
+
+1. **Registered time against the storage (12,677 held back in round 2, 8,144 of them raw meat).** The check only ever held back. The stating products show what the other side of the line is: in 포장육, 94% of 60,330 within the 60-day chilled limit say 냉장 and 99.96% of 59,421 past 90 days say 냉동; none says 실온.
+   - The type table has a new column `past_limit` and 12 rows split by registered time (냉장 within the limit, 냉동 past 1.5 times it): 포장육, 양념육, 분쇄가공육제품 (was 냉동 only), 어묵, 간편조리세트, 만두, 식육함유가공품, 햄, 소시지, 치즈, 갈비가공품, 베이컨류. Each side is 92% or more among stating products; the figures are in the table's note column. 즉석조리식품 and 기타 수산물가공품 passed the numbers but were skipped by hand (8% room-temperature retort food past the limit).
+   - Between the limit and 1.5 times it these types are mixed (포장육: 566 냉장, 325 냉동), so that band is held back.
+   - Types sold chilled only (두부, 우유, 발효유, 농후발효유, 신선편의식품, 김칫속 …) were held back just past the limit, e.g. a fresh-cut fruit cup at 8 days against a 7-day limit. The limit is a 90th percentile, and all 149 stating products in that band say 냉장, so up to 1.5 times the limit is now 냉장.
+   - 김치 past the limit stays 냉장 (173 of 188 stating products past 270 days, 묵은지).
+   - FoodKeeper now answers nothing: its only field was fresh-meat names in 포장육, which the split row covers for every name with stronger evidence. The code path and its tests stay.
+2. **Temperature ranges that were not read.** "-2~10℃", "-2℃~5℃", "0~4℃" and "5℃ 이하" are now 냉장, "1~35℃" and "15~25℃" 실온, and "？18℃" (a minus sign lost in the registry) 냉동. Raw meat texts mostly use -2~10℃, so many "냉동 only" products were really 냉장 + 냉동; e.g. 한우꼬리반골 ("75일(-2~10℃, 냉장)/ 24개월(-18℃, 냉동)") is now 냉장 with its own 75 days instead of 냉동.
+3. **A chilled time with no word next to a freezer time.** "비닐포장 10일, 진공포장 45일, 냉동 24개월" gave 냉동 with a 10-day time. In the split types such a product is now 냉장 with options 냉동+냉장 (1,069, flag `unlabelled_chilled_time`).
+4. **Names.** A name saying 냉장 or 냉동 was taken without a time check: 한우우족(냉장) registered 24 months, 우육등심(냉동) registered 15 days. Those are now held back (280, `name_vs_time`). "냉장고" in a brand name is no longer read as 냉장. 멸균 in a name is 실온 (88 of 88 stating products).
+5. **Room temperature with cold storage (1,980 texts).** Reviewed in full. With separate times the product follows the time the server keeps, which is right ("상온 1일, 냉장 4일" → 냉장 4 days). Two fixes: 냉동+실온 with unclear times now takes 실온 when the registered time is the shorter one (50 products, "180일(냉동) 30일(실온)"), and equal times ("냉동 3개월, 실온 3개월") take 실온, the way it is sold, not 냉동.
+6. **Cool, dry place.** "서늘한 곳", "건냉소", "냉암소" with no storage word is 실온 (about 400).
+
+### Still doubtful, and why
+
+- **3,121 held back.**
+  - 2,626 type 냉장: about 916 탁주, 490 두부, 210 우유 and others registered far past the chilled limit (sterilised products, probably 실온, but fewer than 30 stating products to prove it), plus split-type products in the mixed band.
+  - 186 type 실온 under 30 days (cold-brew coffee, fresh soy milk): stating products there are 25 냉장 to 11 실온, not enough to call.
+  - 280 names against their registered time; 29 냉동+실온 texts with one time for both.
+- **2,898 `shelf_life_is_other_time`:** the product's storage has its own time that differs from `shelf_life_hours`. A real run must show the storage's own time. Outside the split types, an unlabelled short time next to 냉동 may be 실온 (떡 "3일, 냉동 6개월"), so those keep 냉동 and the flag.
+- **1,026 `fridge_past_limit`** and **4,587 texts with unclear separate times:** unchanged in kind; the server's parser is the cause.
+- **Split types are right for about 94 to 99 in 100, not all.** 포장육 within 60 days: 6% of stating products say 냉동 (mostly frozen meat registered with its thawed time).
+- **냉장+실온 with one time** ("6개월(냉장,실온보관)", about 100) gets 냉장; either is right.
+- Unfilled, by size: 소스 113,591, 기타가공품 71,851, 빵류 38,774, 즉석조리식품 33,304, 액상차 29,734, 기타 수산물가공품 29,491. These are sold several ways and stay with the user's tap.
+
+### Database changes
+
+Unchanged from the list above, and still awaiting approval. Only the row counts differ: about 889,900 rows would get a storage.
+
+### Tests
+
+`python3 -I -B tools/storage-trial/test_storage_trial.py --server-repo ../SokSokServer`: 46 tests, 14 new in `ReviewRound3Test`, one per fix above. Five older tests were changed because their example now means something else (분쇄가공육제품 is split, 멸균 in a name is 실온, FoodKeeper comes after a 포장육 row, and two texts are now read correctly); each says why in a comment.
+
+Not done in this round: the Result, Sample and Doubtful sections above were not rewritten with round-3 numbers, and the 2,626 long-registered chilled-type products were not sampled again after the change.
