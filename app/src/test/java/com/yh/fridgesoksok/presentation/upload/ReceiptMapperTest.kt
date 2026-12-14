@@ -103,4 +103,21 @@ class ReceiptMapperTest {
 
         assertEquals(listOf(Storage.FREEZER, Storage.FRIDGE), foods.map { it.storage })
     }
+
+    @Test
+    fun `the storage an item starts with is kept as the suggested one`() {
+        val foods = listOf(
+            receipt("삼겹살", shelfLifeHours = 72, id = -168).copy(storage = Storage.FRIDGE, frozenShelfLifeHours = 2880),
+            receipt("감자", shelfLifeHours = 1008, id = -50).copy(storage = Storage.PANTRY),
+            receipt("서울우유", shelfLifeHours = 3360, dateBasis = DateBasis.LABEL),
+            receipt("냉동 만두", shelfLifeHours = null, id = null),
+            receipt("삼다수", shelfLifeHours = null, id = null)
+        ).toUploadFoods(today)
+
+        // 삼다수 has no shelf-life entry: the fridge is only the default there, not a suggestion
+        assertEquals(
+            listOf(Storage.FRIDGE, Storage.PANTRY, Storage.FRIDGE, Storage.FREEZER, null),
+            foods.map { it.suggestedStorage }
+        )
+    }
 }

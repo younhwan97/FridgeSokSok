@@ -89,7 +89,8 @@ class MockApiService(
                 categoryId = it.categoryId,
                 count = it.count,
                 registerDate = today().format(serverDate),
-                storage = it.storage ?: "냉장"
+                storage = it.storage ?: "냉장",
+                suggestedStorage = it.suggestedStorage
             )
         }
         synchronized(foods) { foods += added }
@@ -120,7 +121,7 @@ class MockApiService(
 
     /* ************************************************************* */
     /* ************************ Receipt API ************************ */
-    override suspend fun uploadReceiptImage(image: MultipartBody.Part): CommonResponse<List<ReceiptResponse>> {
+    override suspend fun uploadReceiptImage(image: MultipartBody.Part, categories: String): CommonResponse<List<ReceiptResponse>> {
         delay(1500)
         if (receiptUsed >= RECEIPT_LIMIT) httpError(429, "Receipt quota exceeded")
         receiptUsed++

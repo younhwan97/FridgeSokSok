@@ -29,7 +29,8 @@ class FreshFoodCatalogTest {
 
     @Test
     fun `spaces and quantities are ignored as on the server and the name is kept`() {
-        assertEquals(LocalFoodEntity("콩나물 300g", 1, 240), catalog.match("콩나물 300g"))
+        // 콩나물 is a vegetable (18), a category the app now shows
+        assertEquals(LocalFoodEntity("콩나물 300g", 18, 240), catalog.match("콩나물 300g"))
         assertEquals(LocalFoodEntity("계란 30구", 6, 504), catalog.match("계란 30구"))
         assertEquals(LocalFoodEntity("두부 한모", 17, 168, 3600), catalog.match("두부 한모"))
     }
@@ -53,8 +54,8 @@ class FreshFoodCatalogTest {
     }
 
     @Test
-    fun `categories 18 to 22 become their older category unless extended categories are on`() {
-        assertEquals(listOf(1, 1, 6, 2, 8, 11), listOf(18, 19, 20, 21, 22, 11).map(catalog::categoryIdForApp))
+    fun `vegetables and fruits keep their category and 20 to 22 become their older one unless extended categories are on`() {
+        assertEquals(listOf(18, 19, 6, 2, 8, 11), listOf(18, 19, 20, 21, 22, 11).map(catalog::categoryIdForApp))
 
         val extended = FreshFoodCatalog.parse(tsv, extendedCategories = true)
         assertEquals(listOf(18, 19, 20, 21, 22, 11), listOf(18, 19, 20, 21, 22, 11).map(extended::categoryIdForApp))

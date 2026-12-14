@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150">
+  <!-- Carrot, in the style of the other category icons: flat fills, thick dark rounded outline -->
+  <g stroke="#1F1F1F" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M92 58 C84 40 88 24 98 18 C106 28 106 44 100 56 Z" fill="#4CC96B"/>
+    <path d="M96 60 C100 42 112 32 126 32 C128 46 120 58 104 64 Z" fill="#35B558"/>
+    <path d="M98 64 C110 54 124 54 134 62 C128 74 114 78 102 72 Z" fill="#4CC96B"/>
+    <path d="M70 54 C84 44 104 54 106 72 C108 84 100 92 90 98 L34 132 C24 138 14 128 20 118 L52 70 C56 62 62 58 70 54 Z" fill="#FF8A3D"/>
+  </g>
+  <g stroke="#FFB27A" stroke-width="6" stroke-linecap="round" fill="none">
+    <path d="M70 76 L80 84"/>
+    <path d="M52 98 L60 104"/>
+  </g>
+</svg>

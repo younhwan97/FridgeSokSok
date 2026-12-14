@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import com.yh.fridgesoksok.domain.model.Storage
 import com.yh.fridgesoksok.presentation.common.comp.StorageSelector
+import com.yh.fridgesoksok.presentation.common.comp.SuggestedStorageText
 import com.yh.fridgesoksok.presentation.common.extension.DateFormatter
 import com.yh.fridgesoksok.presentation.common.extension.koreanWordWrap
 import com.yh.fridgesoksok.presentation.model.FoodModel
@@ -65,6 +66,8 @@ fun EditFoodContent(
 
         EditFoodLabeledField(stringResource(R.string.label_storage)) {
             StorageSelector(selected = food.storage, onSelect = onStorageChange)
+            // What the app suggested, kept on screen whatever the user picks
+            food.suggestedStorage?.let { SuggestedStorageText(it) }
         }
 
         EditFoodLabeledField(stringResource(R.string.label_expiry_date)) {

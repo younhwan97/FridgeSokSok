@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150">
+  <!-- Apple, in the style of the other category icons: flat fills, thick dark rounded outline -->
+  <g stroke="#1F1F1F" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M75 54 C60 40 26 46 26 82 C26 114 50 132 63 132 C69 132 71 129 75 129 C79 129 81 132 87 132 C100 132 124 114 124 82 C124 46 90 40 75 54 Z" fill="#FF5A4D"/>
+    <path d="M75 54 C75 42 78 32 84 24" fill="none"/>
+    <path d="M86 40 C90 26 104 20 118 24 C116 38 102 46 86 40 Z" fill="#4CC96B"/>
+  </g>
+  <path d="M44 78 C44 68 50 62 58 60" stroke="#FF9A90" stroke-width="7" stroke-linecap="round" fill="none"/>
+</svg>

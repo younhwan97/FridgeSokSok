@@ -17,9 +17,10 @@ data class CachedFood(
     @SerializedName("createdAt") val createdAt: String?,
     // 보관 장소 (냉장/냉동/실온). 이 필드가 생기기 전의 캐시 파일에는 없음 → 냉장
     @SerializedName("storage") val storage: String? = null,
+    @SerializedName("suggestedStorage") val suggestedStorage: String? = null,
 )
 
-fun FoodEntity.toCached() = CachedFood(id, fridgeId, itemName, expiryDate, categoryId, count, createdAt, storage.value)
+fun FoodEntity.toCached() = CachedFood(id, fridgeId, itemName, expiryDate, categoryId, count, createdAt, storage.value, suggestedStorage?.value)
 
 fun CachedFood.toEntity() = FoodEntity(
     id = id.orEmpty(),
@@ -29,5 +30,6 @@ fun CachedFood.toEntity() = FoodEntity(
     categoryId = categoryId ?: 0,
     count = count ?: 1,
     createdAt = createdAt.orEmpty(),
-    storage = Storage.fromValue(storage)
+    storage = Storage.fromValue(storage),
+    suggestedStorage = Storage.fromValueOrNull(suggestedStorage)
 )

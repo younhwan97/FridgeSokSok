@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.yh.fridgesoksok.R
 import com.yh.fridgesoksok.domain.model.Storage
 import com.yh.fridgesoksok.presentation.common.comp.StorageSelector
+import com.yh.fridgesoksok.presentation.common.comp.SuggestedStorageText
 import com.yh.fridgesoksok.presentation.common.extension.DateFormatter
 import com.yh.fridgesoksok.presentation.common.extension.toFormattedDate
 import com.yh.fridgesoksok.presentation.model.FoodModel
@@ -182,6 +183,11 @@ fun UploadItem(
         Spacer(modifier = Modifier.height(12.dp))
         // 보관 장소: 냉동실로 옮기면 신선식품은 냉동 기간으로 소비기한이 다시 계산됨
         StorageSelector(selected = food.storage, onSelect = onStorageChange, height = 40.dp)
+        // On the card the suggestion is named only once the user picked another storage (the edit screen always shows it)
+        food.suggestedStorage?.takeIf { it != food.storage }?.let {
+            Spacer(modifier = Modifier.height(4.dp))
+            SuggestedStorageText(it)
+        }
         Spacer(modifier = Modifier.height(8.dp))
         Box(
             modifier = Modifier

@@ -280,4 +280,45 @@ class EditFoodViewModelTest {
 
         assertEquals(Storage.FREEZER, fakeFoodRepository.updatedFoods.last().storage)
     }
+
+    @Test
+    fun `a saved food keeps its suggested storage and shows no check once its saved storage is picked again`() {
+        val saved = FoodModel(
+            id = "food-9", fridgeId = "fridge", itemName = "왕교자", expiryDate = "20270601",
+            categoryId = 7, createdAt = "20261108", storage = Storage.FREEZER, suggestedStorage = Storage.FREEZER
+        )
+        viewModel.initializeFood(saved, isEditMode = true)
+        mainDispatcherRule.advance()
+
+        viewModel.changeStorage(Storage.FRIDGE)
+        assertTrue(viewModel.food.value!!.needsDateCheck)
+        assertEquals(Storage.FREEZER, viewModel.food.value!!.suggestedStorage)
+
+        viewModel.changeStorage(Storage.FREEZER)
+        assertFalse(viewModel.food.value!!.needsDateCheck)
+        assertEquals("20270601", viewModel.food.value!!.expiryDate)
+
+        // The suggestion was fixed when the food was saved: a new name does not drop it
+        viewModel.renameFood("왕교자 김치")
+        assertEquals(Storage.FREEZER, viewModel.food.value!!.suggestedStorage)
+    }
+
+    @Test
+    fun `a food not saved yet drops its suggested storage with a new name and gets 냉동 from a frozen name`() {
+        val scanned = FoodModel(
+            id = "receipt-1", fridgeId = "", itemName = "삼겹살", expiryDate = "20261111",
+            categoryId = 11, createdAt = "20261108", shelfLifeHours = 72, suggestedStorage = Storage.FRIDGE
+        )
+        viewModel.initializeFood(scanned, isEditMode = false)
+        mainDispatcherRule.advance()
+
+        viewModel.renameFood("목살")
+        assertEquals(null, viewModel.food.value!!.suggestedStorage)
+
+        viewModel.selectSuggestion(LocalFoodModel(itemName = "냉동새우", categoryId = 15, hours = 4320, frozenHours = 4320))
+        assertEquals(Storage.FREEZER, viewModel.food.value!!.suggestedStorage)
+
+        viewModel.selectSuggestion(LocalFoodModel(itemName = "서울우유", categoryId = 6, hours = 3360))
+        assertEquals(null, viewModel.food.value!!.suggestedStorage)
+    }
 }
