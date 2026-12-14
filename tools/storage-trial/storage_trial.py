@@ -12,6 +12,10 @@ Sources, in order (the first that answers wins):
                 (fresh_foods.csv), within the food types where such a match makes sense.
   4. unfilled   none of the above.
 
+A stated 냉장 that has no time of its own (picked only because the text names it) goes
+through the same time check: past the chilled limit it takes another named storage the
+registered time fits (냉동, else 실온), or is held back.
+
 A type or FoodKeeper answer is held back (left unfilled, counted as a conflict) when the
 product's registered time contradicts it: 냉장 longer than its food type's chilled limit,
 냉동 within that limit, 실온 under 30 days. The chilled limit is the 90th percentile over
@@ -297,10 +301,21 @@ def assign(pid, name, ft, hours, desc, tagged, type_table, foodkeeper, limits):
             flags.append("room_with_cold")
         options = "+".join(sorted(text_named))
         storage = primary_of(text_named, times)
+        reason = "times unclear"
+        if storage == FRIDGE and not times and len(text_named) >= 2 \
+                and contradicts(FRIDGE, hours, limits.get(ft)):
+            # 냉장 was picked only because it is named, and the registered time is past the
+            # type's chilled limit: shelf_life_hours is another storage's time (in
+            # "75일(냉장)/ 24개월(냉동)" the parser ties 24개월 to 냉장). Take the other named
+            # storage that the registered time fits, or hold the product back.
+            flags.append("fridge_past_limit")
+            reason = "registered time past the chilled limit"
+            storage = next((st for st in (FREEZER, ROOM)
+                            if st in text_named and not contradicts(st, hours, limits.get(ft))), None)
         if storage is None:
             flags.append("held_back")
             return dict(storage="", options=options, source="unfilled",
-                        detail=f"held back: stated {options}, times unclear", flags=flags, times=times)
+                        detail=f"held back: stated {options}, {reason}", flags=flags, times=times)
         kept = SERVER_CHOOSE(desc) if SERVER_CHOOSE and storage in times else None
         if kept is not None and abs(round(min(times[storage])) - kept) > 1:
             # shelf_life_hours holds another time than this storage's own: a variant that

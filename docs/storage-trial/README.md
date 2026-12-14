@@ -2,7 +2,7 @@
 
 Trial approved by the owner on 14 Dec 2026 (follow-up to jobs j-4xu1citc and j-h7nht8uc). It fills a storage method (냉장 / 냉동 / 실온) for every product in SokSokServer's `shelf_life_data` and only writes a report. No database schema was changed, nothing was written to any database, and no app behaviour changed.
 
-Revised the same day after review of PR #15; see "Corrections after review" at the end.
+Revised the same day after two reviews of PR #15; see "Corrections after review" at the end.
 
 ## Result
 
@@ -10,7 +10,7 @@ Of the 1,504,132 products with a shelf life, 795,288 (52.9%) get a storage metho
 
 | Source | Products | Share | 냉장 | 냉동 | 실온 |
 |---|---:|---:|---:|---:|---:|
-| Stated by the maker | 582,346 | 38.7% | 364,622 | 174,625 | 43,099 |
+| Stated by the maker | 582,346 | 38.7% | 363,539 | 175,690 | 43,117 |
 | &nbsp;&nbsp;in the use-by text | 507,682 | 33.8% | | | |
 | &nbsp;&nbsp;in the product name only (냉동 / 냉장) | 74,664 | 5.0% | | | |
 | Food-type table | 204,034 | 13.6% | 20,218 | 11,111 | 172,705 |
@@ -27,7 +27,7 @@ The makers' separate times per storage, which a real run would keep. Each time c
 - 실온 with 냉장 and/or 냉동: 1,766
 - no usable separate time: 1,004,857
 
-**One storage per product.** It is the storage whose time `fix_shelf_life.choose()` keeps in `shelf_life_hours`: 냉장 when 냉장 has a time, otherwise the storage with the shortest time. For example, 웰빙삼색송편 ("실온1일, 냉동12개월") gets 실온, matching its 1-day `shelf_life_hours`. When the separate times can't be trusted, the product gets 냉장 if the text names it. Otherwise it is held back: 79 products name 냉동 and 실온 with unclear times. Every stated storage is kept in `options`.
+**One storage per product.** It is the storage whose time `fix_shelf_life.choose()` keeps in `shelf_life_hours`: 냉장 when 냉장 has a time, otherwise the storage with the shortest time. For example, 웰빙삼색송편 ("실온1일, 냉동12개월") gets 실온, matching its 1-day `shelf_life_hours`. When the separate times can't be trusted, the product gets 냉장 if the text names it, as long as its registered time is within its food type's chilled limit. Past that limit, the registered time is another storage's, so the product takes the other named storage the time fits: 냉동, else 실온 (1,083 products, see "Doubtful"). Otherwise it is held back: 79 products name 냉동 and 실온 with unclear times. Every stated storage is kept in `options`.
 
 Stated combinations: 냉동+냉장 220,595, 냉동 174,605, 냉장 142,863, 실온 42,389, 냉장+실온 1,025, 냉동+실온 730, all three 139.
 
@@ -57,7 +57,7 @@ Order: stated, then type, then FoodKeeper; the first that answers wins.
    - 냉동, but within that limit.
    - 실온, but under 30 days.
 
-## Sample (90 rows, 6 per source and per doubt, with the use-by text: `sample-2026-12-14.csv`; 배즙농축액-60 and 웰빙삼색송편 are the review's examples)
+## Sample (96 rows, 6 per source and per doubt, with the use-by text: `sample-2026-12-14.csv`; 배즙농축액-60, 웰빙삼색송편 and 한우꼬리반골 are the reviews' examples)
 
 | Product | Food type | Days | Storage | Source | Detail |
 |---|---|---:|---|---|---|
@@ -65,6 +65,7 @@ Order: stated, then type, then FoodKeeper; the first that answers wins.
 | 귤품은소시지(냉동) | 소시지 | 270 | 냉동 | stated | text |
 | 배즙농축액-60 | 과.채가공품 | 365 | 냉장 (options 냉동+냉장, times dropped) | stated | text |
 | 웰빙삼색송편 | 떡류 | 1 | 실온 (options 냉동+실온) | stated | text |
+| 한우꼬리반골 | 포장육 | 720 | 냉동 (options 냉동+냉장, times dropped, past the chilled limit) | stated | text |
 | 한우설깃살(좌)/암소/냉장 | 포장육 | 60 | 냉장 | stated | name |
 | 선진불고기맛패티2 | 분쇄가공육제품 | 180 | 냉동 | type | table |
 | 에티오피아 예가체프 원두 | 커피 | 365 | 실온 | type | table |
@@ -90,10 +91,15 @@ Order: stated, then type, then FoodKeeper; the first that answers wins.
     - "15일(냉장) 12개월(냉동)": 12개월 is tied to 냉장.
     - A line break before "(냉장보관)", which hides 7일 and ties the freezer's 9개월 to 냉장.
   - Their storages count, but no separate time is kept.
-  - The same parser picks today's `shelf_life_hours` for these products, so some of those values are probably wrong too. That is worth a server-side look, outside this trial.
+  - The same parser picks today's `shelf_life_hours` for these products, so some of those values are wrong too. The clearest cases are 1,081 of the 1,083 below (the other 2 name storages but no times at all). For the other 4,162, the registered time doesn't show which storage it belongs to. That is worth a server-side look, outside this trial.
+- **1,083 products whose text names 냉장 without a time of its own, while their registered time is past the food type's chilled limit.**
+  - 990 are 포장육 registered for about two years, e.g. 한우꼬리반골: "75일(-2~10℃, 냉장)/ 24개월(-18℃, 냉동)".
+  - The server's parser ties 24개월 to 냉장, so `shelf_life_hours` holds the freezer's two years.
+  - They now get the storage that registered time fits: 1,065 get 냉동 (990 포장육, 41 양념육) and 18 get 실온 (mostly 과자 "실온 또는 냉장"). They are flagged `fridge_past_limit`.
+  - The maker does give a chilled option (75 days here). Once the server's parser ties times correctly, these become 냉장 with their own chilled time, and their `shelf_life_hours` gets shorter.
 - **2,586 products whose `shelf_life_hours` holds another time than their storage's own.** Mostly the text lists variants with no storage word next to one that has one ("14일(일반포장), 45일(진공포장) / 냉동 : 1년" gives 냉동, while `choose()` keeps 14일). The rest are "냉 장" with a space, or a temperature range the server's parser doesn't read. Most look like chilled products with a freezer option, so 냉동 is doubtful here. A real run should use the storage's own time (frozen_hours), not `shelf_life_hours`, when the storage is shown.
-- **The type table is wrong for some products.** 1,622 stated products disagree with their type's row:
-  - 분쇄가공육제품 1,081 (mostly products giving both 냉장 and 냉동)
+- **The type table is wrong for some products.** 1,618 stated products disagree with their type's row:
+  - 분쇄가공육제품 1,076 (mostly products giving both 냉장 and 냉동)
   - 커피 230 (cup coffees in the fridge)
   - 김치 45, 두부 31
   - 우유 27 (sterilised, room temperature)
@@ -150,7 +156,7 @@ Code changes the same run needs, for the reviewed pull request; none of them is 
 - Data: one read-only export of `shelf_life_data` at 08:37 KST on 14 Dec 2026, with `\copy (SELECT id, item_name, food_type, shelf_life_hours, expiration_description, coalesce(shelf_life_source,'') FROM shelf_life_data WHERE shelf_life_hours IS NOT NULL ORDER BY id) TO STDOUT`. It was saved to `build/storage-trial/registry.csv.gz`, which git ignores. There was also one read-only query of the column list.
 - Ran `python3 -I -B tools/storage-trial/storage_trial.py run --registry build/storage-trial/registry.csv.gz --server-repo ../SokSokServer --type-table tools/storage-trial/food_type_storage.csv --out-dir build/storage-trial`, which takes about 30 s. The full per-product result is in `build/storage-trial/assignments.csv.gz` (not committed, 1.5 M rows), and the counts are in `summary-2026-12-14.json`.
 - `derive` rebuilds the candidate list behind the type table.
-- Tests: `python3 -I -B tools/storage-trial/test_storage_trial.py --server-repo ../SokSokServer` (29 tests).
+- Tests: `python3 -I -B tools/storage-trial/test_storage_trial.py --server-repo ../SokSokServer` (32 tests).
 - No new dependency: Python standard library only, plus SokSokServer's own parser, read and never modified.
 
 ## Corrections after review (PR #15, round 1)
@@ -176,3 +182,11 @@ Against the first version, 4,260 products have a different storage:
 - 실온 → 냉장: 39
 
 5,286 have different separate times.
+
+## Corrections after review (PR #15, round 2)
+
+The round-1 fix let a 냉장 picked only because the text names it skip the time check. So 1,083 products got 냉장 next to a registered time past their type's chilled limit, mostly raw meat registered for two years. Those answers now go through the same check as type and FoodKeeper answers:
+- 1,065 move to 냉동 and 18 to 실온; none needed holding back.
+- They are counted under "Doubtful" and covered by three new tests.
+
+The count columns of `food_type_storage.csv` now come from the corrected reading (e.g. 커피 2,501 stating products, was 2,505). The same 40 types and storages come out, so no decision changed.

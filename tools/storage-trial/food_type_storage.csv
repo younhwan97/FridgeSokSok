@@ -1,10 +1,10 @@
 food_type,storage,decision,stating_one,top_share,fridge,freezer,room,silent,chilled_limit_days,note
-커피,실온,use,2505,0.915,188,24,2293,46627,180.0,"188 chilled (cup coffee) among 2,505; the 30-day check holds back short-lived ones"
+커피,실온,use,2501,0.916,185,24,2292,46627,180.0,"185 chilled (cup coffee) among 2,501; the 30-day check holds back short-lived ones"
 복합조미식품,실온,use,7067,0.992,32,24,7011,39691,360.0,
 침출차,실온,use,598,0.993,2,2,594,27114,,
 고형차,실온,use,399,0.997,1,0,398,11795,,
-분쇄가공육제품,냉동,use,5596,0.929,345,5197,54,10253,30.0,"345 chilled among 5,596; products within the chilled limit are held back"
-김치,냉장,use,2036,0.976,1988,20,28,9751,180.0,
+분쇄가공육제품,냉동,use,5581,0.929,340,5187,54,10253,30.0,"340 chilled among 5,581; products within the chilled limit are held back"
+김치,냉장,use,2029,0.978,1984,20,25,9751,180.0,
 조미김,실온,use,200,0.995,1,0,199,6401,,
 땅콩 또는 견과류가공품,실온,use,652,0.98,10,3,639,6204,,
 신선편의식품,냉장,use,231,0.996,230,1,0,4441,7.0,
@@ -12,18 +12,18 @@ food_type,storage,decision,stating_one,top_share,fridge,freezer,room,silent,chil
 탁주,냉장,use,93,0.978,91,1,1,4019,90.0,생막걸리 is kept chilled; sterilised 막걸리 (살균) is room temperature and usually says so
 향미유,실온,use,507,0.949,19,7,481,3507,,
 가공김(조미김 또는 구운김),실온,use,43,0.977,0,1,42,3279,,
-고춧가루,실온,use,199,0.95,10,0,189,3265,,"makers state room temperature; households often freeze it, which the user can choose"
+고춧가루,실온,use,196,0.954,9,0,187,3265,,"makers state room temperature; households often freeze it, which the user can choose"
 인삼.홍삼음료,실온,use,169,1.0,0,0,169,3136,,
 건면,실온,use,84,0.905,5,3,76,2734,,
-두부,냉장,use,968,0.968,937,7,24,2701,23.0,agrees with the food code's chilled rule for tofu (sterilised tofu excepted)
+두부,냉장,use,966,0.968,935,7,24,2701,23.0,agrees with the food code's chilled rule for tofu (sterilised tofu excepted)
 참기름,실온,use,101,0.99,1,0,100,2337,,
-발효식초,실온,use,41,0.951,2,0,39,2326,,
-들기름,실온,use,69,0.957,3,0,66,1930,,
+발효식초,실온,use,38,1.0,0,0,38,2326,,
+들기름,실온,use,68,0.971,2,0,66,1930,,
 가공소금,실온,use,108,1.0,0,0,108,1789,,
 농후발효유,냉장,use,531,0.998,530,1,0,1624,32.0,
 준초콜릿,실온,use,312,0.987,4,0,308,1383,,
 밀가루,실온,use,44,1.0,0,0,44,1299,,
-건조저장육류,실온,use,273,0.952,5,8,260,1217,,
+건조저장육류,실온,use,268,0.959,5,6,257,1217,,
 체중조절용 조제식품,냉동,skip,106,0.981,0,104,2,1093,,"only frozen diet meals name a storage; shakes, powders and bars of this type usually do not, so the 98% is biased"
 가공두유,실온,use,131,0.901,12,1,118,967,,12 chilled (fresh soy milk); the 30-day check holds back short-lived ones
 아이스크림,냉동,use,60,1.0,0,60,0,673,,
@@ -36,6 +36,6 @@ food_type,storage,decision,stating_one,top_share,fridge,freezer,room,silent,chil
 당뇨환자용 식단형 식품,냉동,skip,81,1.0,0,81,0,268,,meal sets are sold chilled as well as frozen; 81 stating products are too few to rule out chilled ones
 쇼트닝,실온,use,50,1.0,0,0,50,261,,
 아이스밀크,냉동,use,32,1.0,0,32,0,193,,
-생햄,냉장,use,37,1.0,37,0,0,73,360.0,37 of 37 chilled; whole dry-cured legs can be kept cool at room temperature
+생햄,냉장,use,36,1.0,36,0,0,73,360.0,36 of 36 chilled; whole dry-cured legs can be kept cool at room temperature
 강화우유,냉장,use,30,0.933,28,0,2,55,,
 아이스밀크믹스,냉장,use,32,0.906,29,1,2,55,,

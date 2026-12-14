@@ -21,9 +21,9 @@
  },
  "storage_by_source": {
   "stated": {
-   "실온": 43099,
-   "냉동": 174625,
-   "냉장": 364622
+   "실온": 43117,
+   "냉동": 175690,
+   "냉장": 363539
   },
   "type": {
    "냉장": 20218,
@@ -48,7 +48,8 @@
   "times_unclear": 5243,
   "shelf_life_is_other_time": 2586,
   "room_with_cold": 1973,
-  "stated_vs_type": 1622,
+  "stated_vs_type": 1618,
+  "fridge_past_limit": 1083,
   "name_vs_text": 295,
   "after_opening_word": 43,
   "name_both": 14
@@ -185,7 +186,7 @@
  ],
  "stated_vs_type": {
   "분쇄가공육제품": {
-   "냉장": 1027,
+   "냉장": 1022,
    "실온": 54
   },
   "커피": {
@@ -285,6 +286,9 @@
   },
   "농후발효유": {
    "냉동": 1
+  },
+  "생햄": {
+   "실온": 1
   }
  },
  "type_table_types": 38,

@@ -26,7 +26,7 @@ FRESH = [
 ]
 FK = st.FoodKeeper(FRESH)
 TYPES = {"커피": st.ROOM, "두부": st.FRIDGE, "분쇄가공육제품": st.FREEZER, "아이스밀크믹스": st.FRIDGE}
-LIMITS = {"두부": 23 * 24, "포장육": 60 * 24, "분쇄가공육제품": 30 * 24}
+LIMITS = {"두부": 23 * 24, "포장육": 60 * 24, "분쇄가공육제품": 30 * 24, "과자": 180 * 24}
 DAY = 24
 
 
@@ -86,6 +86,30 @@ class StatedTest(unittest.TestCase):
                    "제조일로부터 7일\n(0℃~10℃이하 냉장보관) 제조일로부터 9개월 (-18℃이하 냉동보관)")
         self.assertEqual((a["storage"], a["options"], a["times"]), (st.FRIDGE, "냉동+냉장", {}))
         self.assertIn("times_unclear", a["flags"])
+
+    def test_fridge_without_its_own_time_past_the_chilled_limit_takes_the_freezer(self):
+        # The server's parser ties 24개월 to 냉장, so shelf_life_hours holds the freezer's two years.
+        desc = "75일(-2~10℃, 냉장)/ 24개월(-18℃, 냉동)"
+        a = assign("한우꼬리반골", "포장육", 720, desc)
+        self.assertEqual((a["storage"], a["options"], a["source"]), (st.FREEZER, "냉동+냉장", "stated"))
+        self.assertIn("times_unclear", a["flags"])
+        self.assertIn("fridge_past_limit", a["flags"])
+        within = assign("한우꼬리반골", "포장육", 60, desc)
+        self.assertEqual(within["storage"], st.FRIDGE)
+        self.assertNotIn("fridge_past_limit", within["flags"])
+
+    def test_fridge_or_room_past_the_chilled_limit_takes_room(self):
+        a = assign("유기농제주녹차과자", "과자", 360,
+                   "제조일로부터 12개월(실온 또는 냉장으로 직사광선을 피하여 서늘한 곳에 보관)")
+        self.assertEqual(a["storage"], st.ROOM)
+        self.assertIn("fridge_past_limit", a["flags"])
+
+    def test_fridge_past_the_limit_is_held_back_when_nothing_else_fits(self):
+        # Past 신선편의식품's 7 days but under 30, so neither 냉장 nor 실온 fits the registered time.
+        a = st.assign(1, "x", "신선편의식품", 10 * DAY, "제조일로부터 10일(실온 또는 냉장보관)", TAGGED, TYPES, FK,
+                      {"신선편의식품": 7 * DAY})
+        self.assertEqual((a["storage"], a["source"]), ("", "unfilled"))
+        self.assertIn("fridge_past_limit", a["flags"])
 
     def test_frozen_and_room_follow_the_time_choose_keeps(self):
         desc = "제조일로부터 실온1일,냉동12개월"
