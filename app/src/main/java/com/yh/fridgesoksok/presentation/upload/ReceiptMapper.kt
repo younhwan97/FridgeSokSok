@@ -2,6 +2,7 @@ package com.yh.fridgesoksok.presentation.upload
 
 import com.yh.fridgesoksok.domain.model.DateBasis
 import com.yh.fridgesoksok.domain.model.Receipt
+import com.yh.fridgesoksok.domain.model.Storage
 import com.yh.fridgesoksok.presentation.common.extension.DateFormatter
 import com.yh.fridgesoksok.presentation.common.util.shelfLifeExpiryDate
 import com.yh.fridgesoksok.presentation.model.FoodModel
@@ -13,6 +14,8 @@ import java.util.UUID
  * - 이름조차 읽지 못한 항목은 제외
  * - 유통기한 정보가 없는 항목(미매칭)은 오늘 날짜로 두고 사용자 확인 필요로 표시
  * - 제조일 기준(LABEL) 항목은 구입일로 계산한 날짜가 실제보다 늦을 수 있어 포장 확인 필요로 표시
+ * - 보관 장소는 서버가 알려준 보관 방법으로, 없으면 이름에 냉동이 있을 때 냉동, 그 밖에는 냉장
+ * - 냉장/냉동 시간을 함께 들고 있어 사용자가 보관 장소를 바꾸면 날짜를 다시 계산할 수 있음 (withStorage)
  */
 internal fun List<Receipt>.toUploadFoods(today: LocalDate = LocalDate.now()): List<FoodModel> =
     filter { it.itemName.isNotBlank() }
@@ -24,6 +27,16 @@ internal fun List<Receipt>.toUploadFoods(today: LocalDate = LocalDate.now()): Li
                 shelfLifeExpiryDate(shelfLifeHours, today)
             }
 
+            val storage = item.storage
+                ?: if (item.itemName.contains(FROZEN_WORD)) Storage.FREEZER else Storage.FRIDGE
+            // 냉동으로 시작하는 항목(서버가 냉동으로 맞췄거나 이름에 냉동)은 shelfLifeHours 가 이미 냉동 시간이고, 냉장 시간은 알 수 없음
+            val frozenHours = if (storage == Storage.FREEZER) {
+                item.frozenShelfLifeHours ?: shelfLifeHours
+            } else {
+                item.frozenShelfLifeHours
+            }
+            val usualHours = if (storage == Storage.FREEZER) null else shelfLifeHours
+
             FoodModel(
                 id = UUID.randomUUID().toString(),
                 fridgeId = "",
@@ -34,5 +47,10 @@ internal fun List<Receipt>.toUploadFoods(today: LocalDate = LocalDate.now()): Li
                 categoryId = item.categoryId,
                 needsExpiryInput = shelfLifeHours == null,
                 needsLabelCheck = shelfLifeHours != null && item.dateBasis == DateBasis.LABEL,
+                storage = storage,
+                shelfLifeHours = usualHours,
+                frozenShelfLifeHours = frozenHours,
             )
         }
+
+private const val FROZEN_WORD = "냉동"

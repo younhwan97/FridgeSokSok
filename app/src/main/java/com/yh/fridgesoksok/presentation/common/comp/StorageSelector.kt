@@ -1,0 +1,78 @@
+package com.yh.fridgesoksok.presentation.common.comp
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.yh.fridgesoksok.domain.model.Storage
+import com.yh.fridgesoksok.presentation.model.labelRes
+import com.yh.fridgesoksok.presentation.theme.CustomGreyColor6
+
+/**
+ * 보관 장소 선택 (냉장 / 냉동 / 실온). 영수증 결과 카드와 식품 추가·수정 화면에서 함께 쓴다.
+ */
+@Composable
+fun StorageSelector(
+    selected: Storage,
+    onSelect: (Storage) -> Unit,
+    modifier: Modifier = Modifier,
+    height: Dp = 54.dp
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(4.dp)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Storage.entries.forEach { storage ->
+            val isSelected = storage == selected
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (isSelected) MaterialTheme.colorScheme.background else Color.Transparent)
+                    .then(
+                        if (isSelected) {
+                            Modifier.border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp))
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(storage) }),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stringResource(storage.labelRes),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (isSelected) MaterialTheme.colorScheme.primary else CustomGreyColor6
+                )
+            }
+        }
+    }
+}

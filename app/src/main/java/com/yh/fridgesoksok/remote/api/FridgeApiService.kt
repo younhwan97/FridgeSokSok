@@ -53,6 +53,7 @@ interface FridgeApiService {
         @Query("expiryDate") expiryDate: String,
         @Query("categoryId") categoryId: Int,
         @Query("count") count: Int,
+        @Query("storage") storage: String,
     ): CommonResponse<FoodResponse>
 
     @DELETE("foods/{foodId}")

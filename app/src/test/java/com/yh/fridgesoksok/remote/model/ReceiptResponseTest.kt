@@ -4,6 +4,7 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.yh.fridgesoksok.data.model.toDomain
 import com.yh.fridgesoksok.domain.model.DateBasis
+import com.yh.fridgesoksok.domain.model.Storage
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -84,5 +85,26 @@ class ReceiptResponseTest {
     fun `알 수 없는 dateBasis 값은 null로 처리해야 한다`() {
         assertNull(DateBasis.fromValue("UNKNOWN"))
         assertNull(DateBasis.fromValue(null))
+    }
+
+    @Test
+    fun `storage and freezer time reach the domain`() {
+        val receipts = parse().map { it.toEntity().toDomain() }
+
+        assertEquals(Storage.FRIDGE, receipts[0].storage)
+        assertEquals(2880, receipts[0].frozenShelfLifeHours)
+        assertNull(receipts[1].storage)
+        assertNull(receipts[1].frozenShelfLifeHours)
+        assertNull(receipts[2].storage)
+    }
+
+    @Test
+    fun `실온 and 냉동 are read as their storage`() {
+        val json = body.replace("\"storage\": \"냉장\"", "\"storage\": \"실온\"")
+            .replace("\"storage\": null", "\"storage\": \"냉동\"")
+        val receipts = parse(json).map { it.toEntity().toDomain() }
+
+        assertEquals(Storage.PANTRY, receipts[0].storage)
+        assertEquals(Storage.FREEZER, receipts[1].storage)
     }
 }

@@ -91,7 +91,7 @@ class FridgeViewModel @Inject constructor(
     val filteredFoods = combine(_foods, _filterQuery, _selectedType) { foods, query, type ->
         foods
             .filter { it.itemName.contains(query, ignoreCase = true) }
-            .filter { type == Type.All || it.categoryId == type.id }
+            .filter { it.matchesType(type) }
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000),

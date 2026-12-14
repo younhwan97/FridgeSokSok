@@ -1,0 +1,35 @@
+package com.yh.fridgesoksok.presentation.model
+
+import com.yh.fridgesoksok.domain.model.Storage
+import com.yh.fridgesoksok.presentation.common.extension.DateFormatter
+import com.yh.fridgesoksok.presentation.common.util.shelfLifeExpiryDate
+import java.time.LocalDate
+
+/**
+ * 보관 장소를 바꾼다.
+ * - 냉동실에 넣거나 꺼낼 때, 바뀐 보관의 시간을 알면(영수증 응답, 신선식품 표) 식품을 넣은 날부터 다시 계산한다.
+ *   냉동은 품질 기준이라 날짜가 길어지고, 꺼내면 원래 냉장 날짜로 돌아간다.
+ * - 시간을 모르면(포장 식품의 냉동, 이름을 찾지 못한 저장 식품) 날짜는 그대로 두고 사용자가 고친다.
+ * - 냉장 ↔ 실온은 값이 하나뿐이라 날짜를 바꾸지 않는다.
+ * - 다시 계산한 날짜가 이미 지난 날이면(몇 주 냉동해 둔 식품을 꺼낼 때: 넣은 날 + 냉장 기간은 과거) 쓰지 않고 날짜를 그대로 둔다.
+ *   지난 날짜로 저장되면 기한 지남으로 표시되고, 자동 삭제를 켠 사용자는 식품이 지워진다.
+ * - 날짜를 그대로 둔 경우 needsDateCheck 로 표시해 화면이 날짜 확인을 안내한다
+ *   (냉동 식품을 냉장으로 옮기면 몇 달짜리 냉동 날짜가 그대로 남기 때문).
+ */
+fun FoodModel.withStorage(newStorage: Storage, today: LocalDate = LocalDate.now()): FoodModel {
+    if (newStorage == storage) return this
+    val crossesFreezer = (newStorage == Storage.FREEZER) != (storage == Storage.FREEZER)
+    val hours = if (!crossesFreezer) null else if (newStorage == Storage.FREEZER) frozenShelfLifeHours else shelfLifeHours
+    if (hours == null) return copy(storage = newStorage, needsDateCheck = true)
+
+    val addedOn = runCatching { LocalDate.parse(createdAt, DateFormatter.yyyyMMdd) }.getOrDefault(today)
+    val newDate = shelfLifeExpiryDate(hours, addedOn)
+    if (newDate.isBefore(today)) return copy(storage = newStorage, needsDateCheck = true)
+
+    return copy(
+        storage = newStorage,
+        expiryDate = newDate.format(DateFormatter.yyyyMMdd),
+        needsExpiryInput = false,
+        needsDateCheck = false
+    )
+}
