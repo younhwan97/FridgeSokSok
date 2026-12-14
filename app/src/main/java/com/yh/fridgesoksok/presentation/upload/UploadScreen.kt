@@ -132,6 +132,7 @@ fun UploadScreen(
                 )
             },
             onDelete = viewModel::deleteFood,
+            onStorageChange = viewModel::changeStorage,
             onIncrease = { id ->
                 viewModel.updateCount(id) { count -> count + 1 }
             },

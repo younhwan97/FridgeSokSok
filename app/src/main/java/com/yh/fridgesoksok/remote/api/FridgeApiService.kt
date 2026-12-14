@@ -53,6 +53,7 @@ interface FridgeApiService {
         @Query("expiryDate") expiryDate: String,
         @Query("categoryId") categoryId: Int,
         @Query("count") count: Int,
+        @Query("storage") storage: String,
     ): CommonResponse<FoodResponse>
 
     @DELETE("foods/{foodId}")
@@ -65,7 +66,9 @@ interface FridgeApiService {
     @Multipart
     @POST("receipts/upload")
     suspend fun uploadReceiptImage(
-        @Part file: MultipartBody.Part
+        @Part file: MultipartBody.Part,
+        // Newer category ids this app shows ("18,19"); the server keeps them on matching items
+        @Query("categories") categories: String
     ): CommonResponse<List<ReceiptResponse>>
 
     /* ************************************************************* */

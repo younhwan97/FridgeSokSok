@@ -5,15 +5,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
+import com.yh.fridgesoksok.domain.model.Storage
+import com.yh.fridgesoksok.presentation.common.comp.StorageSelector
+import com.yh.fridgesoksok.presentation.common.comp.SuggestedStorageText
 import com.yh.fridgesoksok.presentation.common.extension.DateFormatter
+import com.yh.fridgesoksok.presentation.common.extension.koreanWordWrap
 import com.yh.fridgesoksok.presentation.model.FoodModel
 import com.yh.fridgesoksok.presentation.model.Type
+import com.yh.fridgesoksok.presentation.theme.CustomErrorColor
 import java.time.LocalDate
 
 @Composable
@@ -21,6 +28,8 @@ fun EditFoodContent(
     food: FoodModel,
     nameError: Boolean,
     onFoodChange: (FoodModel) -> Unit,
+    onNameChange: (String) -> Unit,
+    onStorageChange: (Storage) -> Unit,
     onDateEditRequest: () -> Unit,
     onSuggestionUpdate: (String) -> Unit,
     onSuggestionClear: () -> Unit,
@@ -37,7 +46,7 @@ fun EditFoodContent(
             EditFoodName(
                 foodName = food.itemName,
                 onUserInput = { input ->
-                    onFoodChange(food.copy(itemName = input))
+                    onNameChange(input)
                     if (input.isNotBlank()) onSuggestionUpdate(input) else onSuggestionClear()
                 },
                 onDone = {
@@ -55,9 +64,23 @@ fun EditFoodContent(
             }
         }
 
+        EditFoodLabeledField(stringResource(R.string.label_storage)) {
+            StorageSelector(selected = food.storage, onSelect = onStorageChange)
+            // What the app suggested, kept on screen whatever the user picks
+            food.suggestedStorage?.let { SuggestedStorageText(it) }
+        }
+
         EditFoodLabeledField(stringResource(R.string.label_expiry_date)) {
             EditFoodDateInput(LocalDate.parse(food.expiryDate, DateFormatter.yyyyMMdd).format(DateFormatter.yyyyMMddDot)) {
                 onDateEditRequest()
+            }
+            // The date was kept after a storage change (no time known for the new place): ask the user to check it
+            if (food.needsDateCheck) {
+                Text(
+                    text = stringResource(R.string.storage_date_check_notice),
+                    style = MaterialTheme.typography.bodySmall.koreanWordWrap(),
+                    color = CustomErrorColor
+                )
             }
         }
 

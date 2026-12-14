@@ -38,12 +38,12 @@ class LocalFoodDataSourceImplTest {
     fun `a fresh food gets the fresh-food table value, as on a receipt`() {
         val result = search("삼겹", row("삼겹살", 7, 8640))
 
-        assertEquals(listOf(LocalFoodEntity("삼겹살", 11, 72)), result)
+        assertEquals(listOf(LocalFoodEntity("삼겹살", 11, 72, 2880)), result)
     }
 
     @Test
     fun `fresh foods are suggested even when the dictionary lacks them`() {
-        assertEquals(listOf(LocalFoodEntity("두부", 17, 168)), search("두부"))
+        assertEquals(listOf(LocalFoodEntity("두부", 17, 168, 3600)), search("두부"))
     }
 
     @Test
@@ -51,14 +51,14 @@ class LocalFoodDataSourceImplTest {
         val result = search("삼겹", row("삼겹살 양념구이", 14, 4320), row("삼겹살", 7, 8640))
 
         assertEquals(
-            listOf(LocalFoodEntity("삼겹살", 11, 72), LocalFoodEntity("삼겹살 양념구이", 14, 4320)),
+            listOf(LocalFoodEntity("삼겹살", 11, 72, 2880), LocalFoodEntity("삼겹살 양념구이", 14, 4320)),
             result
         )
     }
 
     @Test
     fun `a dictionary name with 냉동 gets the fresh food's freezer time`() {
-        assertEquals(listOf(LocalFoodEntity("냉동새우", 15, 4320)), search("냉동", row("냉동새우", 7, 8640)))
+        assertEquals(listOf(LocalFoodEntity("냉동새우", 15, 4320, 4320)), search("냉동", row("냉동새우", 7, 8640)))
     }
 
     @Test
@@ -73,6 +73,6 @@ class LocalFoodDataSourceImplTest {
         val result = search("삼겹", *rows)
 
         assertEquals(20, result.size)
-        assertEquals(LocalFoodEntity("삼겹살", 11, 72), result.first())
+        assertEquals(LocalFoodEntity("삼겹살", 11, 72, 2880), result.first())
     }
 }

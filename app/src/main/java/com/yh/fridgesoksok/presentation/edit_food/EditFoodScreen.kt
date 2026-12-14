@@ -170,6 +170,8 @@ fun EditFoodScreen(
                     food = food,
                     nameError = false,
                     onFoodChange = viewModel::updateFoodField,
+                    onNameChange = viewModel::renameFood,
+                    onStorageChange = viewModel::changeStorage,
                     onDateEditRequest = { showDateSelectorDialog = true },
                     onSuggestionUpdate = viewModel::onNameInputChanged,
                     onSuggestionClear = viewModel::clearSuggestions,
@@ -194,13 +196,7 @@ fun EditFoodScreen(
             EditFoodDateSelector(
                 selectedDate = LocalDate.parse(currentFood?.expiryDate, DateFormatter.yyyyMMdd),
                 onDismissRequest = { showDateSelectorDialog = false },
-                onConfirm = { date ->
-                    currentFood?.let { food ->
-                        viewModel.updateFoodField(
-                            food.copy(expiryDate = date.format(DateFormatter.yyyyMMdd))
-                        )
-                    }
-                }
+                onConfirm = viewModel::changeExpiryDate
             )
         }
 

@@ -24,20 +24,21 @@ class FreshFoodCatalogTest {
 
     @Test
     fun `a name in the table gets the server's fresh-food hours and category`() {
-        assertEquals(LocalFoodEntity("삼겹살", 11, 72), catalog.match("삼겹살"))
+        assertEquals(LocalFoodEntity("삼겹살", 11, 72, 2880), catalog.match("삼겹살"))
     }
 
     @Test
     fun `spaces and quantities are ignored as on the server and the name is kept`() {
-        assertEquals(LocalFoodEntity("콩나물 300g", 1, 240), catalog.match("콩나물 300g"))
+        // 콩나물 is a vegetable (18), a category the app now shows
+        assertEquals(LocalFoodEntity("콩나물 300g", 18, 240), catalog.match("콩나물 300g"))
         assertEquals(LocalFoodEntity("계란 30구", 6, 504), catalog.match("계란 30구"))
-        assertEquals(LocalFoodEntity("두부 한모", 17, 168), catalog.match("두부 한모"))
+        assertEquals(LocalFoodEntity("두부 한모", 17, 168, 3600), catalog.match("두부 한모"))
     }
 
     @Test
     fun `a name with 냉동 gets the freezer time`() {
-        assertEquals(LocalFoodEntity("냉동 새우", 15, 4320), catalog.match("냉동 새우"))
-        assertEquals(LocalFoodEntity("냉동새우", 15, 4320), catalog.match("냉동새우"))
+        assertEquals(LocalFoodEntity("냉동 새우", 15, 4320, 4320), catalog.match("냉동 새우"))
+        assertEquals(LocalFoodEntity("냉동새우", 15, 4320, 4320), catalog.match("냉동새우"))
     }
 
     @Test
@@ -53,8 +54,8 @@ class FreshFoodCatalogTest {
     }
 
     @Test
-    fun `categories 18 to 22 become their older category unless extended categories are on`() {
-        assertEquals(listOf(1, 1, 6, 2, 8, 11), listOf(18, 19, 20, 21, 22, 11).map(catalog::categoryIdForApp))
+    fun `vegetables and fruits keep their category and 20 to 22 become their older one unless extended categories are on`() {
+        assertEquals(listOf(18, 19, 6, 2, 8, 11), listOf(18, 19, 20, 21, 22, 11).map(catalog::categoryIdForApp))
 
         val extended = FreshFoodCatalog.parse(tsv, extendedCategories = true)
         assertEquals(listOf(18, 19, 20, 21, 22, 11), listOf(18, 19, 20, 21, 22, 11).map(extended::categoryIdForApp))
@@ -76,9 +77,16 @@ class FreshFoodCatalogTest {
         val real = FreshFoodCatalog.parse(asset, extendedCategories = false)
 
         assertEquals(293, real.size)
-        assertEquals(LocalFoodEntity("삼겹살", 11, 72), real.match("삼겹살"))
-        assertEquals(LocalFoodEntity("두부", 17, 168), real.match("두부"))
+        assertEquals(LocalFoodEntity("삼겹살", 11, 72, 2880), real.match("삼겹살"))
+        assertEquals(LocalFoodEntity("두부", 17, 168, 3600), real.match("두부"))
         assertEquals(LocalFoodEntity("계란 30구", 6, 504), real.match("계란 30구"))
-        assertEquals(LocalFoodEntity("냉동 새우", 15, 4320), real.match("냉동 새우"))
+        assertEquals(LocalFoodEntity("냉동 새우", 15, 4320, 4320), real.match("냉동 새우"))
+    }
+
+    @Test
+    fun `a match carries the freezer time so the app can move the food to the freezer`() {
+        assertEquals(2880, catalog.match("삼겹살")?.frozenHours)
+        assertNull(catalog.match("계란")?.frozenHours)
+        assertEquals(4320, catalog.match("냉동 새우")?.frozenHours)
     }
 }

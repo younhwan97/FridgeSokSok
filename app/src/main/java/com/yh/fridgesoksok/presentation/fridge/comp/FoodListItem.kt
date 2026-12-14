@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,7 +39,9 @@ import androidx.compose.ui.unit.dp
 import com.yh.fridgesoksok.R
 import com.yh.fridgesoksok.presentation.common.extension.DateFormatter
 import com.yh.fridgesoksok.presentation.home.HomeUiMode
+import com.yh.fridgesoksok.domain.model.Storage
 import com.yh.fridgesoksok.presentation.model.FoodModel
+import com.yh.fridgesoksok.presentation.model.labelRes
 import com.yh.fridgesoksok.presentation.model.Type
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor3
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor5
@@ -85,7 +88,8 @@ fun FoodListItem(
                 .padding(8.dp),
             mode = mode,
             isSelected = isSelected,
-            dDay = food.dDay
+            dDay = food.dDay,
+            storage = food.storage
         )
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -130,6 +134,7 @@ private fun HeaderRow(
     mode: HomeUiMode,
     isSelected: Boolean,
     dDay: Long,
+    storage: Storage = Storage.FRIDGE,
 ) {
     val badgeBackgroundColor = when {
         dDay < 0 -> CustomGreyColor6
@@ -146,8 +151,9 @@ private fun HeaderRow(
     }
 
     Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.SpaceBetween
+        modifier = modifier.heightIn(min = 24.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
@@ -161,14 +167,27 @@ private fun HeaderRow(
             )
         }
 
-        if (mode == HomeUiMode.RECIPE_SELECT) {
-            Image(
+        when {
+            mode == HomeUiMode.RECIPE_SELECT -> Image(
                 painter = painterResource(if (isSelected) R.drawable.checked else R.drawable.unchecked),
                 contentDescription = null,
                 contentScale = ContentScale.None
             )
-        } else {
-            Spacer(modifier = Modifier.size(24.dp))
+            // 냉장이 기본이라 냉동·실온만, 카드 오른쪽 위에 표시 (360dp 폰에서 D-day 배지 옆에는 자리가 없음)
+            storage != Storage.FRIDGE -> Box(
+                modifier = Modifier
+                    .background(MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(12.dp))
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = stringResource(storage.labelRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+            else -> Spacer(modifier = Modifier.size(24.dp))
         }
     }
 }

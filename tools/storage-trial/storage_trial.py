@@ -5,9 +5,10 @@ connects to a database and changes nothing anywhere.
 
 Sources, in order (the first that answers wins):
   1. stated     the maker's use-by text names the storage (or a -18℃ / 0~10℃ range),
-                or the product name says 냉동 / 냉장.
+                or the product name says 냉동 / 냉장 / 실온 / 상온 / 멸균.
   2. type       the hand-checked food-type table (food_type_storage.csv): types whose
-                products are nearly always kept one way.
+                products are nearly always kept one way, and types sold chilled or
+                frozen only, split by the registered time (the past_limit column).
   3. foodkeeper the product name is a fresh food in the server's FoodKeeper table
                 (fresh_foods.csv), within the food types where such a match makes sense.
   4. unfilled   none of the above.
@@ -16,11 +17,18 @@ A stated 냉장 that has no time of its own (picked only because the text names 
 through the same time check: past the chilled limit it takes another named storage the
 registered time fits (냉동, else 실온), or is held back.
 
-A type or FoodKeeper answer is held back (left unfilled, counted as a conflict) when the
-product's registered time contradicts it: 냉장 longer than its food type's chilled limit,
-냉동 within that limit, 실온 under 30 days. The chilled limit is the 90th percentile over
-products of that type whose text says 냉장 only, for types with 30 or more of them; the
-same limit SokSokServer uses for receipts (tools/shelf-life/README.md, "Chilled or frozen").
+The registered time is checked against a type, FoodKeeper or name answer. The chilled
+limit is the 90th percentile over products of that type whose text says 냉장 only, for
+types with 30 or more of them; the same limit SokSokServer uses for receipts
+(tools/shelf-life/README.md, "Chilled or frozen").
+  - A 냉장 table row answers 냉장 up to the limit. Past 1.5 times the limit it answers
+    the row's past_limit storage (냉동 for the split meat types, 냉장 for 김치), or is held
+    back (left unfilled, counted as a conflict) when the row has none. In between it is
+    냉장, except in the split types, where that band is mixed and held back. See type_answer().
+  - A split row's 냉동 is held back for dried-meat names (육포), which keep at room temperature.
+  - 냉동 within the limit and 실온 under 30 days are held back, as is a FoodKeeper 냉장
+    past the limit and a name's 냉장 or 냉동 the time rules out. A name's 실온 or 상온 is
+    the maker's word and is not checked.
 
 Usage:
   python3 -I tools/storage-trial/storage_trial.py derive --registry registry.csv.gz \
@@ -64,6 +72,11 @@ ROOM_HINT = re.compile(r"서늘|건냉|냉암소")
 # for a food type sold chilled only: the limit is a 90th percentile, so one chilled
 # product in ten is past it (149 of 149 stating products in that band are 냉장).
 CHILLED_MARGIN = 1.5
+FRIDGE_APPLIANCE = re.compile(r"냉장고(?!등어|추|구마|기)")
+NAME_ROOM = re.compile(r"실온|상온")
+# Dried meat keeps at room temperature (270 of 329 such names that state a storage say
+# 실온), so a split type's 냉동 for a long registered time does not hold for it.
+DRIED_MEAT = re.compile(r"육포|어포|치즈포|화적포|져키|저키")
 CLAUSE_SPLIT = re.compile(r"[,/;·\n]")
 AFTER_OPENING = re.compile(r"(?<!미)개봉")
 STORAGE_WORD = re.compile(r"냉장|냉동|실온|상온")
@@ -178,18 +191,24 @@ def stated_in_text(desc, tagged_durations):
 
 
 def stated_in_name(name):
-    """냉동 / 냉장 in the product name, and 멸균 (sterilised, kept at room temperature:
-    88 of 88 such products that state a storage say 실온). 냉장고 is a fridge, usually
-    part of a brand name ("냉장고 속 작은텃밭"), not a storage."""
-    n = (name or "").replace(" ", "").replace("냉장고", "")
+    """냉동 / 냉장 / 실온 / 상온 in the product name (141 of 142 names saying 실온 or 상온
+    whose text states a storage agree), and 멸균 (sterilised, kept at room temperature:
+    88 of 88). 냉장고 is a fridge, part of a brand name ("냉장고 속 작은텃밭", "시골냉장고"),
+    not a storage; 냉장 고등어, 냉장 고추장불고기 and 냉장 고구마 are not fridges."""
+    n = FRIDGE_APPLIANCE.sub("", (name or "").replace(" ", ""))
     named = set()
     if FREEZER in n:
         named.add(FREEZER)
     if FRIDGE in n:
         named.add(FRIDGE)
-    if not named and "멸균" in n:
+    if NAME_ROOM.search(n) or (not named and "멸균" in n):
         named.add(ROOM)
     return named
+
+
+def is_dried_meat(name):
+    """Jerky and the like. 포장육 contains 육포 by accident, so it is taken out first."""
+    return bool(DRIED_MEAT.search((name or "").replace(" ", "").replace("포장육", "")))
 
 
 def primary_of(named, times=None):
@@ -414,10 +433,16 @@ def assign(pid, name, ft, hours, desc, tagged, type_table, foodkeeper, limits):
             flags.append("name_both")
         storage = primary_of(name_named)
         options = "+".join(sorted(name_named))
+        if storage is None:
+            # "냉동/실온" in a name with no 냉장: nothing says which one the product is.
+            flags.append("held_back")
+            return dict(storage="", options=options, source="unfilled",
+                        detail=f"held back: name {options}", flags=flags, times=times)
         margin = CHILLED_MARGIN if storage == FRIDGE else 1
         # A frozen name is doubted only under 30 days: some types' chilled limit is a year.
         doubted = contradicts(storage, hours, limits.get(ft), margin) \
-            and not (storage == FREEZER and hours >= ROOM_MIN_HOURS)
+            and not (storage == FREEZER and hours >= ROOM_MIN_HOURS) \
+            and not (storage == ROOM and NAME_ROOM.search(name.replace(" ", "")))
         if len(name_named) == 1 and doubted:
             # "한우우족(냉장)" registered for 24 months, "우육등심(냉동)" for 15 days.
             flags += ["name_vs_time", "held_back"]
@@ -431,11 +456,16 @@ def assign(pid, name, ft, hours, desc, tagged, type_table, foodkeeper, limits):
     if ft in type_table:
         storage, past = type_row(type_table, ft)
         answer = type_answer(storage, past, hours, limit)
-        if answer:
+        dried = answer == FREEZER and storage == FRIDGE and is_dried_meat(name)
+        if dried:
+            flags.append("dried_meat_name")
+            held = "type 냉동, dried meat name"
+        elif answer:
             detail = "table" if answer == storage and (limit is None or hours <= limit * CHILLED_MARGIN) \
                 else "table, past the chilled limit"
             return dict(storage=answer, options=answer, source="type", detail=detail, flags=flags, times=times)
-        held = f"type {storage}"
+        else:
+            held = f"type {storage}"
     elif is_frozen_type(ft):
         candidates.append((FREEZER, "type", "type name"))
     fk = foodkeeper.match(name, ft) if foodkeeper else None

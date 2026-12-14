@@ -3,6 +3,7 @@ package com.yh.fridgesoksok.remote.impl
 import com.yh.fridgesoksok.data.model.FoodEntity
 import com.yh.fridgesoksok.data.model.ReceiptEntity
 import com.yh.fridgesoksok.data.remote.RemoteFoodDataSource
+import com.yh.fridgesoksok.common.NewerCategories
 import com.yh.fridgesoksok.remote.api.FridgeApiService
 import com.yh.fridgesoksok.remote.model.toEntity
 import com.yh.fridgesoksok.remote.model.toRequest
@@ -43,7 +44,8 @@ class RemoteFoodDataSourceImpl @Inject constructor(
                 itemName = foodEntity.itemName,
                 expiryDate = LocalDate.parse(foodEntity.expiryDate, domainDateFormatter).format(serverDateFormatter),
                 categoryId = foodEntity.categoryId,
-                count = foodEntity.count
+                count = foodEntity.count,
+                storage = foodEntity.storage.value
             ).requireData("updateFood").toEntity()
         }
 
@@ -56,7 +58,7 @@ class RemoteFoodDataSourceImpl @Inject constructor(
         apiCall(TAG, "uploadReceipt", "${image.size} bytes") {
             val requestBody = image.toRequestBody("image/jpeg".toMediaType())
             val part = MultipartBody.Part.createFormData("file", "image.jpg", requestBody)
-            fridgeApiService.uploadReceiptImage(part)
+            fridgeApiService.uploadReceiptImage(part, NewerCategories.queryValue())
                 .requireData("uploadReceipt").map { it.toEntity() }
         }
 }

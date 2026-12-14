@@ -36,6 +36,8 @@ class FreshFoodCatalog(
      * name is not in it (the dictionary value then applies).
      * - Spaces and quantities ("300g", "30구", "한모") are ignored; the name itself is kept as given.
      * - A name with 냉동 gets the freezer time, and no match when the food has none.
+     * - frozenHours carries the freezer time (null when the food has none), so the app can move the food
+     *   to the freezer later.
      */
     fun match(itemName: String): LocalFoodEntity? {
         if (itemName.isBlank()) return null
@@ -43,9 +45,11 @@ class FreshFoodCatalog(
         val food = byKey[key(itemName)]
             ?: if (frozen) byKey[key(itemName.replace(FROZEN_WORD, " "))] else null
         if (food == null) return null
-        if (!frozen) return LocalFoodEntity(itemName, categoryIdForApp(food.categoryId), food.shelfLifeHours)
+        if (!frozen) {
+            return LocalFoodEntity(itemName, categoryIdForApp(food.categoryId), food.shelfLifeHours, food.frozenShelfLifeHours)
+        }
         val frozenHours = food.frozenShelfLifeHours ?: return null
-        return LocalFoodEntity(itemName, categoryIdForApp(food.categoryId), frozenHours)
+        return LocalFoodEntity(itemName, categoryIdForApp(food.categoryId), frozenHours, frozenHours)
     }
 
     /** Fresh foods whose names start with the query, ignoring spaces (as FoodDao does), shortest first. */
@@ -59,9 +63,9 @@ class FreshFoodCatalog(
     }
 
     /**
-     * Same rule as the server's FoodCategory.idForApp: until the app turns on categories 18-22, they are
-     * sent as their older category (vegetables and fruits → Others, eggs → Dairy, alcohol → Beverages,
-     * baby food → Health).
+     * Same rule as the server's FoodCategory.idForApp. Vegetables (18) and fruits (19) are shown by the app
+     * and kept; until the app turns on categories 20-22, they are sent as their older category
+     * (eggs → Dairy, alcohol → Beverages, baby food → Health).
      */
     fun categoryIdForApp(categoryId: Int): Int =
         if (extendedCategories) categoryId else OLDER_CATEGORY[categoryId] ?: categoryId
@@ -71,7 +75,7 @@ class FreshFoodCatalog(
 
         private const val FROZEN_WORD = "냉동"
 
-        private val OLDER_CATEGORY = mapOf(18 to 1, 19 to 1, 20 to 6, 21 to 2, 22 to 8)
+        private val OLDER_CATEGORY = mapOf(20 to 6, 21 to 2, 22 to 8)
 
         // Same pattern as the server's FreshFoodCatalog.QUANTITY: "500g", "1.5kg", "30구", "1단", "한모"
         private val QUANTITY = Regex(
