@@ -162,6 +162,23 @@ class EditFoodViewModelTest {
     }
 
     @Test
+    fun `a saved frozen product moved to the fridge keeps its date and asks for a check`() {
+        // The dictionary's one value for a packaged product is its label life (here frozen), not a fridge time
+        fakeFoodRepository.initializeLocalFoods(listOf(LocalFood("비비고 왕교자", 7, 6480)))
+        val saved = FoodModel(
+            id = "food-4", fridgeId = "fridge", itemName = "비비고 왕교자", expiryDate = "20270601",
+            categoryId = 7, createdAt = "20261108", storage = Storage.FREEZER
+        )
+        viewModel.initializeFood(saved, isEditMode = true)
+        mainDispatcherRule.advance()
+
+        viewModel.changeStorage(Storage.FRIDGE)
+
+        assertEquals("20270601", viewModel.food.value!!.expiryDate)
+        assertTrue(viewModel.food.value!!.needsDateCheck)
+    }
+
+    @Test
     fun `a date the user or a suggestion sets no longer needs a check`() {
         val saved = FoodModel(
             id = "food-3", fridgeId = "fridge", itemName = "왕교자", expiryDate = "20270601",

@@ -31,6 +31,16 @@ class ReceiptMapperTest {
     }
 
     @Test
+    fun `a product frozen only by its name keeps its time as the freezer time, never as a fridge time`() {
+        // The server named no storage; 냉동 in the name puts it in the freezer, so its hours are freezer hours
+        val food = listOf(receipt("냉동만두", shelfLifeHours = 6480)).toUploadFoods(today).single()
+
+        assertEquals(Storage.FREEZER, food.storage)
+        assertNull(food.shelfLifeHours)
+        assertEquals(6480, food.frozenShelfLifeHours)
+    }
+
+    @Test
     fun `미매칭 항목은 오늘 날짜로 두고 소비기한 입력 필요로 표시해야 한다`() {
         val food = listOf(receipt("삼다수", shelfLifeHours = null, id = null)).toUploadFoods(today).single()
 

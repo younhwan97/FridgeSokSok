@@ -29,13 +29,13 @@ internal fun List<Receipt>.toUploadFoods(today: LocalDate = LocalDate.now()): Li
 
             val storage = item.storage
                 ?: if (item.itemName.contains(FROZEN_WORD)) Storage.FREEZER else Storage.FRIDGE
-            // 서버가 냉동으로 맞춘 항목은 shelfLifeHours 가 이미 냉동 시간이고, 냉장 시간은 알 수 없음
-            val frozenHours = if (item.storage == Storage.FREEZER) {
+            // 냉동으로 시작하는 항목(서버가 냉동으로 맞췄거나 이름에 냉동)은 shelfLifeHours 가 이미 냉동 시간이고, 냉장 시간은 알 수 없음
+            val frozenHours = if (storage == Storage.FREEZER) {
                 item.frozenShelfLifeHours ?: shelfLifeHours
             } else {
                 item.frozenShelfLifeHours
             }
-            val usualHours = if (item.storage == Storage.FREEZER) null else shelfLifeHours
+            val usualHours = if (storage == Storage.FREEZER) null else shelfLifeHours
 
             FoodModel(
                 id = UUID.randomUUID().toString(),
