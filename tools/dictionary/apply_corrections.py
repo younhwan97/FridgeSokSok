@@ -73,22 +73,32 @@ def self_test():
     shipped = sorted(HERE.glob("*-corrections.csv"))
     assert shipped, "no corrections file"
     olds = set()
+    # The only rows that get longer: Snacks (category 16) rows the chilled list had shortened and the
+    # frozen-rule list puts back, because the registry first registers the name as 과자, 캔디류 or 추잉껌
+    # (build_frozen_rule.py). They are kept, as the chilled list wrote them, in chilled-2026-12-snacks.csv.
+    with open(HERE / "chilled-2026-12-snacks.csv", encoding="utf-8", newline="") as f:
+        put_back = {(name, category, new, old) for name, category, old, new in list(csv.reader(f))[1:]}
+    longer = set()
     for path in shipped:
         for (name, category, old), new in read_corrections([path]).items():
-            # Snacks (category 16) are not chilled foods: the rows the chilled list shortened were put back
-            # by the frozen-rule list (product lead, 15 Dec 2026). Every other correction only shortens.
-            if category.strip() == "16":
-                assert path.name != "chilled-2026-12-corrections.csv", f"{name}: Snacks are not in the chilled list"
-                assert int(new) > int(old), f"{name}: a Snacks row only goes back to its longer value"
+            if int(new) > int(old):
+                assert (name, category, old, new) in put_back, f"{name}: only a put-back snack row gets longer"
+                longer.add((name, category, old, new))
             else:
                 assert 24 <= int(new) < int(old), f"{name}: a correction only shortens, and never below a day"
             assert "냉동" not in name, f"{name}: names that say 냉동 stay as they are"
             assert (name, category, new) not in olds, f"{name}: a list must not undo an earlier one"
             olds.add((name, category, old))
-    chained = "\ufeff순대,720,14\r\n초코파이,360,16\r\n"
+    assert longer == put_back, "every row of chilled-2026-12-snacks.csv is put back, and nothing else"
+    chained = "\ufeff순대,720,14\r\n호박약과,4320,16\r\n"
     once = apply_all(chained, shipped)
-    assert once[0] == "\ufeff순대,144,14\r\n초코파이,4320,16\r\n", once[0]
+    assert once[0] == "\ufeff순대,144,14\r\n호박약과,8640,16\r\n", once[0]
     assert apply_all(once[0], shipped)[2] == 0, "a second run changes nothing"
+    # Category 16 also holds 떡 and bakery. Fresh 떡 keeps its day, whether the dictionary is the one before
+    # the chilled list or the one 1.10 shipped: a frozen product's 180 or 362 days on it is a food-safety error.
+    fresh = "\ufeff콩떡,24,16\r\n모찌,24,16\r\n흰찹쌀떡,24,16\r\n피자바게트,48,16\r\n"
+    for before in ("\ufeff콩떡,4320,16\r\n모찌,8688,16\r\n흰찹쌀떡,8760,16\r\n피자바게트,8760,16\r\n", fresh):
+        assert apply_all(before, shipped)[0] == fresh, apply_all(before, shipped)[0]
     print("all checks passed")
 
 
