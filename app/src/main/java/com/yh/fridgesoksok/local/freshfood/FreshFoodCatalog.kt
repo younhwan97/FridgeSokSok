@@ -86,7 +86,10 @@ class FreshFoodCatalog(
         private val SPACE = Regex("\\s+")
 
         private fun key(name: String): String =
-            name.replace(QUANTITY, " ").trim().replace(SPACE, "")
+            stripQuantities(name).trim().replace(SPACE, "")
+
+        /** The name with quantities ("500g", "30구", "한모") replaced by a space, as the server's stripQuantities. */
+        internal fun stripQuantities(name: String): String = name.replace(QUANTITY, " ")
 
         /** A header line, then "name\tcategory\thours\tfrozen hours" lines. Malformed lines are skipped. */
         fun parse(tsv: String, extendedCategories: Boolean): FreshFoodCatalog {

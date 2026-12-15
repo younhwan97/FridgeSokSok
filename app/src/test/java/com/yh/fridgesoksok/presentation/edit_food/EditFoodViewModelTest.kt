@@ -401,4 +401,58 @@ class EditFoodViewModelTest {
         assertEquals(Storage.FREEZER, viewModel.food.value!!.storage)
         assertTrue("still 변경하기, not 식품 추가하기", viewModel.isEditMode.value)
     }
+
+    @Test
+    fun `a saved food in the freezer with a freezer time gets its fridge date when moved out`() {
+        fakeFoodRepository.initializeLocalFoods(listOf(LocalFood("김치만두", 7, 120, frozenHours = 6480, usuallyFrozen = true)))
+        val added = LocalDate.now().minusDays(1)
+        val saved = FoodModel(
+            id = "food-7", fridgeId = "fridge", itemName = "김치만두", expiryDate = dateIn(6480, added),
+            categoryId = 7, createdAt = added.format(DateFormatter.yyyyMMdd), storage = Storage.FREEZER
+        )
+        viewModel.initializeFood(saved, isEditMode = true)
+        mainDispatcherRule.advance()
+
+        viewModel.changeStorage(Storage.FRIDGE)
+
+        assertEquals(dateIn(120, added), viewModel.food.value!!.expiryDate)
+        assertFalse(viewModel.food.value!!.needsDateCheck)
+
+        viewModel.changeStorage(Storage.FREEZER)
+        assertEquals(dateIn(6480, added), viewModel.food.value!!.expiryDate)
+    }
+
+    @Test
+    fun `a saved food only registered frozen gets no fridge time from its equal freezer time`() {
+        fakeFoodRepository.initializeLocalFoods(listOf(LocalFood("비비고 왕교자", 7, 6480, frozenHours = 6480, usuallyFrozen = true)))
+        val saved = FoodModel(
+            id = "food-8", fridgeId = "fridge", itemName = "비비고 왕교자", expiryDate = "20270601",
+            categoryId = 7, createdAt = "20261108", storage = Storage.FREEZER
+        )
+        viewModel.initializeFood(saved, isEditMode = true)
+        mainDispatcherRule.advance()
+
+        viewModel.changeStorage(Storage.FRIDGE)
+
+        assertEquals("20270601", viewModel.food.value!!.expiryDate)
+        assertTrue(viewModel.food.value!!.needsDateCheck)
+    }
+
+    @Test
+    fun `picking a kind sold frozen while editing a saved fridge food moves it to the freezer and keeps its suggestion`() {
+        val saved = FoodModel(
+            id = "food-9", fridgeId = "fridge", itemName = "만두", expiryDate = "20270101",
+            categoryId = 7, createdAt = "20261201", storage = Storage.FRIDGE, suggestedStorage = Storage.FRIDGE
+        )
+        viewModel.initializeFood(saved, isEditMode = true)
+        mainDispatcherRule.advance()
+
+        viewModel.selectSuggestion(
+            LocalFoodModel(itemName = "김치만두", categoryId = 7, hours = 120, frozenHours = 6480, usuallyFrozen = true)
+        )
+
+        assertEquals(Storage.FREEZER, viewModel.food.value!!.storage)
+        assertEquals(dateIn(6480), viewModel.food.value!!.expiryDate)
+        assertEquals("a saved food keeps the suggestion it was saved with", Storage.FRIDGE, viewModel.food.value!!.suggestedStorage)
+    }
 }

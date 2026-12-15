@@ -34,8 +34,8 @@ class LocalFoodDataSourceImplTest {
     }
 
     private val frozenTimes = FrozenFoodTimes.parse(
-        "김치만두\t6480\n치즈떡\t8640\n비비고왕교자\t6480\n삼겹살\t9999\n냉동김치만두\t6480\n이상한만두\t24\n",
-        "만두\t찐만두,손만두\n교자\t\n"
+        "김치만두\t6480\t1\n치즈떡\t8640\n비비고왕교자\t6480\t1\n삼겹살\t9999\n냉동김치만두\t6480\t1\n이상한만두\t24\t1\n",
+        "ending\texcept\n만두\t찐만두|손만두\n교자\t\n"
     )
 
     @Test

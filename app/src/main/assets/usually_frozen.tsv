@@ -1,0 +1,17 @@
+# Name endings of foods nearly always sold frozen (product lead, 15 Dec 2026; adding one is the product lead's call).
+# A receipt line or typed name that ends in one of these, does not say 냉장, and has a frozen value in the registry
+# arrives as 냉동 with the freezer time. Raw meat, fish, 떡 and bakery are never listed: a frozen date on a chilled
+# pack is a food-safety error. Tab-separated: the ending, then longer endings it does not cover, split by |.
+# Read by service/receipt/UsuallyFrozen.java and tools/shelf-life/fix_app_dictionary.py; the app copies this file.
+ending	except
+만두	찐만두|손만두
+교자	
+볶음밥	
+돈까스	
+돈가스	
+너겟	
+핫도그	
+감자튀김	
+피자	
+치즈스틱	
+탕수육	

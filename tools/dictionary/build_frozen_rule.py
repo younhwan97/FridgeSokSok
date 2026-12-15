@@ -7,19 +7,34 @@ Python copy of the receipt rule (SokSokServer tools/shelf-life/fix_app_dictionar
   tools/dictionary/frozen-rule-2026-12-corrections.csv   name,categoryId,old_hours,new_hours
     - every name the registry also has gets the receipt rule's value (ShelfLifeMatcher.pick, not frozen),
       not only the names beyond the chilled limit: 순대 720 -> 144. Only ever shorter, never below a day.
-    - Snacks (category 16) rows the chilled list had shortened go back to their old value (--snacks-from
-      names the list they are read from; they are then removed from that list by hand).
-  app/src/main/assets/frozen_hours.tsv                    name without spaces <TAB> freezer hours
-    - the registry's frozen value of a dictionary name (the frozen branch of ShelfLifeMatcher.pick: the lower
-      quartile of the products labelled frozen, else of those beyond the chilled limit), where it is longer
-      than the name's corrected dictionary value; for a name that ends as frozen_name_endings.tsv lists, also
-      where it equals it (the name is only registered frozen).
+    - Snacks (category 16) rows the chilled list had shortened (--snacks-from names the list they are read
+      from: chilled-2026-12-snacks.csv, the rows taken out of the chilled list) go back to their old value:
+      snacks are not chilled foods (초코파이 15 days -> 180). The exception is a row the receipt rule gives
+      less than a week (PERISHABLE_HOURS): category 16 also holds 떡 and fresh bakery (흑미찹쌀떡, 2 days),
+      which makers register with a life of days and which must not get months back. No other Snacks row
+      is touched.
+    - held back: a row of a shelf-stable category (HOLD_CATEGORIES) that the rule would make ten times
+      shorter or more (HOLD_RATIO) keeps the value the live app has, because there the rule's answer is
+      often a mistake (고추가루 365 days -> 2, 보성녹차 720 -> 10, 스파게티 면 180 -> 10; reviewer's finding
+      on PR #20) and a date that short gets a good food deleted for users with auto-delete on. HELD_NAMES
+      adds names of other categories the product lead's date check calls wrong (구운 노가리, dried fish,
+      365 -> 7); hand-checked names in CONFIRMED are let through. Prepared foods of other categories are
+      not held: 김치전 360 days -> 5 is the chilled food's date, and the date check expects it. The held
+      rows are listed in frozen-rule-2026-12-held.csv for the product lead; each waits for a hand check
+      or for the server rule to be fixed.
+  app/src/main/assets/frozen_hours.tsv         name without spaces <TAB> freezer hours <TAB> 1 when preset
+    - the registry's frozen value of a dictionary name (the server's ShelfLifeMatcher.frozenValue: the lower
+      quartile of the products labelled frozen, else of those beyond the chilled limit whose text names no
+      storage), where it is longer than the name's corrected dictionary value. The third column marks the
+      names the server would preset to 냉동: the name ends as usually_frozen.tsv lists, does not say 냉장,
+      and the value is from products labelled frozen or is three months or more (arrives_frozen). For those
+      the value is also kept where it equals the dictionary's (the name is only registered frozen).
 
 Names that say 냉동, names the registry lacks, food-type names the receipt lookup refuses as unusual and
 lines that do not parse are left alone. Nothing here writes to initial.csv: apply_corrections.py does.
 
   python3 tools/dictionary/build_frozen_rule.py --registry registry.csv.gz --server ~/Projects/SokSokServer \\
-      --snacks-from chilled-2026-12-corrections.csv
+      --snacks-from chilled-2026-12-snacks.csv
 """
 import argparse
 import collections
@@ -33,35 +48,13 @@ HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parent.parent / "app" / "src" / "main" / "assets"
 SNACKS = "16"
 MIN_HOURS = 24
-
-
-def read_endings(path):
-    """[(ending, [exceptions])] from frozen_name_endings.tsv."""
-    endings = []
-    for line in Path(path).read_text(encoding="utf-8").splitlines():
-        if line.strip() and not line.startswith("#"):
-            parts = line.split("\t")
-            exceptions = [x for x in (parts[1].split(",") if len(parts) > 1 else []) if x]
-            endings.append((parts[0].strip(), exceptions))
-    return endings
-
-
-def usually_frozen(name, endings):
-    """The app's FrozenFoodTimes.isUsuallyFrozen: the name ends as a kind nearly always sold frozen."""
-    key = re.sub(r"\s+", "", name)
-    if "냉장" in key:
-        return False
-    return any(key.endswith(e) and not any(key.endswith(x) for x in ex) for e, ex in endings)
-
-
-def frozen_hours(rule, registered, limits):
-    """The frozen branch of ShelfLifeMatcher.pick, without its fall-back to every product: None when no
-    product of the name is labelled frozen or beyond the chilled limit."""
-    products = rule.same_food_as(registered, registered[0].food_type or "")
-    frozen = [p for p in products if rule.storage_of(p.food_type, p.text) == "냉동"]
-    long_lived = [p for p in products if not rule.can_be_chilled(p, limits)]
-    chosen = frozen or long_lived
-    return rule.lower_quartile(chosen).hours if chosen else None
+# Beverages, Canned, Sauces, Health, Instant, Noodle, Ingredients: mostly kept at room temperature
+HOLD_CATEGORIES = {"2", "4", "5", "8", "9", "12", "13"}
+HOLD_RATIO = 10
+HELD_NAMES = {"구운노가리"}
+# Hand check of 15 Dec 2026: fresh noodles, sold chilled, a few days
+PERISHABLE_HOURS = 7 * 24
+CONFIRMED = {"생우동", "생메밀면", "본고장생우동", "해밀생칼국수"}
 
 
 def usual_limits(rule, products):
@@ -103,24 +96,29 @@ def read_registry(rule, path, keys):
 
 
 def build(rule, lines, wanted, limits, usual, snack_undo, endings):
-    """Returns (corrections [(name, category, old, new)], freezer {key: hours}, counts)."""
+    """Returns (corrections [(name, category, old, new)], freezer {key: (hours, preset)}, held rows, counts)."""
     type_names = {re.sub(r"[\s.]", "", t) for t in usual}
-    corrections, final, counts = [], {}, collections.Counter()
+    corrections, held, final, names, counts = [], [], {}, {}, collections.Counter()
     for line in lines:
         parsed = rule.parse_line(line)
         if parsed is None:
             continue
         name, hours, category = parsed
-        name = name.lstrip("﻿")
+        name = name.lstrip("\ufeff")
         key = name.strip().replace(" ", "")
-        new = hours
-        undo = snack_undo.get((name, category, str(hours)))
         products = wanted.get(key)
-        if category.strip() == SNACKS:
+        undo = snack_undo.get((name, category, str(hours))) if category.strip() == SNACKS else None
+        new = hours
+        if not products or "냉동" in name:
+            pass
+        elif category.strip() == SNACKS:
             if undo is not None:
-                new = int(undo)
-                counts["snacks put back"] += 1
-        elif products and "냉동" not in name:
+                if rule.pick(products, limits).hours < PERISHABLE_HOURS:
+                    counts["snacks kept short: the receipt rule gives less than a week"] += 1
+                else:
+                    new = int(undo)
+                    counts["snacks put back"] += 1
+        else:
             chosen = rule.pick(products, limits)
             unusual = re.sub(r"[\s.]", "", name) in type_names and chosen.food_type in usual \
                 and chosen.hours > usual[chosen.food_type]
@@ -131,29 +129,38 @@ def build(rule, lines, wanted, limits, usual, snack_undo, endings):
             elif chosen.hours > hours:
                 counts["left: rule value longer"] += 1
             elif chosen.hours < hours:
-                new = chosen.hours
-                counts["shortened to the receipt rule's value"] += 1
+                if (category.strip() in HOLD_CATEGORIES or key in HELD_NAMES) and chosen.hours * HOLD_RATIO <= hours \
+                        and key not in CONFIRMED:
+                    held.append((name, category, hours, chosen.hours))
+                    counts["held: shelf-stable, ten times shorter or more"] += 1
+                else:
+                    new = chosen.hours
+                    counts["shortened to the receipt rule's value"] += 1
         if new != hours:
             corrections.append((name, category, hours, new))
         if key not in final or new < final[key]:
             final[key] = new
+            names[key] = name
     freezer = {}
     for key, hours in final.items():
         products = wanted.get(key)
         if not products or "냉동" in key:
             continue
-        value = frozen_hours(rule, products, limits)
-        if value is None:
+        kind = rule.usually_frozen(names[key], endings) and "냉장" not in key
+        frozen = rule.frozen_value(products, limits, any_food_type=kind)
+        if frozen is None:
             continue
-        if value > hours or (value == hours and usually_frozen(key, endings)):
-            freezer[key] = value
-    return corrections, freezer, counts
+        preset = kind and rule.arrives_frozen(frozen)
+        if frozen.hours > hours or (frozen.hours == hours and preset):
+            freezer[key] = (frozen.hours, preset)
+    return corrections, freezer, held, counts
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--registry", required=True)
-    ap.add_argument("--server", required=True, help="SokSokServer checkout (its tools/shelf-life is imported)")
+    ap.add_argument("--server", required=True,
+                    help="SokSokServer checkout with the frozen rule (its tools/shelf-life is imported)")
     ap.add_argument("--dictionary", default=str(ASSETS / "initial.csv"))
     ap.add_argument("--snacks-from", help="corrections list whose Snacks rows are put back")
     ap.add_argument("--out", default=str(HERE / "frozen-rule-2026-12-corrections.csv"))
@@ -176,8 +183,8 @@ def main():
             for name, category, old, new in rows:
                 if category.strip() == SNACKS:
                     snack_undo[(name, category, new)] = old
-    endings = read_endings(ASSETS / "frozen_name_endings.tsv")
-    corrections, freezer, counts = build(rule, lines, wanted, limits, usual, snack_undo, endings)
+    endings = rule.load_usually_frozen(str(ASSETS / "usually_frozen.tsv"))
+    corrections, freezer, held, counts = build(rule, lines, wanted, limits, usual, snack_undo, endings)
 
     with open(args.out, "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
@@ -185,12 +192,18 @@ def main():
         w.writerows(corrections)
     with open(args.freezer_out, "w", encoding="utf-8", newline="") as f:
         for key in sorted(freezer):
-            f.write(f"{key}\t{freezer[key]}\n")
+            hours, preset = freezer[key]
+            f.write(f"{key}\t{hours}\t1\n" if preset else f"{key}\t{hours}\n")
+    with open(Path(args.out).with_name(Path(args.out).name.replace("-corrections.csv", "-held.csv")),
+              "w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["name", "categoryId", "hours_kept", "rule_hours"])
+        w.writerows(held)
     print(f"dictionary names: {len(keys)}, in the registry: {len(wanted)}")
     print(f"corrections: {len(corrections)}, freezer times: {len(freezer)}")
     for what, n in sorted(counts.items()):
         print(f"  {what}: {n}")
-    preset = sum(1 for k in freezer if usually_frozen(k, endings))
+    preset = sum(1 for _, p in freezer.values() if p)
     print(f"  names preset to the freezer (frozen ending and a freezer time): {preset}")
     return 0
 

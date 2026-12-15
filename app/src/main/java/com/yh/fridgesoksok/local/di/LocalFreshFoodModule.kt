@@ -15,7 +15,7 @@ import javax.inject.Singleton
 private const val TAG = "FreshFoodCatalog"
 private const val FRESH_FOODS_FILE = "fresh_foods.tsv"
 private const val FROZEN_HOURS_FILE = "frozen_hours.tsv"
-private const val FROZEN_ENDINGS_FILE = "frozen_name_endings.tsv"
+private const val FROZEN_ENDINGS_FILE = "usually_frozen.tsv"
 
 @Module
 @InstallIn(SingletonComponent::class)
