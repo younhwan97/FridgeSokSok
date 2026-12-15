@@ -7,15 +7,15 @@ Python copy of the receipt rule (SokSokServer tools/shelf-life/fix_app_dictionar
   tools/dictionary/frozen-rule-2026-12-corrections.csv   name,categoryId,old_hours,new_hours
     - every name the registry also has gets the receipt rule's value (ShelfLifeMatcher.pick, not frozen),
       not only the names beyond the chilled limit: 순대 720 -> 144. Only ever shorter, never below a day.
-    - Snacks rows the chilled list had shortened (--snacks-from names the list they are read from:
-      chilled-2026-12-snacks.csv, the rows taken out of the chilled list) go back to their old value when
-      the registry's first registration of the name is a snack food type (the server's is_snack,
-      SNACK_FOOD_TYPES: 과자, 캔디류, 추잉껌; 호박약과 180 days -> 360), unless the receipt rule gives the
-      name less than a week (PERISHABLE_HOURS). The app's category 16 alone does not make a snack: it
-      also holds 떡, bakery, dried fish and jam, and a fresh 콩떡 or 모찌 (1 day) must not get a frozen
-      product's 180 or 362 days back (food-safety finding of the review of SokSokServer #149). Those
-      rows keep the receipt rule's value the chilled list gave them and stay in that list. No other
-      Snacks row is touched.
+    - Snacks (category 16) rows the chilled list had shortened (--snacks-from names the list they are read
+      from: chilled-2026-12-snacks.csv, the rows taken out of the chilled list) get the receipt rule's
+      value where that is longer, and never more than they had before the chilled list: 홍삼양갱 60 days
+      -> 360. Which names that is, is the server's call alone (fix_app_dictionary.pick, pick_snack): since
+      review round 2 of SokSokServer #149 only names mostly registered as 캔디류 or 추잉껌. Nothing here
+      goes by the app's category or by a food type: category 16 also holds 떡, bakery and dried fish, and
+      과자 holds macarons, and going by either gave fresh food a frozen product's date (콩떡 1 day -> 180,
+      모찌 1 -> 362, 황치즈마카롱 30 -> 150: food-safety findings of that review). Every other row of the
+      chilled list's Snacks rows stays in that list at its value. No other Snacks row is touched.
     - held back: a row of a shelf-stable category (HOLD_CATEGORIES) that the rule would make ten times
       shorter or more (HOLD_RATIO) keeps the value the live app has, because there the rule's answer is
       often a mistake (고추가루 365 days -> 2, 보성녹차 720 -> 10, 스파게티 면 180 -> 10; reviewer's finding
@@ -56,7 +56,6 @@ HOLD_CATEGORIES = {"2", "4", "5", "8", "9", "12", "13"}
 HOLD_RATIO = 10
 HELD_NAMES = {"구운노가리"}
 # Hand check of 15 Dec 2026: fresh noodles, sold chilled, a few days
-PERISHABLE_HOURS = 7 * 24
 CONFIRMED = {"생우동", "생메밀면", "본고장생우동", "해밀생칼국수"}
 
 
@@ -115,15 +114,14 @@ def build(rule, lines, wanted, limits, usual, snack_undo, endings):
         if not products or "냉동" in name:
             pass
         elif category.strip() == SNACKS:
-            if undo is None:
-                pass
-            elif not rule.is_snack(products[0]):
-                counts["Snacks category but no snack food type: kept at the chilled list's value"] += 1
-            elif rule.pick(products, limits).hours < PERISHABLE_HOURS:
-                counts["snacks kept short: the receipt rule gives less than a week"] += 1
-            else:
-                new = int(undo)
-                counts["snacks put back"] += 1
+            if undo is not None:
+                # never above the receipt answer, never above the value before the chilled list
+                target = min(int(undo), rule.pick(products, limits).hours)
+                if target > hours:
+                    new = target
+                    counts["snacks put back to the receipt rule's value"] += 1
+                else:
+                    counts["Snacks rows kept at the chilled list's value"] += 1
         else:
             chosen = rule.pick(products, limits)
             unusual = re.sub(r"[\s.]", "", name) in type_names and chosen.food_type in usual \
