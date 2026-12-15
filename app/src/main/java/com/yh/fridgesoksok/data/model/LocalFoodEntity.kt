@@ -6,7 +6,8 @@ data class LocalFoodEntity(
     val itemName: String,
     val categoryId: Int,
     val hours: Int,
-    val frozenHours: Int? = null
+    val frozenHours: Int? = null,
+    val usuallyFrozen: Boolean = false
 )
 
 fun LocalFood.toEntity(): LocalFoodEntity =
@@ -14,7 +15,8 @@ fun LocalFood.toEntity(): LocalFoodEntity =
         itemName = itemName,
         categoryId = categoryId,
         hours = hours,
-        frozenHours = frozenHours
+        frozenHours = frozenHours,
+        usuallyFrozen = usuallyFrozen
     )
 
 fun LocalFoodEntity.toDomain(): LocalFood =
@@ -22,5 +24,6 @@ fun LocalFoodEntity.toDomain(): LocalFood =
         itemName = itemName,
         categoryId = categoryId,
         hours = hours,
-        frozenHours = frozenHours
+        frozenHours = frozenHours,
+        usuallyFrozen = usuallyFrozen
     )

@@ -4,6 +4,8 @@ app/src/main/assets/initial.csv (name,hours,categoryId; UTF-8 with BOM, CRLF) is
 to it cannot travel in a commit. The corrections do: each line of a corrections file is
 name,categoryId,old_hours,new_hours, and a dictionary row changes only when its name, category and hours
 are exactly the old ones. Running it twice changes nothing more; every other byte of the file stays as it was.
+The lists are applied one after another in file-name order, so a later list starts from the values the earlier
+ones leave (chilled-2026-12: 순대 stays 720; frozen-rule-2026-12: 순대 720 -> 144).
 The old values stay in the corrections file, so any row can be put back by hand.
 
   python3 tools/dictionary/apply_corrections.py            # apply every corrections file here
@@ -29,6 +31,16 @@ def read_corrections(paths):
             for name, category, old, new in rows:
                 wanted[(name, category, old)] = new
     return wanted
+
+
+def apply_all(text, paths):
+    """Applies each list in turn. Returns (new text, corrections, rows changed, rows already at the target)."""
+    total = changed = done = 0
+    for path in paths:
+        wanted = read_corrections([path])
+        text, c, d = apply(text, wanted)
+        total, changed, done = total + len(wanted), changed + c, done + d
+    return text, total, changed, done
 
 
 def apply(text, wanted):
@@ -60,9 +72,23 @@ def self_test():
     assert apply(after, wanted) == (after, 0, 3), "a second run changes nothing"
     shipped = sorted(HERE.glob("*-corrections.csv"))
     assert shipped, "no corrections file"
-    for (name, category, old), new in read_corrections(shipped).items():
-        assert 24 <= int(new) < int(old), f"{name}: a correction only shortens, and never below a day"
-        assert "냉동" not in name, f"{name}: names that say 냉동 stay as they are"
+    olds = set()
+    for path in shipped:
+        for (name, category, old), new in read_corrections([path]).items():
+            # Snacks (category 16) are not chilled foods: the rows the chilled list shortened were put back
+            # by the frozen-rule list (product lead, 15 Dec 2026). Every other correction only shortens.
+            if category.strip() == "16":
+                assert path.name != "chilled-2026-12-corrections.csv", f"{name}: Snacks are not in the chilled list"
+                assert int(new) > int(old), f"{name}: a Snacks row only goes back to its longer value"
+            else:
+                assert 24 <= int(new) < int(old), f"{name}: a correction only shortens, and never below a day"
+            assert "냉동" not in name, f"{name}: names that say 냉동 stay as they are"
+            assert (name, category, new) not in olds, f"{name}: a list must not undo an earlier one"
+            olds.add((name, category, old))
+    chained = "\ufeff순대,720,14\r\n초코파이,360,16\r\n"
+    once = apply_all(chained, shipped)
+    assert once[0] == "\ufeff순대,144,14\r\n초코파이,4320,16\r\n", once[0]
+    assert apply_all(once[0], shipped)[2] == 0, "a second run changes nothing"
     print("all checks passed")
 
 
@@ -76,15 +102,14 @@ def main():
         self_test()
         return 0
 
-    wanted = read_corrections(sorted(HERE.glob("*-corrections.csv")))
     raw = Path(args.dictionary).read_bytes()
-    text, changed, done = apply(raw.decode("utf-8"), wanted)
+    text, total, changed, done = apply_all(raw.decode("utf-8"), sorted(HERE.glob("*-corrections.csv")))
     if args.check:
-        print(f"corrections: {len(wanted)}, applied: {done}, not applied yet: {changed}")
+        print(f"corrections: {total}, applied: {done}, not applied yet: {changed}")
         return 1 if changed else 0
     if changed:
         Path(args.dictionary).write_bytes(text.encode("utf-8"))
-    print(f"corrections: {len(wanted)}, rows changed now: {changed}, already done: {done}")
+    print(f"corrections: {total}, rows changed now: {changed}, already done: {done}")
     return 0
 
 

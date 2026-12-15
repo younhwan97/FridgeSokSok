@@ -321,4 +321,59 @@ class EditFoodViewModelTest {
         viewModel.selectSuggestion(LocalFoodModel(itemName = "서울우유", categoryId = 6, hours = 3360))
         assertEquals(null, viewModel.food.value!!.suggestedStorage)
     }
+
+    @Test
+    fun `a kind nearly always sold frozen arrives in the freezer and one tap gives the fridge date`() {
+        viewModel.initializeFood(null, isEditMode = false)
+
+        viewModel.selectSuggestion(
+            LocalFoodModel(itemName = "김치만두", categoryId = 7, hours = 120, frozenHours = 6480, usuallyFrozen = true)
+        )
+
+        var food = viewModel.food.value!!
+        assertEquals(Storage.FREEZER, food.storage)
+        assertEquals(Storage.FREEZER, food.suggestedStorage)
+        assertEquals(dateIn(6480), food.expiryDate)
+
+        viewModel.changeStorage(Storage.FRIDGE)
+        food = viewModel.food.value!!
+        assertEquals(dateIn(120), food.expiryDate)
+        assertEquals(false, food.needsDateCheck)
+        assertEquals("the suggestion stays on screen", Storage.FREEZER, food.suggestedStorage)
+
+        viewModel.changeStorage(Storage.FREEZER)
+        assertEquals(dateIn(6480), viewModel.food.value!!.expiryDate)
+    }
+
+    @Test
+    fun `a packaged food with a freezer time moves its date to the freezer and back`() {
+        viewModel.initializeFood(null, isEditMode = false)
+
+        viewModel.selectSuggestion(LocalFoodModel(itemName = "치즈떡", categoryId = 3, hours = 24, frozenHours = 8640))
+
+        assertEquals(Storage.FRIDGE, viewModel.food.value!!.storage)
+        assertEquals(null, viewModel.food.value!!.suggestedStorage)
+        assertEquals(dateIn(24), viewModel.food.value!!.expiryDate)
+
+        viewModel.changeStorage(Storage.FREEZER)
+        assertEquals(dateIn(8640), viewModel.food.value!!.expiryDate)
+        viewModel.changeStorage(Storage.FRIDGE)
+        assertEquals(dateIn(24), viewModel.food.value!!.expiryDate)
+    }
+
+    @Test
+    fun `a food only registered frozen arrives in the freezer and asks for a check when moved out`() {
+        viewModel.initializeFood(null, isEditMode = false)
+
+        viewModel.selectSuggestion(
+            LocalFoodModel(itemName = "비비고 왕교자", categoryId = 7, hours = 6480, frozenHours = 6480, usuallyFrozen = true)
+        )
+        assertEquals(Storage.FREEZER, viewModel.food.value!!.storage)
+        assertEquals(dateIn(6480), viewModel.food.value!!.expiryDate)
+
+        viewModel.changeStorage(Storage.FRIDGE)
+
+        assertEquals("its one time is never a fridge time", dateIn(6480), viewModel.food.value!!.expiryDate)
+        assertEquals(true, viewModel.food.value!!.needsDateCheck)
+    }
 }

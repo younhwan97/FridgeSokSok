@@ -41,7 +41,9 @@ private const val KEY_SEEDED_VERSION = "seeded_food_csv_version"
 // initial.csv 의 값만 바뀌고 줄 수는 그대로면 개수 비교로는 알 수 없으므로, 값이 바뀔 때마다 이 숫자를 올림.
 // 기록된 숫자가 이보다 작은 설치본은 업데이트 후 첫 실행에서 사전을 다시 넣음 (기록이 없으면 1).
 // 2: 냉장 식품에 냉동 제품의 기한이 들어가 있던 5,398개 값 수정 (tools/dictionary/chilled-2026-12-corrections.csv)
-internal const val FOOD_DICTIONARY_REVISION = 2
+// 3: 등록 정보에 있는 모든 이름을 영수증 규칙의 값으로 맞춤 (순대 30일 → 6일), 과자류 349개는 원래 값으로
+//    (tools/dictionary/frozen-rule-2026-12-corrections.csv)
+internal const val FOOD_DICTIONARY_REVISION = 3
 private const val KEY_SEEDED_REVISION = "seeded_food_csv_revision"
 
 /** 사전을 다시 넣어야 하는지: 줄 수가 크게 다르거나, 설치본의 사전이 이전 revision 일 때 */
