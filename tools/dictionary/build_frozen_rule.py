@@ -18,10 +18,15 @@ Python copy of the receipt rule (SokSokServer tools/shelf-life/fix_app_dictionar
       chilled list's Snacks rows stays in that list at its value. No other Snacks row is touched.
     - held back: a row of a shelf-stable category (HOLD_CATEGORIES) that the rule would make ten times
       shorter or more (HOLD_RATIO) keeps the value the live app has, because there the rule's answer is
-      often a mistake (고추가루 365 days -> 2, 보성녹차 720 -> 10, 스파게티 면 180 -> 10; reviewer's finding
-      on PR #20) and a date that short gets a good food deleted for users with auto-delete on. HELD_NAMES
-      adds names of other categories the product lead's date check calls wrong (구운 노가리, dried fish,
-      365 -> 7); hand-checked names in CONFIRMED are let through. Prepared foods of other categories are
+      often a mistake (스파게티 면 180 days -> 10, 돈까스양념 360 -> 7; reviewer's finding on PR #20) and a
+      date that short gets a good food deleted for users with auto-delete on. HELD_NAMES adds names of
+      other categories the product lead's date check called wrong (구운 노가리); hand-checked names in
+      CONFIRMED are let through. The worst of these the server's rule now answers itself: its lone-value
+      guard (product lead, 15 Dec 2026; fix_app_dictionary.lone_values, fed here with
+      rule.long_keeping_types) sets one odd product aside in food types that keep for months, so
+      고추가루 (2 days by the rule before) gets 360, 피자소스 180, 구운 노가리 360 and 보성녹차 keeps 720;
+      they are corrections or untouched rows now, no longer held. What is still held is where the guard
+      does not apply (two products only, a deli or catch-all food type, a short value that says 냉장). Prepared foods of other categories are
       not held: 김치전 360 days -> 5 is the chilled food's date, and the date check expects it. The held
       rows are listed in frozen-rule-2026-12-held.csv for the product lead; each waits for a hand check
       or for the server rule to be fixed.
@@ -97,8 +102,10 @@ def read_registry(rule, path, keys):
     return everything, wanted
 
 
-def build(rule, lines, wanted, limits, usual, snack_undo, endings):
-    """Returns (corrections [(name, category, old, new)], freezer {key: (hours, preset)}, held rows, counts)."""
+def build(rule, lines, wanted, limits, usual, snack_undo, endings, long_keeping=frozenset()):
+    """Returns (corrections [(name, category, old, new)], freezer {key: (hours, preset)}, held rows, counts).
+    long_keeping: the food types that keep for months (rule.long_keeping_types), for the receipt rule's
+    lone-value guard: one odd product does not decide such a name (고추가루 "2일" among 83 of 180 days and more)."""
     type_names = {re.sub(r"[\s.]", "", t) for t in usual}
     corrections, held, final, names, counts = [], [], {}, {}, collections.Counter()
     for line in lines:
@@ -116,14 +123,14 @@ def build(rule, lines, wanted, limits, usual, snack_undo, endings):
         elif category.strip() == SNACKS:
             if undo is not None:
                 # never above the receipt answer, never above the value before the chilled list
-                target = min(int(undo), rule.pick(products, limits).hours)
+                target = min(int(undo), rule.pick(products, limits, long_keeping).hours)
                 if target > hours:
                     new = target
                     counts["snacks put back to the receipt rule's value"] += 1
                 else:
                     counts["Snacks rows kept at the chilled list's value"] += 1
         else:
-            chosen = rule.pick(products, limits)
+            chosen = rule.pick(products, limits, long_keeping)
             unusual = re.sub(r"[\s.]", "", name) in type_names and chosen.food_type in usual \
                 and chosen.hours > usual[chosen.food_type]
             if unusual:
@@ -188,7 +195,8 @@ def main():
                 if category.strip() == SNACKS:
                     snack_undo[(name, category, new)] = old
     endings = rule.load_usually_frozen(str(ASSETS / "usually_frozen.tsv"))
-    corrections, freezer, held, counts = build(rule, lines, wanted, limits, usual, snack_undo, endings)
+    corrections, freezer, held, counts = build(rule, lines, wanted, limits, usual, snack_undo, endings,
+                                               rule.long_keeping_types(everything))
 
     with open(args.out, "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
