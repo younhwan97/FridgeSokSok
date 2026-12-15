@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 FridgeSokSok is an Android application for managing fridge inventory and generating recipes. Built with Kotlin and Jetpack Compose, it follows Clean Architecture principles with MVVM presentation layer.
 
-- `compileSdk`/`targetSdk` 36 (Android 16), `minSdk` 26. Current release: versionCode 24 / versionName 1.10 (storage places, public since 15 Dec 2026); git is at versionCode 25 / 1.11 (frozen rule, not uploaded yet) (21 is 1.9, live on Play since 9 Dec 2026; 22 was a 1.9.1 build uploaded on 12 Dec 2026 before Lottie was pinned and replaced by 23); the next upload needs versionCode 24 or higher. Codes 1–23 are already used on Play, so every upload needs a versionCode above the highest one in Play Console's App bundle explorer, not just above the last one in git.
+- `compileSdk`/`targetSdk` 36 (Android 16), `minSdk` 26. Current release: versionCode 24 / versionName 1.10 (storage places, public since 15 Dec 2026); git is at versionCode 25 / 1.11 (frozen rule, not uploaded yet) (21 is 1.9, live on Play since 9 Dec 2026; 22 was a 1.9.1 build uploaded on 12 Dec 2026 before Lottie was pinned and replaced by 23); the next upload needs versionCode 25 or higher. Codes 1–24 are already used on Play, so every upload needs a versionCode above the highest one in Play Console's App bundle explorer, not just above the last one in git.
 - Work history and open tasks: `docs/WORKLOG-2026-11-08.md`.
 
 ## Build Commands
@@ -289,6 +289,7 @@ OnboardingScreen → LoginScreen → HomeScreen
 
 Cross-app navigation:
 - CameraScreen → UploadScreen → EditFoodScreen
+- EditFoodScreen's form (`edit_food/comp/EditFoodContent`) scrolls (`verticalScroll`), so the 수량 stepper stays reachable above the bottom button on short phones or with a larger display size (`EditFoodContentScrollTest`). A configuration change (dark mode, rotation, font size) re-runs the screen's `LaunchedEffect` with nothing left in the previous entry's `savedStateHandle`; `EditFoodViewModel.initializeFood` therefore keeps a food it already holds, so an open 변경하기 screen is not reset to a blank 식품 추가하기 form.
 - RecipeTab → RecipeDetailScreen
 ```
 
