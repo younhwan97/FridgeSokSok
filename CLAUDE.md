@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 FridgeSokSok is an Android application for managing fridge inventory and generating recipes. Built with Kotlin and Jetpack Compose, it follows Clean Architecture principles with MVVM presentation layer.
 
-- `compileSdk`/`targetSdk` 36 (Android 16), `minSdk` 26. Current release: versionCode 24 / versionName 1.10 (storage places, public since 15 Dec 2026); git is at versionCode 25 / 1.11 (frozen rule, not uploaded yet) (21 is 1.9, live on Play since 9 Dec 2026; 22 was a 1.9.1 build uploaded on 12 Dec 2026 before Lottie was pinned and replaced by 23); the next upload needs versionCode 25 or higher. Codes 1–24 are already used on Play, so every upload needs a versionCode above the highest one in Play Console's App bundle explorer, not just above the last one in git.
+- `compileSdk`/`targetSdk` 36 (Android 16), `minSdk` 26. Current release: versionCode 24 / versionName 1.10 (storage places, public since 15 Dec 2026); versionCode 25 / 1.11 (frozen rule, vegetables and fruits) was uploaded to Play production at 100% and sent for review on 15 Dec 2026 18:10 KST (21 is 1.9, live on Play since 9 Dec 2026; 22 was a 1.9.1 build uploaded on 12 Dec 2026 before Lottie was pinned and replaced by 23); the next upload needs versionCode 26 or higher. Codes 1–25 are already used on Play, so every upload needs a versionCode above the highest one in Play Console's App bundle explorer, not just above the last one in git.
 - Work history and open tasks: `docs/WORKLOG-2026-11-08.md`.
 
 ## Build Commands
