@@ -376,4 +376,29 @@ class EditFoodViewModelTest {
         assertEquals("its one time is never a fridge time", dateIn(6480), viewModel.food.value!!.expiryDate)
         assertEquals(true, viewModel.food.value!!.needsDateCheck)
     }
+
+    @Test
+    fun `a screen re-created by a configuration change keeps the food being edited`() {
+        // Dark mode, rotation or a font size change re-creates EditFoodScreen; its LaunchedEffect runs again
+        // with nothing left in the previous entry's savedStateHandle, so it calls initializeFood(null, false).
+        val saved = FoodModel(
+            id = "food-1",
+            itemName = "김치만두",
+            count = 2,
+            expiryDate = "2027-09-11",
+            categoryId = 7,
+            fridgeId = "fridge-1",
+            createdAt = "2026-12-15",
+            storage = Storage.FREEZER
+        )
+        viewModel.initializeFood(saved, isEditMode = true)
+        viewModel.renameFood("고기만두")
+
+        viewModel.initializeFood(null, isEditMode = false)
+
+        assertEquals("고기만두", viewModel.food.value!!.itemName)
+        assertEquals("food-1", viewModel.food.value!!.id)
+        assertEquals(Storage.FREEZER, viewModel.food.value!!.storage)
+        assertTrue("still 변경하기, not 식품 추가하기", viewModel.isEditMode.value)
+    }
 }

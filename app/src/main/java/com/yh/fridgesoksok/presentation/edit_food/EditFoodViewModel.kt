@@ -75,6 +75,10 @@ class EditFoodViewModel @Inject constructor(
      * @param isEditMode true: 기존 음식 수정, false: 새 음식 추가
      */
     fun initializeFood(food: FoodModel?, isEditMode: Boolean) {
+        // A configuration change (dark mode, rotation, font size) re-creates the screen and runs its
+        // LaunchedEffect again with nothing left to pass, while this ViewModel survives: keep what is open
+        if (_food.value != null) return
+
         _isEditMode.value = isEditMode
         _food.value = food ?: createDefaultFood()
 
