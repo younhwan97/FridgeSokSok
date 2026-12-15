@@ -76,7 +76,9 @@ class FreshFoodCatalogTest {
         val asset = File("src/main/assets/fresh_foods.tsv").readText()
         val real = FreshFoodCatalog.parse(asset, extendedCategories = false)
 
-        assertEquals(293, real.size)
+        // 296 since the server added 요거트, 요구르트 and 그릭요거트 (FoodKeeper) on 15 Dec 2026
+        assertEquals(296, real.size)
+        assertEquals(LocalFoodEntity("요거트", 6, 168, 720), real.match("요거트"))
         assertEquals(LocalFoodEntity("삼겹살", 11, 72, 2880), real.match("삼겹살"))
         assertEquals(LocalFoodEntity("두부", 17, 168, 3600), real.match("두부"))
         assertEquals(LocalFoodEntity("계란 30구", 6, 504), real.match("계란 30구"))

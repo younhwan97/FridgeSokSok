@@ -2,6 +2,7 @@ package com.yh.fridgesoksok.local.impl
 
 import com.yh.fridgesoksok.data.model.LocalFoodEntity
 import com.yh.fridgesoksok.local.freshfood.FreshFoodCatalog
+import com.yh.fridgesoksok.local.freshfood.FrozenFoodTimes
 import com.yh.fridgesoksok.local.model.FoodLocal
 import com.yh.fridgesoksok.local.room.dao.FoodDao
 import kotlinx.coroutines.runBlocking
@@ -29,7 +30,47 @@ class LocalFoodDataSourceImplTest {
     )
 
     private fun search(query: String, vararg rows: FoodLocal): List<LocalFoodEntity> = runBlocking {
-        LocalFoodDataSourceImpl(FakeFoodDao(rows.toList())) { catalog }.searchFoods(query)
+        LocalFoodDataSourceImpl(FakeFoodDao(rows.toList()), { catalog }, { frozenTimes }).searchFoods(query)
+    }
+
+    private val frozenTimes = FrozenFoodTimes.parse(
+        "김치만두\t6480\t1\n치즈떡\t8640\n비비고왕교자\t6480\t1\n삼겹살\t9999\n냉동김치만두\t6480\t1\n이상한만두\t24\t1\n",
+        "ending\texcept\n만두\t찐만두|손만두\n교자\t\n"
+    )
+
+    @Test
+    fun `a dictionary name with a freezer time carries it, and a kind sold frozen is marked`() {
+        val result = search("김치", row("김치만두", 7, 120), row("치즈떡", 3, 24))
+
+        assertEquals(
+            listOf(
+                LocalFoodEntity("김치만두", 7, 120, frozenHours = 6480, usuallyFrozen = true),
+                LocalFoodEntity("치즈떡", 3, 24, frozenHours = 8640, usuallyFrozen = false)
+            ),
+            result
+        )
+    }
+
+    @Test
+    fun `a name only registered frozen is marked with the same time as its freezer time`() {
+        assertEquals(
+            listOf(LocalFoodEntity("비비고 왕교자", 7, 6480, frozenHours = 6480, usuallyFrozen = true)),
+            search("비비고", row("비비고 왕교자", 7, 6480))
+        )
+    }
+
+    @Test
+    fun `freezer times do not touch fresh foods, names with 냉동 or a shorter value`() {
+        val result = search("x", row("삼겹살", 7, 8640), row("냉동 김치만두", 7, 6480), row("이상한 만두", 7, 120))
+
+        assertEquals(
+            listOf(
+                LocalFoodEntity("삼겹살", 11, 72, 2880),
+                LocalFoodEntity("냉동 김치만두", 7, 6480),
+                LocalFoodEntity("이상한 만두", 7, 120)
+            ),
+            result
+        )
     }
 
     private fun row(name: String, categoryId: Int, hours: Int) = FoodLocal(0, name, categoryId, hours)

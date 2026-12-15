@@ -75,6 +75,10 @@ class EditFoodViewModel @Inject constructor(
      * @param isEditMode true: 기존 음식 수정, false: 새 음식 추가
      */
     fun initializeFood(food: FoodModel?, isEditMode: Boolean) {
+        // A configuration change (dark mode, rotation, font size) re-creates the screen and runs its
+        // LaunchedEffect again with nothing left to pass, while this ViewModel survives: keep what is open
+        if (_food.value != null) return
+
         _isEditMode.value = isEditMode
         _food.value = food ?: createDefaultFood()
 
@@ -105,7 +109,9 @@ class EditFoodViewModel @Inject constructor(
             // 냉동실에 있는 포장 식품: 사전의 값 하나는 포장에 적힌 기간(대개 냉동 기준)이라 냉장 시간으로 쓰면 안 된다
             // (화면을 열 때 냉동이었으면, 조회가 끝나기 전에 사용자가 꺼냈더라도 마찬가지)
             val inFreezer = food.storage == Storage.FREEZER || current.storage == Storage.FREEZER
-            if (!frozenName && match.frozenHours == null && inFreezer) return@launch
+            // 냉동 시간이 사전 값과 같으면(냉동으로만 등록된 이름) 그 값도 냉장 시간으로 쓰지 않는다
+            val onlyFreezerTime = match.frozenHours == null || match.frozenHours <= match.hours
+            if (!frozenName && onlyFreezerTime && inFreezer) return@launch
             updateFoodField(
                 current.copy(
                     shelfLifeHours = if (frozenName) null else match.hours,
@@ -209,15 +215,21 @@ class EditFoodViewModel @Inject constructor(
      * (shelfLifeExpiryDate). A name with 냉동 moves the food to the freezer; in the freezer the date uses
      * the freezer time when the suggestion has one. Both times are kept for a later storage change.
      * The date now belongs to the storage on screen, so that storage becomes the one a later change is
-     * compared with. For a food not saved yet, a name with 냉동 is the app's suggested storage; other
+     * compared with. A kind nearly always sold frozen (usuallyFrozen: 김치만두, 볶음밥, 핫도그) arrives in the
+     * freezer with its freezer time, like a name with 냉동, and keeps its fridge time for the switch back.
+     * For a food not saved yet, a name with 냉동 or such a kind is the app's suggested storage; other
      * suggestions name no storage, so there is none.
      */
     fun selectSuggestion(suggestion: LocalFoodModel) {
         _food.value?.let { food ->
             val frozenName = suggestion.itemName.contains(FROZEN_WORD)
-            val storage = if (frozenName) Storage.FREEZER else food.storage
+            // 거의 냉동으로만 파는 종류(만두, 볶음밥 ...)는 냉동으로 추천한다. 한 번 눌러 냉장으로 바꾸면 냉장 날짜가 된다
+            val suggestsFreezer = frozenName || suggestion.usuallyFrozen
+            val storage = if (suggestsFreezer) Storage.FREEZER else food.storage
             // 냉동으로 두는 식품에 값이 하나뿐이면(이름에 냉동, 또는 냉동 시간이 없는 포장 식품) 그 값은 냉동 시간으로만 쓴다
-            val onlyFreezerTime = frozenName || (storage == Storage.FREEZER && suggestion.frozenHours == null)
+            // (냉동 시간이 사전 값과 같은 이름은 냉동으로만 등록된 식품이라 냉장 시간을 모른다)
+            val onlyFreezerTime = frozenName ||
+                (storage == Storage.FREEZER && (suggestion.frozenHours == null || suggestion.frozenHours <= suggestion.hours))
             val usualHours = if (onlyFreezerTime) null else suggestion.hours
             val frozenHours = if (onlyFreezerTime) suggestion.hours else suggestion.frozenHours
             val hours = (if (storage == Storage.FREEZER) frozenHours else usualHours) ?: suggestion.hours
@@ -234,7 +246,7 @@ class EditFoodViewModel @Inject constructor(
                     originalExpiryDate = null,
                     suggestedStorage = when {
                         _isEditMode.value -> food.suggestedStorage
-                        frozenName -> Storage.FREEZER
+                        suggestsFreezer -> Storage.FREEZER
                         else -> null
                     }
                 )
