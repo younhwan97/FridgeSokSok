@@ -21,10 +21,11 @@ class LocalFoodDataSourceImplTest {
 
     private val catalog = FreshFoodCatalog.parse(
         """
-        item_name	category_id	shelf_life_hours	frozen_shelf_life_hours
-        삼겹살	11	72	2880
-        새우	15	24	4320
-        두부	17	168	3600
+        item_name	category_id	shelf_life_hours	frozen_shelf_life_hours	storage
+        삼겹살	11	72	2880	냉장
+        새우	15	24	4320	냉장
+        두부	17	168	3600	냉장
+        양파	18	720	8640	실온
         """.trimIndent(),
         extendedCategories = false
     )
@@ -48,6 +49,18 @@ class LocalFoodDataSourceImplTest {
                 LocalFoodEntity("치즈떡", 3, 24, frozenHours = 8640, usuallyFrozen = false)
             ),
             result
+        )
+    }
+
+    @Test
+    fun `a fresh food kept at room temperature is marked, also for a dictionary row of that food`() {
+        assertEquals(
+            listOf(
+                LocalFoodEntity("양파", 18, 720, frozenHours = 8640, roomTemperature = true),
+                LocalFoodEntity("양파 1kg", 18, 720, frozenHours = 8640, roomTemperature = true),
+                LocalFoodEntity("양파링", 16, 4320)
+            ),
+            search("양파", row("양파 1kg", 16, 100), row("양파링", 16, 4320))
         )
     }
 

@@ -346,6 +346,79 @@ class EditFoodViewModelTest {
     }
 
     @Test
+    fun `a food kept at room temperature arrives as 실온 with its date and the user can still change it`() {
+        viewModel.initializeFood(null, isEditMode = false)
+
+        viewModel.selectSuggestion(
+            LocalFoodModel(itemName = "바나나", categoryId = 19, hours = 120, frozenHours = 2160, roomTemperature = true)
+        )
+
+        var food = viewModel.food.value!!
+        assertEquals(Storage.PANTRY, food.storage)
+        assertEquals(Storage.PANTRY, food.suggestedStorage)
+        assertEquals(dateIn(120), food.expiryDate)
+        assertEquals(false, food.needsDateCheck)
+
+        viewModel.changeStorage(Storage.FREEZER)
+        food = viewModel.food.value!!
+        assertEquals(Storage.FREEZER, food.storage)
+        assertEquals(dateIn(2160), food.expiryDate)
+        assertEquals("the suggestion stays on screen", Storage.PANTRY, food.suggestedStorage)
+
+        viewModel.changeStorage(Storage.PANTRY)
+        food = viewModel.food.value!!
+        assertEquals(dateIn(120), food.expiryDate)
+        assertEquals(false, food.needsDateCheck)
+
+        // 냉장 has no time of its own in the table: the date stays and the check is asked, as for a receipt item
+        viewModel.changeStorage(Storage.FRIDGE)
+        food = viewModel.food.value!!
+        assertEquals(Storage.FRIDGE, food.storage)
+        assertEquals(dateIn(120), food.expiryDate)
+        assertEquals(true, food.needsDateCheck)
+    }
+
+    @Test
+    fun `a room-temperature food named 냉동 goes to the freezer, not to 실온`() {
+        viewModel.initializeFood(null, isEditMode = false)
+
+        // What FreshFoodCatalog.match gives 냉동 바나나: the freezer time, no room-temperature mark
+        viewModel.selectSuggestion(LocalFoodModel(itemName = "냉동 바나나", categoryId = 19, hours = 2160, frozenHours = 2160))
+
+        assertEquals(Storage.FREEZER, viewModel.food.value!!.storage)
+        assertEquals(Storage.FREEZER, viewModel.food.value!!.suggestedStorage)
+        assertEquals(dateIn(2160), viewModel.food.value!!.expiryDate)
+    }
+
+    @Test
+    fun `picking another food after a room-temperature one does not keep 실온 as the suggestion`() {
+        viewModel.initializeFood(null, isEditMode = false)
+        viewModel.selectSuggestion(LocalFoodModel(itemName = "양파", categoryId = 18, hours = 720, frozenHours = 8640, roomTemperature = true))
+        assertEquals(Storage.PANTRY, viewModel.food.value!!.suggestedStorage)
+
+        viewModel.selectSuggestion(LocalFoodModel(itemName = "서울우유", categoryId = 6, hours = 3360))
+
+        assertNull(viewModel.food.value!!.suggestedStorage)
+    }
+
+    @Test
+    fun `a saved food keeps the suggestion it was saved with when a room-temperature name is picked`() {
+        val saved = FoodModel(
+            id = "food-1", itemName = "사과", count = 1, expiryDate = "2026-12-31", categoryId = 19,
+            fridgeId = "fridge-1", createdAt = "2026-12-01", suggestedStorage = Storage.FRIDGE
+        )
+        viewModel.initializeFood(saved, isEditMode = true)
+
+        viewModel.selectSuggestion(
+            LocalFoodModel(itemName = "바나나", categoryId = 19, hours = 120, frozenHours = 2160, roomTemperature = true)
+        )
+
+        assertEquals(Storage.PANTRY, viewModel.food.value!!.storage)
+        assertEquals(Storage.FRIDGE, viewModel.food.value!!.suggestedStorage)
+        assertEquals(dateIn(120), viewModel.food.value!!.expiryDate)
+    }
+
+    @Test
     fun `a packaged food with a freezer time moves its date to the freezer and back`() {
         viewModel.initializeFood(null, isEditMode = false)
 

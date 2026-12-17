@@ -2,10 +2,15 @@ package com.yh.fridgesoksok.presentation.home
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -18,6 +23,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -28,6 +37,7 @@ import com.yh.fridgesoksok.presentation.Screen
 import com.yh.fridgesoksok.presentation.SharedViewModel
 import com.yh.fridgesoksok.presentation.common.comp.BlockingLoadingOverlay
 import com.yh.fridgesoksok.presentation.common.comp.ConfirmDialog
+import com.yh.fridgesoksok.presentation.common.comp.Snackbar
 import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.KEY_FOOD
 import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.KEY_SOURCE
 import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.SOURCE_HOME
@@ -45,6 +55,8 @@ import com.yh.fridgesoksok.presentation.home.comp.HomeGeneratingRecipe
 import com.yh.fridgesoksok.presentation.home.comp.HomeNavGraph
 import com.yh.fridgesoksok.presentation.home.comp.HomeTopAppBar
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor1
+import com.yh.fridgesoksok.presentation.update.AppUpdateViewModel
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -53,7 +65,8 @@ import kotlinx.coroutines.withContext
 fun HomeScreen(
     navController: NavController,
     sharedViewModel: SharedViewModel,
-    homeViewModel: HomeViewModel = hiltViewModel()
+    homeViewModel: HomeViewModel = hiltViewModel(),
+    appUpdateViewModel: AppUpdateViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val systemUiController = rememberSystemUiController()
@@ -81,6 +94,8 @@ fun HomeScreen(
     // UI 상태
     var isFabExpanded by remember { mutableStateOf(false) }
     var showExpiryAlerts by remember { mutableStateOf(false) }
+    // A picked receipt photo is being opened (the upload screen comes next)
+    var isOpeningReceipt by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     // 중복처리 제어
@@ -94,12 +109,15 @@ fun HomeScreen(
     // 사진 선택기에서 이미 골랐으므로 확인 없이 바로 업로드 (디코딩은 메인 스레드를 막지 않도록 IO 에서)
     val launchGallery = rememberGalleryPickerLauncher { uri ->
         isFabExpanded = false
+        isOpeningReceipt = true
         scope.launch {
             val bitmap = withContext(Dispatchers.IO) { uriToBitmap(context, uri) }
             if (bitmap != null) {
                 // 공유 뷰모델 영수증 이미지 셋팅 후 Upload 화면으로 이동
                 sharedViewModel.setReceipt(bitmap)
                 navController.navigate(Screen.UploadScreen.route)
+            } else {
+                isOpeningReceipt = false
             }
         }
     }
@@ -113,6 +131,38 @@ fun HomeScreen(
                 ReceiptScanSource.CAMERA -> currentLaunchCamera()
                 ReceiptScanSource.GALLERY -> currentLaunchGallery()
             }
+        }
+    }
+
+    // In-app update (Play, flexible flow). Checked whenever the home screen comes to the front; Play's
+    // dialog is shown at most once a day, and never over a starting receipt scan or the recipe wait.
+    val updateDownloaded by appUpdateViewModel.updateDownloaded.collectAsStateWithLifecycle()
+    val updateSnackbarHostState = remember { SnackbarHostState() }
+    val updateLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { }
+    val isRecipeWait = recipeGenerationState == RecipeGenerationState.Loading
+    val canPromptUpdate by rememberUpdatedState(!isRecipeWait && !isOpeningReceipt && receiptNotice == null)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        // RESUMED: the home screen is the one on top (not the camera, upload or edit screens)
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            launch(start = CoroutineStart.UNDISPATCHED) {
+                appUpdateViewModel.updatePrompt.collect { info ->
+                    if (canPromptUpdate) appUpdateViewModel.startUpdate(info, updateLauncher)
+                }
+            }
+            appUpdateViewModel.onHomeOpened()
+        }
+    }
+    // Downloaded: "새 버전이 준비됐어요" with 다시 시작, until tapped; hidden during the recipe wait
+    val showUpdateSnackbar = updateDownloaded && !isRecipeWait
+    LaunchedEffect(showUpdateSnackbar) {
+        if (showUpdateSnackbar) {
+            val result = updateSnackbarHostState.showSnackbar(
+                message = context.getString(R.string.update_ready),
+                actionLabel = context.getString(R.string.update_restart),
+                duration = SnackbarDuration.Indefinite
+            )
+            if (result == SnackbarResult.ActionPerformed) appUpdateViewModel.completeUpdate()
         }
     }
 
@@ -190,6 +240,12 @@ fun HomeScreen(
                     navController.navigate(Screen.UploadScreen.route)
                 },
                 receiptRemaining = receiptRemaining
+            )
+        },
+        snackbarHost = {
+            Snackbar(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                snackBarHostState = updateSnackbarHostState
             )
         },
         containerColor = MaterialTheme.colorScheme.background

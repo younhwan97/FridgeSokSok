@@ -217,15 +217,22 @@ class EditFoodViewModel @Inject constructor(
      * The date now belongs to the storage on screen, so that storage becomes the one a later change is
      * compared with. A kind nearly always sold frozen (usuallyFrozen: 김치만두, 볶음밥, 핫도그) arrives in the
      * freezer with its freezer time, like a name with 냉동, and keeps its fridge time for the switch back.
-     * For a food not saved yet, a name with 냉동 or such a kind is the app's suggested storage; other
-     * suggestions name no storage, so there is none.
+     * A fresh food the server keeps at room temperature (roomTemperature: 감자, 양파, 바나나) arrives as 실온
+     * with the table's date, unless its name says 냉동; the user can still change it.
+     * For a food not saved yet, a name with 냉동, such a kind or such a fresh food is the app's suggested
+     * storage; other suggestions name no storage, so there is none.
      */
     fun selectSuggestion(suggestion: LocalFoodModel) {
         _food.value?.let { food ->
             val frozenName = suggestion.itemName.contains(FROZEN_WORD)
             // 거의 냉동으로만 파는 종류(만두, 볶음밥 ...)는 냉동으로 추천한다. 한 번 눌러 냉장으로 바꾸면 냉장 날짜가 된다
             val suggestsFreezer = frozenName || suggestion.usuallyFrozen
-            val storage = if (suggestsFreezer) Storage.FREEZER else food.storage
+            val suggestsPantry = !suggestsFreezer && suggestion.roomTemperature
+            val storage = when {
+                suggestsFreezer -> Storage.FREEZER
+                suggestsPantry -> Storage.PANTRY
+                else -> food.storage
+            }
             // 냉동으로 두는 식품에 값이 하나뿐이면(이름에 냉동, 또는 냉동 시간이 없는 포장 식품) 그 값은 냉동 시간으로만 쓴다
             // (냉동 시간이 사전 값과 같은 이름은 냉동으로만 등록된 식품이라 냉장 시간을 모른다)
             val onlyFreezerTime = frozenName ||
@@ -247,6 +254,7 @@ class EditFoodViewModel @Inject constructor(
                     suggestedStorage = when {
                         _isEditMode.value -> food.suggestedStorage
                         suggestsFreezer -> Storage.FREEZER
+                        suggestsPantry -> Storage.PANTRY
                         else -> null
                     }
                 )

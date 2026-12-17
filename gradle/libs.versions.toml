@@ -27,6 +27,8 @@ firebaseCrashlyticsPlugin = "3.0.4" # Firebase
 goolgeService = "4.4.3"             # Firebase
 coroutines = "1.9.0"                # Coroutines Test
 lottie = "6.6.2"                    # Lottie (for the Naver login SDK's progress dialog)
+playAppUpdate = "2.1.0"             # Google Play In-App Updates
+robolectric = "4.14.1"              # Unit tests only: Android classes for FakeAppUpdateManager
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -93,6 +95,12 @@ kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 
 # Lottie view library: pinned for the Naver login SDK (see app/build.gradle.kts)
 lottie = { group = "com.airbnb.android", name = "lottie", version.ref = "lottie"}
+
+# Google Play In-App Updates (flexible update prompt on the home screen)
+play-app-update-ktx = { group = "com.google.android.play", name = "app-update-ktx", version.ref = "playAppUpdate" }
+
+# Unit tests only (AppUpdateViewModelTest): Play's FakeAppUpdateManager needs real PendingIntents
+robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
