@@ -10,7 +10,7 @@ import com.yh.fridgesoksok.data.model.LocalFoodEntity
  * packaged product's value while a scanned one got this table's. Suggestions now follow the server's
  * rules (ShelfLifeMatcher, FreshFoodCatalog).
  *
- * Source: the item_name, category_id, shelf_life_hours and frozen_shelf_life_hours columns of
+ * Source: the item_name, category_id, shelf_life_hours, frozen_shelf_life_hours and storage columns of
  * SokSokServer src/main/resources/shelf-life/fresh_foods.tsv, copied to assets/fresh_foods.tsv (see CLAUDE.md).
  */
 class FreshFoodCatalog(
@@ -23,7 +23,9 @@ class FreshFoodCatalog(
         val categoryId: Int,
         val shelfLifeHours: Int,
         // Freezer time (a quality limit); null when FoodKeeper gives none (eggs, leafy greens)
-        val frozenShelfLifeHours: Int?
+        val frozenShelfLifeHours: Int?,
+        // The server keeps this food at room temperature (storage 실온: 감자, 양파, 바나나 ...)
+        val roomTemperature: Boolean = false
     )
 
     private val foods = foods.sortedBy { it.name.length }
@@ -38,6 +40,8 @@ class FreshFoodCatalog(
      * - A name with 냉동 gets the freezer time, and no match when the food has none.
      * - frozenHours carries the freezer time (null when the food has none), so the app can move the food
      *   to the freezer later.
+     * - roomTemperature marks a food the server keeps at 실온, so the screen can preset it; a name with 냉동
+     *   is never marked.
      */
     fun match(itemName: String): LocalFoodEntity? {
         if (itemName.isBlank()) return null
@@ -46,7 +50,13 @@ class FreshFoodCatalog(
             ?: if (frozen) byKey[key(itemName.replace(FROZEN_WORD, " "))] else null
         if (food == null) return null
         if (!frozen) {
-            return LocalFoodEntity(itemName, categoryIdForApp(food.categoryId), food.shelfLifeHours, food.frozenShelfLifeHours)
+            return LocalFoodEntity(
+                itemName,
+                categoryIdForApp(food.categoryId),
+                food.shelfLifeHours,
+                food.frozenShelfLifeHours,
+                roomTemperature = food.roomTemperature
+            )
         }
         val frozenHours = food.frozenShelfLifeHours ?: return null
         return LocalFoodEntity(itemName, categoryIdForApp(food.categoryId), frozenHours, frozenHours)
@@ -91,7 +101,13 @@ class FreshFoodCatalog(
         /** The name with quantities ("500g", "30구", "한모") replaced by a space, as the server's stripQuantities. */
         internal fun stripQuantities(name: String): String = name.replace(QUANTITY, " ")
 
-        /** A header line, then "name\tcategory\thours\tfrozen hours" lines. Malformed lines are skipped. */
+        // The server's word for room temperature (Storage.PANTRY.value)
+        private const val ROOM_TEMPERATURE = "실온"
+
+        /**
+         * A header line, then "name\tcategory\thours\tfrozen hours\tstorage" lines. Malformed lines are skipped;
+         * a line without the storage cell (the table before 1.12) is a food kept in the fridge.
+         */
         fun parse(tsv: String, extendedCategories: Boolean): FreshFoodCatalog {
             val foods = tsv.lineSequence()
                 .drop(1)
@@ -103,7 +119,8 @@ class FreshFoodCatalog(
                         name = cells[0].trim().takeIf { it.isNotEmpty() } ?: return@mapNotNull null,
                         categoryId = cells[1].trim().toIntOrNull() ?: return@mapNotNull null,
                         shelfLifeHours = cells[2].trim().toIntOrNull() ?: return@mapNotNull null,
-                        frozenShelfLifeHours = cells.getOrNull(3)?.trim()?.toIntOrNull()
+                        frozenShelfLifeHours = cells.getOrNull(3)?.trim()?.toIntOrNull(),
+                        roomTemperature = cells.getOrNull(4)?.trim() == ROOM_TEMPERATURE
                     )
                 }
                 .toList()
