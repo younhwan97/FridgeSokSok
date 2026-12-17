@@ -30,6 +30,8 @@
     <string name="error_open_browser">브라우저를 열 수 없어요 :(</string>
 
     <!-- 안내 메시지 (스낵바) -->
+    <string name="update_ready">새 버전이 준비됐어요</string>
+    <string name="update_restart">다시 시작</string>
     <string name="info_foods_added">식품 %1$d개를 냉장고에 넣었어요</string>
 
     <!-- 확인 다이얼로그 -->

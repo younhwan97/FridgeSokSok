@@ -33,8 +33,8 @@ android {
         applicationId = "com.yh.fridgesoksok"
         minSdk = 26
         targetSdk = 36
-        versionCode = 25
-        versionName = "1.11"
+        versionCode = 26
+        versionName = "1.12"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -233,4 +233,9 @@ dependencies {
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.messaging)
     implementation(libs.firebase.crashlytics)
+
+    // Google Play In-App Updates: the flexible update prompt on the home screen (presentation/update)
+    implementation(libs.play.app.update.ktx)
+    // Unit tests only: Play's FakeAppUpdateManager builds PendingIntents, which the stub android.jar cannot
+    testImplementation(libs.robolectric)
 }
