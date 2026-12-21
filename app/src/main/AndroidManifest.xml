@@ -52,6 +52,16 @@
             </intent-filter>
         </activity>
 
+        <!-- The Kakao bundle (v2-all) brings its friend picker's screens, which the app never opens (Kakao is
+             used for sign-in only). Started without the settings PickerClient adds, they crash with
+             "Picker is not set" (Crashlytics, 1.8 (20), Nov 2026), so they are left out of the app. -->
+        <activity
+            android:name="com.kakao.sdk.friend.core.view.FullPickerActivity"
+            tools:node="remove" />
+        <activity
+            android:name="com.kakao.sdk.friend.core.view.PopupPickerActivity"
+            tools:node="remove" />
+
         <activity
             android:name=".service.NaverLoginActivity"
             android:exported="false"
