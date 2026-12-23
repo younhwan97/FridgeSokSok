@@ -4,6 +4,7 @@ import com.yh.fridgesoksok.MainDispatcherRule
 import com.yh.fridgesoksok.common.Channel
 import com.yh.fridgesoksok.common.Resource
 import com.yh.fridgesoksok.data.repository.FakeUserRepository
+import com.yh.fridgesoksok.domain.usecase.ClearUserUseCase
 import com.yh.fridgesoksok.domain.usecase.CreateUserOnChannelUseCase
 import com.yh.fridgesoksok.domain.usecase.CreateUserOnServerUseCase
 import com.yh.fridgesoksok.domain.usecase.GetApiUsageUseCase
@@ -46,7 +47,8 @@ class LoginErrorHandlingTest {
             updateUserFcmTokenUseCase = UpdateUserFcmTokenUseCase(fakeUserRepository),
             getApiUsageUseCase = GetApiUsageUseCase(fakeUserRepository),
             updateApiUsageUseCase = UpdateApiUsageUseCase(fakeUserRepository),
-            loadUserUseCase = LoadUserUseCase(fakeUserRepository)
+            loadUserUseCase = LoadUserUseCase(fakeUserRepository),
+            clearUserUseCase = ClearUserUseCase(fakeUserRepository)
         )
     }
 

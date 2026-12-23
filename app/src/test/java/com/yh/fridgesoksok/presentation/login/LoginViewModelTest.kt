@@ -5,6 +5,7 @@ import com.yh.fridgesoksok.common.Channel
 import com.yh.fridgesoksok.common.LoginFailureReporter
 import com.yh.fridgesoksok.common.Resource
 import com.yh.fridgesoksok.data.repository.FakeUserRepository
+import com.yh.fridgesoksok.domain.usecase.ClearUserUseCase
 import com.yh.fridgesoksok.domain.usecase.CreateUserOnChannelUseCase
 import com.yh.fridgesoksok.domain.usecase.CreateUserOnServerUseCase
 import com.yh.fridgesoksok.domain.usecase.GetApiUsageUseCase
@@ -52,6 +53,7 @@ class LoginViewModelTest {
             getApiUsageUseCase = GetApiUsageUseCase(fakeUserRepository),
             updateApiUsageUseCase = UpdateApiUsageUseCase(fakeUserRepository),
             loadUserUseCase = LoadUserUseCase(fakeUserRepository),
+            clearUserUseCase = ClearUserUseCase(fakeUserRepository),
             failureReporter = failureReporter
         )
     }
@@ -122,6 +124,61 @@ class LoginViewModelTest {
     }
 
     @Test
+    fun `이어서 진행한 게스트의 기본 냉장고 조회를 서버가 거부하면 저장된 계정을 지우고 다음 시도는 계정을 새로 만든다`() {
+        fakeUserRepository.clearUser()
+        fakeUserRepository.defaultFridgeErrors += Resource.Error("HTTP 500", status = 500)
+        login(Channel.GUEST)
+        fakeUserRepository.defaultFridgeErrors += Resource.Error("HTTP 500", status = 500)
+
+        login(Channel.GUEST)
+
+        assertEquals(LoginState.Error, viewModel.state.value)
+        assertEquals(1, fakeUserRepository.channelCreateCallCount)
+        assertEquals("", fakeUserRepository.loadUser().accessToken)
+
+        login(Channel.GUEST)
+
+        assertEquals(LoginState.Success, viewModel.state.value)
+        assertEquals(2, fakeUserRepository.channelCreateCallCount)
+        assertEquals("fridge-1", fakeUserRepository.loadUser().defaultFridgeId)
+    }
+
+    @Test
+    fun `이어서 진행한 게스트의 기본 냉장고 조회가 네트워크 오류로 실패하면 저장된 계정을 그대로 둔다`() {
+        fakeUserRepository.clearUser()
+        fakeUserRepository.defaultFridgeErrors += Resource.Error("HTTP 500", status = 500)
+        login(Channel.GUEST)
+        val createdId = fakeUserRepository.loadUser().id
+        fakeUserRepository.defaultFridgeErrors += Resource.Error("offline", status = Resource.STATUS_NETWORK_ERROR)
+
+        login(Channel.GUEST)
+
+        assertEquals(LoginState.Error, viewModel.state.value)
+        assertEquals(createdId, fakeUserRepository.loadUser().id)
+
+        login(Channel.GUEST)
+
+        assertEquals(LoginState.Success, viewModel.state.value)
+        assertEquals(1, fakeUserRepository.channelCreateCallCount)
+        assertEquals(createdId, fakeUserRepository.loadUser().id)
+    }
+
+    @Test
+    fun `카카오 로그인은 서버에 요청하기 전에 저장된 미완료 게스트를 지운다`() {
+        fakeUserRepository.clearUser()
+        fakeUserRepository.defaultFridgeErrors += Resource.Error("HTTP 500", status = 500)
+        login(Channel.GUEST)
+        assertEquals("temp", fakeUserRepository.loadUser().accountType)
+
+        login(Channel.KAKAO)
+
+        assertEquals(LoginState.Success, viewModel.state.value)
+        // 서버에 카카오 사용자를 만드는 시점에는 게스트의 토큰이 저장돼 있지 않아야 한다
+        assertEquals("", fakeUserRepository.storedAccessTokenAtServerCreate)
+        assertEquals("KAKAO", fakeUserRepository.loadUser().accountType)
+    }
+
+    @Test
     fun `첫 시도에 성공하는 게스트 가입은 계정을 한 번만 만든다`() {
         fakeUserRepository.clearUser()
 
@@ -162,12 +219,35 @@ class LoginViewModelTest {
 
     @Test
     fun `게스트 계정 생성이 거부되면 guest_create 단계로 기록한다`() {
+        fakeUserRepository.channelLoginError = Resource.Error("HTTP 500", status = 500)
+
+        login(Channel.GUEST)
+
+        assertFalse(viewModel.isLoginInProgress.value)
+        assertEquals(listOf<Pair<String, Int?>>(STEP_GUEST_CREATE to 500), failureReporter.reports)
+    }
+
+    @Test
+    fun `요청 한도(429)로 거부된 게스트 계정 생성은 실패로 기록하지 않는다`() {
         fakeUserRepository.channelLoginError = Resource.Error("HTTP 429", status = 429)
 
         login(Channel.GUEST)
 
         assertFalse(viewModel.isLoginInProgress.value)
-        assertEquals(listOf<Pair<String, Int?>>(STEP_GUEST_CREATE to 429), failureReporter.reports)
+        assertEquals(LoginState.Error, viewModel.state.value)
+        assertTrue(failureReporter.reports.isEmpty())
+    }
+
+    @Test
+    fun `네트워크 오류로 실패한 게스트 계정 생성은 실패로 기록한다`() {
+        fakeUserRepository.channelLoginError = Resource.Error("offline", status = Resource.STATUS_NETWORK_ERROR)
+
+        login(Channel.GUEST)
+
+        assertEquals(
+            listOf<Pair<String, Int?>>(STEP_GUEST_CREATE to Resource.STATUS_NETWORK_ERROR),
+            failureReporter.reports
+        )
     }
 
     @Test

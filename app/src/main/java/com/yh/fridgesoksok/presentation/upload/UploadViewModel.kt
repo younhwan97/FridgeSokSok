@@ -151,9 +151,9 @@ class UploadViewModel @Inject constructor(
         uploadReceiptImageUseCase(image).onEach { result ->
             when (result) {
                 is Resource.Success -> {
-                    val receiptList = result.data
-                    if (!receiptList.isNullOrEmpty()) {
-                        val mappedFoods = receiptList.toUploadFoods()
+                    // 이름이 빈 항목은 매핑에서 빠지므로, 매핑한 뒤에 남은 항목이 있는지로 판단
+                    val mappedFoods = result.data.orEmpty().toUploadFoods()
+                    if (mappedFoods.isNotEmpty()) {
                         _newFoods.update { it + mappedFoods }
                         _receiptPreview.value = preview
                         clearPendingReceipt()
@@ -175,16 +175,15 @@ class UploadViewModel @Inject constructor(
                 is Resource.Error -> {
                     val isNetworkError = result.status == Resource.STATUS_NETWORK_ERROR
                     if (result.status == HTTP_TOO_MANY_REQUESTS) {
-                        // 횟수 소진은 다시 보내도 같은 결과이므로 안내만 하고 사진을 보관하지 않음
+                        // 횟수 소진은 다시 보내도 같은 결과이므로 안내만 하고 사진을 보관하지 않음 (예상된 결과라 실패로 기록하지 않음)
                         clearPendingReceipt()
                         _scanFailure.value = null
                         _errorMessage.emit(RECEIPT_QUOTA_EXCEEDED)
-                    } else {
-                        _scanFailure.value = if (isNetworkError) ScanFailure.NETWORK else ScanFailure.SERVER
-                    }
-                    if (isNetworkError) {
+                    } else if (isNetworkError) {
+                        _scanFailure.value = ScanFailure.NETWORK
                         scanFailureReporter.report(ScanFailureReporter.OUTCOME_NETWORK, null)
                     } else {
+                        _scanFailure.value = ScanFailure.SERVER
                         scanFailureReporter.report(ScanFailureReporter.OUTCOME_HTTP, result.status)
                     }
                     // 별도의 에러 스크린이 존재하지 않고, 재처리를 가능하도록 하기 위해 Success 세팅

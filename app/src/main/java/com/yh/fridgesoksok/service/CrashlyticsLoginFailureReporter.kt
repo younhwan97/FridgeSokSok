@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.service
 
+import com.google.firebase.crashlytics.CustomKeysAndValues
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.yh.fridgesoksok.common.LoginFailureReporter
 import javax.inject.Inject
@@ -15,11 +16,12 @@ class CrashlyticsLoginFailureReporter @Inject constructor() : LoginFailureReport
     override fun report(step: String, status: Int?) {
         // 기록 실패가 로그인 흐름에 영향을 주지 않도록 함
         runCatching {
-            FirebaseCrashlytics.getInstance().apply {
-                setCustomKey(KEY_LOGIN_STEP, step)
-                setCustomKey(KEY_LOGIN_STATUS, status ?: -1)
-                recordException(LoginFailureException(step, status))
-            }
+            // 키를 이 기록에만 붙임 (setCustomKey 는 세션 전체에 남아 이후의 다른 오류 기록에도 붙음)
+            val keys = CustomKeysAndValues.Builder()
+                .putString(KEY_LOGIN_STEP, step)
+                .putInt(KEY_LOGIN_STATUS, status ?: -1)
+                .build()
+            FirebaseCrashlytics.getInstance().recordException(LoginFailureException(step, status), keys)
         }
     }
 }
