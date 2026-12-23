@@ -38,6 +38,10 @@ class FakeUserRepository : UserRepository {
 
     // 테스트용 실패 주입 및 호출 횟수 기록
     var channelLoginError: Resource.Error<User>? = null
+    // 기본 냉장고 조회 실패 주입: 앞에서부터 하나씩 꺼내 실패시키고, 비면 성공
+    val defaultFridgeErrors = ArrayDeque<Resource.Error<Fridge>>()
+    var channelCreateCallCount = 0
+        private set
     var reissueError: Resource.Error<Token>? = null
     var validateCallCount = 0
         private set
@@ -108,16 +112,19 @@ class FakeUserRepository : UserRepository {
     }
 
     override fun createUserOnChannel(channel: Channel): Flow<Resource<User>> {
+        channelCreateCallCount++
         channelLoginError?.let { error -> return flow { emit(error) } }
+        // 실제 서버처럼 게스트는 accountType "temp", 기본 냉장고 id 없이 내려주고 로컬에는 저장하지 않는다
+        val isGuest = channel == Channel.GUEST
         val user = User(
             id = UUID.randomUUID().toString(),
             accessToken = "test-access-token",
             refreshToken = "test-refresh-token",
             username = "Test User",
-            accountType = channel.name,
-            defaultFridgeId = UUID.randomUUID().toString()
+            accountType = if (isGuest) "temp" else channel.name,
+            defaultFridgeId = if (isGuest) "" else UUID.randomUUID().toString()
         )
-        currentUser = user
+        if (!isGuest) currentUser = user
         return flow { emit(Resource.Success(user)) }
     }
 
@@ -144,6 +151,7 @@ class FakeUserRepository : UserRepository {
 
     override fun getUserDefaultFridge(accessToken: String): Flow<Resource<Fridge>> {
         defaultFridgeCallCount++
+        defaultFridgeErrors.removeFirstOrNull()?.let { error -> return flow { emit(error) } }
         val fridge = Fridge(
             id = "fridge-1",
             fridgeName = "My Fridge",

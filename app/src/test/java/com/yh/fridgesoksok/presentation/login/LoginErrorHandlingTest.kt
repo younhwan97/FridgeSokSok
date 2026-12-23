@@ -9,6 +9,7 @@ import com.yh.fridgesoksok.domain.usecase.CreateUserOnServerUseCase
 import com.yh.fridgesoksok.domain.usecase.GetApiUsageUseCase
 import com.yh.fridgesoksok.domain.usecase.GetLocalUserFcmTokenUseCase
 import com.yh.fridgesoksok.domain.usecase.GetUserDefaultFridgeUseCase
+import com.yh.fridgesoksok.domain.usecase.LoadUserUseCase
 import com.yh.fridgesoksok.domain.usecase.SaveUserUseCase
 import com.yh.fridgesoksok.domain.usecase.UpdateApiUsageUseCase
 import com.yh.fridgesoksok.domain.usecase.UpdateUserFcmTokenUseCase
@@ -44,7 +45,8 @@ class LoginErrorHandlingTest {
             getLocalUserFcmTokenUseCase = GetLocalUserFcmTokenUseCase(fakeUserRepository),
             updateUserFcmTokenUseCase = UpdateUserFcmTokenUseCase(fakeUserRepository),
             getApiUsageUseCase = GetApiUsageUseCase(fakeUserRepository),
-            updateApiUsageUseCase = UpdateApiUsageUseCase(fakeUserRepository)
+            updateApiUsageUseCase = UpdateApiUsageUseCase(fakeUserRepository),
+            loadUserUseCase = LoadUserUseCase(fakeUserRepository)
         )
     }
 

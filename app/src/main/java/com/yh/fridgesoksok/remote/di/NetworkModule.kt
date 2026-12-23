@@ -4,6 +4,7 @@ import android.content.Context
 import com.yh.fridgesoksok.BuildConfig
 import com.yh.fridgesoksok.remote.api.AuthApiService
 import com.yh.fridgesoksok.remote.api.FridgeApiService
+import com.yh.fridgesoksok.common.ResumedActivityTracker
 import com.yh.fridgesoksok.remote.api.KakaoApiService
 import com.yh.fridgesoksok.remote.api.NaverApiService
 import com.yh.fridgesoksok.remote.api.RequestHeaderInterceptor
@@ -86,7 +87,7 @@ internal object NetworkModule {
     @Singleton
     fun provideKakaoApiService(
         @ApplicationContext context: Context
-    ): KakaoApiService = KakaoApiService(context)
+    ): KakaoApiService = KakaoApiService(context) { ResumedActivityTracker.current }
 
     // Naver Api SERVER
     @Provides

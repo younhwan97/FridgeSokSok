@@ -22,6 +22,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
 import com.yh.fridgesoksok.presentation.Screen
+import com.yh.fridgesoksok.presentation.common.comp.BlockingLoadingOverlay
 import com.yh.fridgesoksok.presentation.common.comp.Snackbar
 import com.yh.fridgesoksok.presentation.login.comp.LoginAppLogo
 import com.yh.fridgesoksok.presentation.login.comp.LoginButtons
@@ -38,6 +39,7 @@ fun LoginScreen(
     val snackBarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val loginState by viewModel.state.collectAsStateWithLifecycle()
+    val isLoginInProgress by viewModel.isLoginInProgress.collectAsStateWithLifecycle()
 
     // 하단 바 색상 설정
     SideEffect {
@@ -93,5 +95,10 @@ fun LoginScreen(
                 .navigationBarsPadding(),
             snackBarHostState = snackBarHostState
         )
+    }
+
+    // 로그인 진행 중: 화면을 막고 진행 표시 (성공·실패·취소 시 해제)
+    if (isLoginInProgress) {
+        BlockingLoadingOverlay()
     }
 }

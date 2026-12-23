@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation
 
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -40,6 +42,9 @@ class MainActivity : ComponentActivity() {
         val restoredAfterProcessDeath = savedInstanceState != null && !hasBeenCreatedInProcess
         hasBeenCreatedInProcess = true
         super.onCreate(if (restoredAfterProcessDeath) null else savedInstanceState)
+        // 테마의 windowBackground(파랑)는 시작 창(아이콘 탭 직후)용. 앱 창은 화면 전환(페이드·슬라이드) 중
+        // 뒤가 비치므로 이전과 같은 밝은 배경으로 되돌린다.
+        window.setBackgroundDrawable(ColorDrawable(Color.WHITE))
         enableEdgeToEdge()
         setContent {
             FridgeSokSokTheme {

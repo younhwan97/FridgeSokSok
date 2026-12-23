@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.yh.fridgesoksok.R
 import com.yh.fridgesoksok.common.Channel
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor5
+import com.yh.fridgesoksok.presentation.theme.CustomGreyColor6
 
 @Composable
 fun LoginButtons(
@@ -88,7 +89,9 @@ fun OutlinedGuestLoginButton(
             .height(48.dp)
             .border(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outline,
+                // Was colorScheme.outline (#E7E8EF, 1.2:1 on white): the edge vanished and the
+                // only way in without Kakao or Naver read as a disabled button.
+                color = CustomGreyColor5,
                 shape = RoundedCornerShape(12.dp)
             )
             .clickable { onClick() },
@@ -98,7 +101,7 @@ fun OutlinedGuestLoginButton(
             text = stringResource(R.string.login_guest),
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.SemiBold,
-            color = CustomGreyColor5
+            color = CustomGreyColor6 // was CustomGreyColor5 (#A3A4AF, 2.5:1); #666874 is 5.6:1
         )
     }
 }

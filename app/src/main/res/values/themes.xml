@@ -1,7 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- Not translucent: a translucent launcher activity gets no starting window, so nothing shows
+         between the icon tap and the first Compose frame. The window background is the onboarding
+         screen's blue (CustomPrimaryColor), so the starting window matches the first screen. -->
     <style name="Theme.FridgeSokSok" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/splash_background</item>
+    </style>
+
+    <!-- NaverLoginActivity only: an invisible trampoline that hands over to the Naver SDK -->
+    <style name="Theme.FridgeSokSok.Translucent">
         <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
     </style>
 </resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same as CustomPrimaryColor (presentation/theme/Color.kt), the onboarding screen's background -->
+    <color name="splash_background">#3182F7</color>
+</resources>
