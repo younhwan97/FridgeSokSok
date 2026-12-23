@@ -8,6 +8,7 @@ import com.yh.fridgesoksok.common.Logger
 import com.yh.fridgesoksok.common.LoginFailureReporter
 import com.yh.fridgesoksok.common.Resource
 import com.yh.fridgesoksok.domain.model.ApiUsage
+import com.yh.fridgesoksok.domain.usecase.ClearUserUseCase
 import com.yh.fridgesoksok.domain.usecase.CreateUserOnChannelUseCase
 import com.yh.fridgesoksok.domain.usecase.CreateUserOnServerUseCase
 import com.yh.fridgesoksok.domain.usecase.GetApiUsageUseCase
@@ -60,6 +61,7 @@ class LoginViewModel @Inject constructor(
     private val getApiUsageUseCase: GetApiUsageUseCase,
     private val updateApiUsageUseCase: UpdateApiUsageUseCase,
     private val loadUserUseCase: LoadUserUseCase,
+    private val clearUserUseCase: ClearUserUseCase,
     private val failureReporter: LoginFailureReporter = LoginFailureReporter.None
 ) : ViewModel() {
 
@@ -89,7 +91,7 @@ class LoginViewModel @Inject constructor(
             val pendingGuest = pendingGuest()
             if (pendingGuest != null) {
                 Logger.i(TAG, "미완료 게스트 계정으로 이어서 진행")
-                getUserDefaultFridge(pendingGuest)
+                getUserDefaultFridge(pendingGuest, resumedGuest = true)
                 return
             }
         }
@@ -115,6 +117,8 @@ class LoginViewModel @Inject constructor(
                     if (userModel.accountType == GUEST_ACCOUNT_TYPE) {
                         savePendingGuest(userModel)
                     } else {
+                        // 저장해 둔 미완료 게스트의 토큰이 소셜 로그인 요청의 재시도에 쓰이지 않도록 먼저 지움
+                        if (pendingGuest() != null) clearStoredUser()
                         createUserOnServer(userModel)
                     }
                 }
@@ -132,6 +136,15 @@ class LoginViewModel @Inject constructor(
         UserModel.fromLocal(loadUserUseCase()).takeIf {
             it.isValid() && it.accountType == GUEST_ACCOUNT_TYPE && it.defaultFridgeId.isBlank()
         }
+
+    /**
+     * 로컬에 저장된 사용자 정보를 지움 (더 쓸 수 없는 미완료 게스트 계정을 버릴 때)
+     */
+    private suspend fun clearStoredUser() {
+        clearUserUseCase().collect { result ->
+            if (result is Resource.Error) Logger.e(TAG, "저장된 사용자 정보 삭제 실패")
+        }
+    }
 
     /**
      * 게스트 계정은 생성 직후 토큰을 로컬에 저장 (기본 냉장고 id 는 비워 둠 = 가입 미완료)
@@ -186,8 +199,9 @@ class LoginViewModel @Inject constructor(
 
     /**
      * 사용자의 기본 냉장고 정보 조회
+     * @param resumedGuest 저장해 둔 미완료 게스트 계정([pendingGuest])으로 이어서 진행하는 경우
      */
-    private fun getUserDefaultFridge(user: UserModel) {
+    private fun getUserDefaultFridge(user: UserModel, resumedGuest: Boolean = false) {
         getUserDefaultFridgeUseCase(user.accessToken).onEach { result ->
             when (result) {
                 is Resource.Success -> {
@@ -205,7 +219,14 @@ class LoginViewModel @Inject constructor(
                     saveUser(updatedUser)
                 }
 
-                is Resource.Error -> fail(STEP_DEFAULT_FRIDGE, "냉장고 정보 조회 실패: ${result.message}", result.status)
+                is Resource.Error -> {
+                    // 이어서 진행한 게스트 계정을 서버가 거부하면(HTTP 상태 코드) 저장해 둔 계정을 지워 다음 시도는 새로 시작
+                    // 네트워크 오류는 계정이 살아 있으므로 그대로 두고 다시 이어서 진행
+                    val status = result.status
+                    if (resumedGuest && status != null && status > 0) clearStoredUser()
+                    fail(STEP_DEFAULT_FRIDGE, "냉장고 정보 조회 실패: ${result.message}", status)
+                }
+
                 is Resource.Loading -> Unit
             }
         }.launchIn(viewModelScope)
@@ -330,8 +351,8 @@ class LoginViewModel @Inject constructor(
         _isLoginInProgress.value = false
         _state.value = LoginState.Error
 
-        // 사용자가 직접 취소한 것은 실패가 아니므로 기록하지 않음 (단계와 상태 코드만 기록)
-        if (status != Resource.STATUS_CANCELLED) {
+        // 사용자가 직접 취소한 것과 요청 한도 초과(429)는 예상된 결과이므로 기록하지 않음 (단계와 상태 코드만 기록)
+        if (status != Resource.STATUS_CANCELLED && status != HTTP_TOO_MANY_REQUESTS) {
             failureReporter.report(step, status)
         }
 

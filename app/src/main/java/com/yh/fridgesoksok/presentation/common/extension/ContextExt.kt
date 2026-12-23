@@ -27,7 +27,8 @@ fun launchAppSettings(context: Context) {
     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()).apply {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }.also {
-        context.startActivity(it)
+        // A phone without that settings page must not crash the app
+        runCatching { context.startActivity(it) }
     }
 }
 

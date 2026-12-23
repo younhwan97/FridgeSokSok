@@ -49,6 +49,9 @@ class FakeUserRepository : UserRepository {
         private set
     var defaultFridgeCallCount = 0
         private set
+    // createUserOnServer 가 호출된 시점에 로컬에 저장돼 있던 액세스 토큰 (호출 전이면 null)
+    var storedAccessTokenAtServerCreate: String? = null
+        private set
 
     override fun getServerStatus(): Flow<Resource<ServerStatus>> {
         val status = ServerStatus(
@@ -114,7 +117,7 @@ class FakeUserRepository : UserRepository {
     override fun createUserOnChannel(channel: Channel): Flow<Resource<User>> {
         channelCreateCallCount++
         channelLoginError?.let { error -> return flow { emit(error) } }
-        // 실제 서버처럼 게스트는 accountType "temp", 기본 냉장고 id 없이 내려주고 로컬에는 저장하지 않는다
+        // 실제 서버처럼 게스트는 accountType "temp", 기본 냉장고 id 없이 내려주고, 어느 채널이든 로컬에는 저장하지 않는다
         val isGuest = channel == Channel.GUEST
         val user = User(
             id = UUID.randomUUID().toString(),
@@ -124,11 +127,11 @@ class FakeUserRepository : UserRepository {
             accountType = if (isGuest) "temp" else channel.name,
             defaultFridgeId = if (isGuest) "" else UUID.randomUUID().toString()
         )
-        if (!isGuest) currentUser = user
         return flow { emit(Resource.Success(user)) }
     }
 
     override fun createUserOnServer(user: User): Flow<Resource<User>> {
+        storedAccessTokenAtServerCreate = loadUser().accessToken
         currentUser = user
         return flow { emit(Resource.Success(user)) }
     }

@@ -232,6 +232,25 @@ class UploadViewModelTest {
     }
 
     @Test
+    fun `a scan whose items all have blank names shows the empty-result state and keeps the picture`() {
+        fakeFoodRepository.setReceipts(listOf(milk.copy(itemName = " ")))
+
+        viewModel.scanReceipt(receiptImage)
+        mainDispatcherRule.advance()
+
+        assertEquals(ScanFailure.EMPTY, viewModel.scanFailure.value)
+        assertEquals(UploadState.Success, viewModel.state.value)
+        assertTrue(viewModel.newFoods.value.isEmpty())
+        assertEquals(listOf("empty" to 200), fakeScanFailureReporter.reports)
+
+        viewModel.retryScan()
+        mainDispatcherRule.advance()
+
+        assertEquals(2, fakeFoodRepository.receiptUploadCount)
+        assertSame(receiptImage, fakeFoodRepository.lastUploadedImage)
+    }
+
+    @Test
     fun `a scan without a connection shows the network state`() {
         fakeFoodRepository.receiptUploadError = Resource.STATUS_NETWORK_ERROR
 
@@ -272,6 +291,8 @@ class UploadViewModelTest {
         assertEquals(listOf(RECEIPT_QUOTA_EXCEEDED), messages)
         assertNull(viewModel.scanFailure.value)
         assertEquals(UploadState.Success, viewModel.state.value)
+        // Reaching the daily limit is an expected outcome, not a failure to count
+        assertTrue(fakeScanFailureReporter.reports.isEmpty())
 
         // Sending the same picture again would hit the same limit, so nothing is kept to retry
         viewModel.retryScan()
