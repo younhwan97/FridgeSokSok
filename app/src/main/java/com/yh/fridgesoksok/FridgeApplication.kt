@@ -7,6 +7,7 @@ import android.content.Context
 import com.google.firebase.FirebaseApp
 import com.kakao.sdk.common.KakaoSdk
 import com.navercorp.nid.NaverIdLoginSDK
+import com.yh.fridgesoksok.common.ResumedActivityTracker
 import dagger.hilt.android.HiltAndroidApp
 
 @HiltAndroidApp
@@ -14,6 +15,9 @@ class FridgeApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+
+        // 현재 화면의 Activity 추적 (카카오톡 앱 로그인은 Activity context 가 필요)
+        registerActivityLifecycleCallbacks(ResumedActivityTracker)
 
         // 카카오 API 키 셋팅
         KakaoSdk.init(this, BuildConfig.KAKAO_API_KEY)

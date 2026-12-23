@@ -21,7 +21,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.yh.fridgesoksok.R
-import com.yh.fridgesoksok.presentation.theme.CustomGreyColor5
+import com.yh.fridgesoksok.presentation.theme.CustomGreyColor6
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor7
 
 @Composable
@@ -40,7 +40,7 @@ fun LoginCenterContent() {
                     Text(
                         text = stringResource(R.string.login_welcome_message),
                         style = MaterialTheme.typography.bodyLarge,
-                        color = CustomGreyColor5
+                        color = CustomGreyColor6 // was CustomGreyColor5 (2.5:1 on white)
                     )
                 }
             }.map { it.measure(constraints) }

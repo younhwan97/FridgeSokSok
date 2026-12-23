@@ -12,9 +12,13 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 class KakaoApiService(
-    private val context: Context
+    private val appContext: Context,
+    // 현재 화면의 Activity (없으면 null). 카카오톡 앱 로그인은 Activity context 에서만 시작된다:
+    // Application context 로는 카카오톡 인텐트가 실패해 항상 카카오계정(웹) 로그인으로 넘어간다.
+    private val currentActivity: () -> Context? = { null }
 ) {
     suspend fun createUserOnKakao(): UserResponse = suspendCancellableCoroutine { continuation ->
+        val context = currentActivity() ?: appContext
 
         val callback: (OAuthToken?, Throwable?) -> Unit = { token, error ->
             if (error != null) {
