@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yh.fridgesoksok.presentation.model.FoodModel
+import com.yh.fridgesoksok.presentation.upload.ScanFailure
 
 @Composable
 fun UploadItemListSection(
@@ -24,7 +25,10 @@ fun UploadItemListSection(
     onDelete: (String) -> Unit,
     onIncrease: (String) -> Unit,
     onDecrease: (String) -> Unit,
-    onStorageChange: (String, Storage) -> Unit = { _, _ -> }
+    onStorageChange: (String, Storage) -> Unit = { _, _ -> },
+    scanFailure: ScanFailure? = null,
+    onRetryScan: () -> Unit = {},
+    onRetake: () -> Unit = {}
 ) {
     val listState = rememberLazyListState()
 
@@ -37,6 +41,18 @@ fun UploadItemListSection(
         contentPadding = PaddingValues(bottom = 20.dp),
         state = listState
     ) {
+        // 인식 실패 안내 (목록이 비어 있으면 화면 가운데, 직접 추가한 식품이 있으면 그 위에)
+        if (scanFailure != null) {
+            item(key = "scan_failure") {
+                UploadScanFailure(
+                    modifier = if (foods.isEmpty()) Modifier.fillParentMaxHeight() else Modifier,
+                    failure = scanFailure,
+                    onRetry = onRetryScan,
+                    onRetake = onRetake
+                )
+            }
+        }
+
         // 원본 영수증 (인식 결과와 비교)
         if (receiptPreview != null && foods.isNotEmpty()) {
             item(key = "receipt_preview") {
