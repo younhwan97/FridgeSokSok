@@ -1,27 +1,43 @@
 package com.yh.fridgesoksok.presentation.upload
 
+import com.yh.fridgesoksok.MainDispatcherRule
+import com.yh.fridgesoksok.common.Resource
 import com.yh.fridgesoksok.data.repository.FakeFoodRepository
 import com.yh.fridgesoksok.data.repository.FakeUserRepository
+import com.yh.fridgesoksok.domain.model.Receipt
 import com.yh.fridgesoksok.domain.model.Storage
 import com.yh.fridgesoksok.domain.model.User
 import com.yh.fridgesoksok.domain.usecase.AddFoodsUseCase
 import com.yh.fridgesoksok.domain.usecase.LoadUserUseCase
 import com.yh.fridgesoksok.domain.usecase.UploadReceiptImageUseCase
+import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.RECEIPT_QUOTA_EXCEEDED
 import com.yh.fridgesoksok.presentation.model.FoodModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import com.yh.fridgesoksok.presentation.common.extension.DateFormatter
 import com.yh.fridgesoksok.presentation.common.util.shelfLifeExpiryDate
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class UploadViewModelTest {
 
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
     private lateinit var viewModel: UploadViewModel
+    private lateinit var fakeScanFailureReporter: FakeScanFailureReporter
     private lateinit var fakeFoodRepository: FakeFoodRepository
     private lateinit var fakeUserRepository: FakeUserRepository
 
@@ -29,6 +45,7 @@ class UploadViewModelTest {
     fun setUp() {
         fakeFoodRepository = FakeFoodRepository()
         fakeUserRepository = FakeUserRepository()
+        fakeScanFailureReporter = FakeScanFailureReporter()
 
         // 테스트용 사용자 설정
         runBlocking {
@@ -47,7 +64,8 @@ class UploadViewModelTest {
         viewModel = UploadViewModel(
             loadUserUseCase = LoadUserUseCase(fakeUserRepository),
             addFoodsUseCase = AddFoodsUseCase(fakeFoodRepository),
-            uploadReceiptImageUseCase = UploadReceiptImageUseCase(fakeFoodRepository)
+            uploadReceiptImageUseCase = UploadReceiptImageUseCase(fakeFoodRepository),
+            scanFailureReporter = fakeScanFailureReporter
         )
     }
 
@@ -171,5 +189,146 @@ class UploadViewModelTest {
         assertFalse(viewModel.newFoods.value.single().needsDateCheck)
         assertEquals("20270328", viewModel.newFoods.value.single().expiryDate)
         assertEquals(Storage.FRIDGE, viewModel.newFoods.value.single().suggestedStorage)
+    }
+
+    // ---- Receipt scan (uploadReceiptImage hands its JPEG bytes to scanReceipt) ----
+
+    private val receiptImage = byteArrayOf(1, 2, 3)
+
+    private val milk = Receipt(
+        id = 1L, itemName = "서울우유", expirationDescription = "", foodType = "유제품",
+        shelfLifeHours = 240, categoryId = 6, count = 1
+    )
+
+    @Test
+    fun `a scan that reads items shows them and reports no failure`() {
+        fakeFoodRepository.setReceipts(listOf(milk))
+
+        viewModel.scanReceipt(receiptImage)
+        mainDispatcherRule.advance()
+
+        assertEquals(listOf("서울우유"), viewModel.newFoods.value.map { it.itemName })
+        assertNull(viewModel.scanFailure.value)
+        assertEquals(UploadState.Success, viewModel.state.value)
+        assertTrue(fakeScanFailureReporter.reports.isEmpty())
+    }
+
+    @Test
+    fun `a scan that reads nothing shows the empty-result state and retry sends the same picture again`() {
+        viewModel.scanReceipt(receiptImage)
+        mainDispatcherRule.advance()
+
+        assertEquals(ScanFailure.EMPTY, viewModel.scanFailure.value)
+        assertEquals(UploadState.Success, viewModel.state.value)
+        assertTrue(viewModel.newFoods.value.isEmpty())
+        assertEquals(listOf("empty" to 200), fakeScanFailureReporter.reports)
+
+        viewModel.retryScan()
+        mainDispatcherRule.advance()
+
+        assertEquals(2, fakeFoodRepository.receiptUploadCount)
+        assertSame(receiptImage, fakeFoodRepository.lastUploadedImage)
+        assertEquals(ScanFailure.EMPTY, viewModel.scanFailure.value)
+    }
+
+    @Test
+    fun `a scan without a connection shows the network state`() {
+        fakeFoodRepository.receiptUploadError = Resource.STATUS_NETWORK_ERROR
+
+        viewModel.scanReceipt(receiptImage)
+        mainDispatcherRule.advance()
+
+        assertEquals(ScanFailure.NETWORK, viewModel.scanFailure.value)
+        assertEquals(UploadState.Success, viewModel.state.value)
+        assertEquals(listOf<Pair<String, Int?>>("network" to null), fakeScanFailureReporter.reports)
+    }
+
+    @Test
+    fun `a scan the server fails shows the server state`() {
+        for (status in listOf(500, 503, 413)) {
+            fakeScanFailureReporter.reports.clear()
+            fakeFoodRepository.receiptUploadError = status
+
+            viewModel.scanReceipt(receiptImage)
+            mainDispatcherRule.advance()
+
+            assertEquals(ScanFailure.SERVER, viewModel.scanFailure.value)
+            assertEquals(UploadState.Success, viewModel.state.value)
+            assertEquals(listOf<Pair<String, Int?>>("http" to status), fakeScanFailureReporter.reports)
+        }
+    }
+
+    @Test
+    fun `a scan over the limit shows the limit message and offers no retry`() = runTest {
+        val messages = mutableListOf<Int>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.errorMessage.collect { messages += it }
+        }
+        fakeFoodRepository.receiptUploadError = 429
+
+        viewModel.scanReceipt(receiptImage)
+        mainDispatcherRule.advance()
+
+        assertEquals(listOf(RECEIPT_QUOTA_EXCEEDED), messages)
+        assertNull(viewModel.scanFailure.value)
+        assertEquals(UploadState.Success, viewModel.state.value)
+
+        // Sending the same picture again would hit the same limit, so nothing is kept to retry
+        viewModel.retryScan()
+        mainDispatcherRule.advance()
+        assertEquals(1, fakeFoodRepository.receiptUploadCount)
+    }
+
+    @Test
+    fun `a retry that succeeds clears the failure state and shows the items`() {
+        fakeFoodRepository.receiptUploadError = Resource.STATUS_NETWORK_ERROR
+        viewModel.scanReceipt(receiptImage)
+        mainDispatcherRule.advance()
+        assertEquals(ScanFailure.NETWORK, viewModel.scanFailure.value)
+
+        fakeFoodRepository.receiptUploadError = null
+        fakeFoodRepository.setReceipts(listOf(milk))
+        viewModel.retryScan()
+        mainDispatcherRule.advance()
+
+        assertNull(viewModel.scanFailure.value)
+        assertSame(receiptImage, fakeFoodRepository.lastUploadedImage)
+        assertEquals(listOf("서울우유"), viewModel.newFoods.value.map { it.itemName })
+
+        // The picture is dropped once the scan succeeded: another retry sends nothing
+        viewModel.retryScan()
+        mainDispatcherRule.advance()
+        assertEquals(2, fakeFoodRepository.receiptUploadCount)
+    }
+
+    @Test
+    fun `tapping retry twice sends the picture once`() {
+        fakeFoodRepository.receiptUploadError = 500
+        viewModel.scanReceipt(receiptImage)
+        mainDispatcherRule.advance()
+
+        viewModel.retryScan()
+        viewModel.retryScan()
+        mainDispatcherRule.advance()
+
+        assertEquals(2, fakeFoodRepository.receiptUploadCount)
+    }
+
+    @Test
+    fun `retry does nothing when no scan has failed`() {
+        viewModel.retryScan()
+        mainDispatcherRule.advance()
+
+        assertEquals(0, fakeFoodRepository.receiptUploadCount)
+        assertEquals(UploadState.Success, viewModel.state.value)
+    }
+}
+
+/** Keeps the reports instead of sending them (outcome to HTTP status). */
+private class FakeScanFailureReporter : ScanFailureReporter {
+    val reports = mutableListOf<Pair<String, Int?>>()
+
+    override fun report(outcome: String, httpStatus: Int?) {
+        reports += outcome to httpStatus
     }
 }

@@ -1,6 +1,7 @@
 package com.yh.fridgesoksok.presentation.upload
 
 import android.graphics.Bitmap
+import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yh.fridgesoksok.common.Resource
@@ -10,11 +11,11 @@ import com.yh.fridgesoksok.domain.usecase.LoadUserUseCase
 import com.yh.fridgesoksok.domain.usecase.UploadReceiptImageUseCase
 import com.yh.fridgesoksok.presentation.common.extension.scaledToMaxSide
 import com.yh.fridgesoksok.presentation.common.extension.toResizedJpegBytes
+import com.yh.fridgesoksok.presentation.common.constants.HttpConstants.HTTP_OK
 import com.yh.fridgesoksok.presentation.common.constants.HttpConstants.HTTP_TOO_MANY_REQUESTS
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.EXPIRY_INPUT_REQUIRED
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.FOOD_ADD_FAILED
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.RECEIPT_QUOTA_EXCEEDED
-import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.RECEIPT_RECOGNITION_FAILED
 import com.yh.fridgesoksok.presentation.model.FoodModel
 import com.yh.fridgesoksok.presentation.model.toDomain
 import com.yh.fridgesoksok.presentation.model.toPresentation
@@ -40,6 +41,7 @@ class UploadViewModel @Inject constructor(
     private val loadUserUseCase: LoadUserUseCase,
     private val addFoodsUseCase: AddFoodsUseCase,
     private val uploadReceiptImageUseCase: UploadReceiptImageUseCase,
+    private val scanFailureReporter: ScanFailureReporter,
 ) : ViewModel() {
 
     // 화면 상태
@@ -49,6 +51,14 @@ class UploadViewModel @Inject constructor(
     // 인식에 사용한 영수증 이미지 (결과와 비교하는 미리보기용, 축소본)
     private val _receiptPreview = MutableStateFlow<Bitmap?>(null)
     val receiptPreview = _receiptPreview.asStateFlow()
+
+    // 인식 실패 사유 (목록 자리에 문구와 다시 시도 버튼을 보여줌). 실패가 없으면 null
+    private val _scanFailure = MutableStateFlow<ScanFailure?>(null)
+    val scanFailure = _scanFailure.asStateFlow()
+
+    // 다시 시도에 쓰는 영수증 (서버에 보낸 JPEG 과 미리보기). 인식에 성공하거나 화면을 떠날 때까지 보관
+    private var pendingImage: ByteArray? = null
+    private var pendingPreview: Bitmap? = null
 
     // 업로드할 음식 목록
     private val _newFoods = MutableStateFlow<List<FoodModel>>(emptyList())
@@ -114,40 +124,79 @@ class UploadViewModel @Inject constructor(
             val (image, preview) = withContext(Dispatchers.Default) {
                 bitmap.toResizedJpegBytes() to bitmap.scaledForPreview()
             }
-            uploadReceiptImageUseCase(image).collect { result ->
-                when (result) {
-                    is Resource.Success -> {
-                        val receiptList = result.data
-                        if (!receiptList.isNullOrEmpty()) {
-                            val mappedFoods = receiptList.toUploadFoods()
-                            _newFoods.update { it + mappedFoods }
-                            _receiptPreview.value = preview
-                            if (mappedFoods.any { it.needsExpiryInput }) {
-                                _errorMessage.emit(EXPIRY_INPUT_REQUIRED)
-                            }
-                        } else {
-                            _errorMessage.emit(RECEIPT_RECOGNITION_FAILED)
-                        }
-                        _state.value = UploadState.Success
-                    }
+            scanReceipt(image, preview)
+        }
+    }
 
-                    is Resource.Loading -> {
-                        _state.value = UploadState.Loading
-                    }
+    /**
+     * 인식에 실패한 영수증을 같은 사진으로 다시 보냄
+     */
+    fun retryScan() {
+        // 연타 방지: 이미 인식 중이면 무시 (Loading 이 오기 전 두 번째 탭도 막도록 즉시 상태 변경)
+        if (_state.value == UploadState.Loading) return
+        val image = pendingImage ?: return
+        _state.value = UploadState.Loading
+        scanReceipt(image, pendingPreview)
+    }
 
-                    is Resource.Error -> {
-                        val errorMsg = if (result.status == HTTP_TOO_MANY_REQUESTS) {
-                            RECEIPT_QUOTA_EXCEEDED
-                        } else {
-                            RECEIPT_RECOGNITION_FAILED
+    /**
+     * JPEG 으로 바꾼 영수증을 서버에 보내 인식. 실패하면 [retryScan] 이 다시 보낼 수 있게 사진을 보관
+     */
+    @VisibleForTesting
+    internal fun scanReceipt(image: ByteArray, preview: Bitmap? = null) {
+        pendingImage = image
+        pendingPreview = preview
+        _state.value = UploadState.Loading
+
+        uploadReceiptImageUseCase(image).onEach { result ->
+            when (result) {
+                is Resource.Success -> {
+                    val receiptList = result.data
+                    if (!receiptList.isNullOrEmpty()) {
+                        val mappedFoods = receiptList.toUploadFoods()
+                        _newFoods.update { it + mappedFoods }
+                        _receiptPreview.value = preview
+                        clearPendingReceipt()
+                        _scanFailure.value = null
+                        if (mappedFoods.any { it.needsExpiryInput }) {
+                            _errorMessage.emit(EXPIRY_INPUT_REQUIRED)
                         }
-                        _errorMessage.emit(errorMsg)
-                        // 별도의 에러 스크린이 존재하지 않고, 재처리를 가능하도록 하기 위해 Success 세팅
-                        _state.value = UploadState.Success
+                    } else {
+                        _scanFailure.value = ScanFailure.EMPTY
+                        scanFailureReporter.report(ScanFailureReporter.OUTCOME_EMPTY, HTTP_OK)
                     }
+                    _state.value = UploadState.Success
+                }
+
+                is Resource.Loading -> {
+                    _state.value = UploadState.Loading
+                }
+
+                is Resource.Error -> {
+                    val isNetworkError = result.status == Resource.STATUS_NETWORK_ERROR
+                    if (result.status == HTTP_TOO_MANY_REQUESTS) {
+                        // 횟수 소진은 다시 보내도 같은 결과이므로 안내만 하고 사진을 보관하지 않음
+                        clearPendingReceipt()
+                        _scanFailure.value = null
+                        _errorMessage.emit(RECEIPT_QUOTA_EXCEEDED)
+                    } else {
+                        _scanFailure.value = if (isNetworkError) ScanFailure.NETWORK else ScanFailure.SERVER
+                    }
+                    if (isNetworkError) {
+                        scanFailureReporter.report(ScanFailureReporter.OUTCOME_NETWORK, null)
+                    } else {
+                        scanFailureReporter.report(ScanFailureReporter.OUTCOME_HTTP, result.status)
+                    }
+                    // 별도의 에러 스크린이 존재하지 않고, 재처리를 가능하도록 하기 위해 Success 세팅
+                    _state.value = UploadState.Success
                 }
             }
-        }
+        }.launchIn(viewModelScope)
+    }
+
+    private fun clearPendingReceipt() {
+        pendingImage = null
+        pendingPreview = null
     }
 
     /**

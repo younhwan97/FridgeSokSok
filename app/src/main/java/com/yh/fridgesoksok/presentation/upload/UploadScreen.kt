@@ -50,6 +50,7 @@ fun UploadScreen(
     val uploadState by viewModel.state.collectAsStateWithLifecycle()
     val newFoods by viewModel.newFoods.collectAsStateWithLifecycle() // 업로드할 음식 목록
     val receiptPreview by viewModel.receiptPreview.collectAsStateWithLifecycle() // 원본 영수증 미리보기
+    val scanFailure by viewModel.scanFailure.collectAsStateWithLifecycle() // 인식 실패 사유 (없으면 null)
     var showReceipt by remember { mutableStateOf(false) }
 
     // SharedViewModel 상태 구독
@@ -139,6 +140,15 @@ fun UploadScreen(
             onDecrease = { id ->
                 viewModel.updateCount(id) { count ->
                     if (count > MIN_COUNT) count - 1 else count
+                }
+            },
+            scanFailure = scanFailure,
+            onRetryScan = viewModel::retryScan,
+            // 다시 찍기: 들어온 화면(카메라, 갤러리는 홈)으로 돌아감
+            onRetake = {
+                if (canTrigger) {
+                    triggerCooldown()
+                    navController.popBackStack()
                 }
             }
         )

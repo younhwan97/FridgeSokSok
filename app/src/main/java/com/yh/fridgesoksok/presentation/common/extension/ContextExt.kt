@@ -21,6 +21,17 @@ fun launchNotificationSettings(context: Context) {
 }
 
 /**
+ * Opens this app's page in the system settings (permissions are changed there).
+ */
+fun launchAppSettings(context: Context) {
+    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }.also {
+        context.startActivity(it)
+    }
+}
+
+/**
  * Opens [url] in the user's browser with a plain ACTION_VIEW intent.
  * Returns false when no app on the phone can open it.
  */

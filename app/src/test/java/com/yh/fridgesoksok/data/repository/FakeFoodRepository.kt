@@ -24,6 +24,13 @@ class FakeFoodRepository : FoodRepository {
     var lastUploadedImage: ByteArray? = null
         private set
 
+    // 영수증 업로드 횟수 (다시 시도 검증용)
+    var receiptUploadCount = 0
+        private set
+
+    // null 이 아니면 uploadReceiptImage 가 이 상태값으로 실패 (HTTP 상태 코드 또는 Resource.STATUS_NETWORK_ERROR)
+    var receiptUploadError: Int? = null
+
     fun setReceipts(items: List<Receipt>) {
         receipts.clear()
         receipts.addAll(items)
@@ -69,6 +76,8 @@ class FakeFoodRepository : FoodRepository {
 
     override fun uploadReceiptImage(image: ByteArray): Flow<Resource<List<Receipt>>> {
         lastUploadedImage = image
+        receiptUploadCount++
+        receiptUploadError?.let { status -> return flow { emit(Resource.Error("Upload failed", null, status)) } }
         return flow { emit(Resource.Success(receipts.toList())) }
     }
 
