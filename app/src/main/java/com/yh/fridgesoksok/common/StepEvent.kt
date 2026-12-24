@@ -36,14 +36,17 @@ interface LaunchedFlagStore {
 }
 
 /**
- * 설치 후 첫 실행 여부. 표시가 없으면 이번 실행이 첫 실행이고, 그때 표시를 저장한다.
- * 프로세스당 한 번만 읽으므로 첫 프로세스에서는 계속 true 다.
+ * Whether this process is the install's first launch: the flag is absent and the app was never updated.
+ * The flag is new in 1.13, so an app updated from an older version has none although it was opened before;
+ * [neverUpdated] tells the two apart. The flag is set either way.
+ * If [neverUpdated] throws, the answer is false: a missed first launch is better than one counted wrongly.
+ * Read once per process, so it stays true throughout the first process.
  */
-class FirstLaunch(private val store: LaunchedFlagStore) {
+class FirstLaunch(private val store: LaunchedFlagStore, private val neverUpdated: () -> Boolean) {
     val value: Boolean by lazy {
-        val first = !store.wasLaunched()
-        if (first) store.markLaunched()
-        first
+        if (store.wasLaunched()) return@lazy false
+        store.markLaunched()
+        runCatching(neverUpdated).getOrDefault(false)
     }
 }
 

@@ -182,7 +182,7 @@ class StepEventTest {
     @Test
     fun `표시가 없으면 첫 실행이고 표시를 저장하며, 그 프로세스 내내 true 다`() {
         val store = FakeLaunchedFlagStore()
-        val firstProcess = FirstLaunch(store)
+        val firstProcess = FirstLaunch(store) { true }
 
         assertTrue(firstProcess.value)
         assertTrue(store.launched)
@@ -190,7 +190,7 @@ class StepEventTest {
         assertEquals(1, store.reads)
 
         // 다음 프로세스
-        assertFalse(FirstLaunch(store).value)
+        assertFalse(FirstLaunch(store) { true }.value)
     }
 
     // --- 7절 6: 디버그 빌드 ---
@@ -199,7 +199,7 @@ class StepEventTest {
     fun `디버그 빌드는 아무것도 보내지 않는다`() {
         val store = FakeLaunchedFlagStore()
         val device = object : StepEventDevice by FakeStepEventDevice() {
-            override val firstLaunch: Boolean get() = FirstLaunch(store).value
+            override val firstLaunch: Boolean get() = FirstLaunch(store) { true }.value
         }
         val reporter = reporter(enabled = false, device = device)
 
