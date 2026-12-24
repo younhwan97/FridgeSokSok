@@ -2,8 +2,14 @@ package com.yh.fridgesoksok.presentation.login
 
 import com.yh.fridgesoksok.MainDispatcherRule
 import com.yh.fridgesoksok.common.Channel
+import com.yh.fridgesoksok.common.DefaultStepEventReporter
+import com.yh.fridgesoksok.common.FakeStepEventDevice
+import com.yh.fridgesoksok.common.FakeStepEventReporter
 import com.yh.fridgesoksok.common.LoginFailureReporter
 import com.yh.fridgesoksok.common.Resource
+import com.yh.fridgesoksok.common.StepEventReporter
+import com.yh.fridgesoksok.common.StepEventSender
+import com.yh.fridgesoksok.common.StepEventSession
 import com.yh.fridgesoksok.data.repository.FakeUserRepository
 import com.yh.fridgesoksok.domain.usecase.ClearUserUseCase
 import com.yh.fridgesoksok.domain.usecase.CreateUserOnChannelUseCase
@@ -15,12 +21,18 @@ import com.yh.fridgesoksok.domain.usecase.LoadUserUseCase
 import com.yh.fridgesoksok.domain.usecase.SaveUserUseCase
 import com.yh.fridgesoksok.domain.usecase.UpdateApiUsageUseCase
 import com.yh.fridgesoksok.domain.usecase.UpdateUserFcmTokenUseCase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class LoginViewModelTest {
 
@@ -30,6 +42,7 @@ class LoginViewModelTest {
     private lateinit var viewModel: LoginViewModel
     private lateinit var fakeUserRepository: FakeUserRepository
     private lateinit var failureReporter: FakeLoginFailureReporter
+    private lateinit var stepEvents: FakeStepEventReporter
 
     // 단계와 상태 코드만 기록하는 가짜 구현 (Firebase 없음)
     private class FakeLoginFailureReporter : LoginFailureReporter {
@@ -43,7 +56,12 @@ class LoginViewModelTest {
     fun setUp() {
         fakeUserRepository = FakeUserRepository()
         failureReporter = FakeLoginFailureReporter()
-        viewModel = LoginViewModel(
+        stepEvents = FakeStepEventReporter()
+        viewModel = newViewModel(stepEvents)
+    }
+
+    private fun newViewModel(stepEvents: StepEventReporter) =
+        LoginViewModel(
             createUserOnChannelUseCase = CreateUserOnChannelUseCase(fakeUserRepository),
             saveUserUseCase = SaveUserUseCase(fakeUserRepository),
             createUserOnServerUseCase = CreateUserOnServerUseCase(fakeUserRepository),
@@ -54,9 +72,9 @@ class LoginViewModelTest {
             updateApiUsageUseCase = UpdateApiUsageUseCase(fakeUserRepository),
             loadUserUseCase = LoadUserUseCase(fakeUserRepository),
             clearUserUseCase = ClearUserUseCase(fakeUserRepository),
-            failureReporter = failureReporter
+            failureReporter = failureReporter,
+            stepEvents = stepEvents
         )
-    }
 
     private fun login(channel: Channel) {
         viewModel.createUserOnChannel(channel)
@@ -262,4 +280,145 @@ class LoginViewModelTest {
         assertEquals(LoginState.Error, viewModel.state.value)
         assertTrue(failureReporter.reports.isEmpty())
     }
+
+    // --- 가입 전 단계 이벤트 (법무 2026-12-23, 7절 5) ---
+
+    @Test
+    fun `로그인 화면이 보이면 login_shown 을 보낸다`() {
+        viewModel.onLoginShown()
+
+        assertEquals(listOf("login_shown"), stepEvents.calls)
+    }
+
+    @Test
+    fun `버튼 세 개는 각각 자기 채널의 login_tap 을 보낸다`() {
+        fakeUserRepository.channelLoginError = Resource.Error("HTTP 500", status = 500)
+
+        Channel.entries.forEach(::login)
+
+        assertEquals(
+            listOf("login_tap:KAKAO", "login_tap:NAVER", "login_tap:GUEST"),
+            stepEvents.calls.filter { it.startsWith("login_tap") }
+        )
+    }
+
+    @Test
+    fun `로그인에 성공하면 단계가 빈 login_result ok 를 보낸다`() {
+        fakeUserRepository.clearUser()
+
+        login(Channel.GUEST)
+        assertEquals(LoginState.Success, viewModel.state.value)
+
+        assertEquals(listOf("login_tap:GUEST", "login_result:GUEST:ok::null"), stepEvents.calls)
+    }
+
+    @Test
+    fun `카카오 로그인에 성공하면 카카오 채널의 login_result ok 를 보낸다`() {
+        fakeUserRepository.clearUser()
+
+        login(Channel.KAKAO)
+        assertEquals(LoginState.Success, viewModel.state.value)
+
+        assertEquals(listOf("login_tap:KAKAO", "login_result:KAKAO:ok::null"), stepEvents.calls)
+    }
+
+    @Test
+    fun `로그인에 실패하면 단계와 상태 코드가 든 login_result fail 을 보낸다`() {
+        fakeUserRepository.clearUser()
+        fakeUserRepository.defaultFridgeErrors += Resource.Error("HTTP 503", status = 503)
+
+        login(Channel.GUEST)
+
+        assertEquals(listOf("login_tap:GUEST", "login_result:GUEST:fail:default_fridge:503"), stepEvents.calls)
+    }
+
+    @Test
+    fun `네트워크 오류로 실패하면 앱의 상태값이 든 login_result fail 을 보낸다`() {
+        fakeUserRepository.channelLoginError = Resource.Error("offline", status = Resource.STATUS_NETWORK_ERROR)
+
+        login(Channel.NAVER)
+
+        assertEquals(listOf("login_tap:NAVER", "login_result:NAVER:fail:naver_sdk:-2"), stepEvents.calls)
+    }
+
+    @Test
+    fun `사용자가 직접 취소하면 login_result cancel 을 보낸다`() {
+        fakeUserRepository.channelLoginError = Resource.Error("cancelled", status = Resource.STATUS_CANCELLED)
+
+        login(Channel.KAKAO)
+
+        assertEquals(listOf("login_tap:KAKAO", "login_result:KAKAO:cancel:kakao_sdk:-3"), stepEvents.calls)
+    }
+
+    @Test
+    fun `서버가 429 로 답하면 login_result limit 을 보낸다`() {
+        fakeUserRepository.channelLoginError = Resource.Error("HTTP 429", status = 429)
+
+        login(Channel.GUEST)
+
+        assertEquals(listOf("login_tap:GUEST", "login_result:GUEST:limit:guest_create:429"), stepEvents.calls)
+    }
+
+    @Test
+    fun `진행 중에 다시 누른 버튼은 시도를 시작하지 않으므로 이벤트도 없고, 결과는 시도마다 한 번이다`() {
+        fakeUserRepository.clearUser()
+
+        viewModel.createUserOnChannel(Channel.GUEST)
+        viewModel.createUserOnChannel(Channel.KAKAO)
+        mainDispatcherRule.advance()
+
+        assertEquals(listOf("login_tap:GUEST", "login_result:GUEST:ok::null"), stepEvents.calls)
+    }
+
+    // --- 7절 4: 이벤트 전송이 실패하거나 끝나지 않아도 로그인 흐름은 같다 ---
+
+    @Test
+    fun `이벤트 전송이 실패해도 로그인 결과는 같다`() {
+        val scope = CoroutineScope(Dispatchers.IO)
+        try {
+            viewModel = newViewModel(realReporter(scope) { throw IOException("no network") })
+            fakeUserRepository.clearUser()
+
+            viewModel.onLoginShown()
+            login(Channel.GUEST)
+
+            assertEquals(LoginState.Success, viewModel.state.value)
+            assertFalse(viewModel.isLoginInProgress.value)
+            assertTrue(failureReporter.reports.isEmpty())
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `이벤트 전송이 끝나지 않아도 로그인은 기다리지 않고 끝난다`() {
+        val scope = CoroutineScope(Dispatchers.IO)
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        try {
+            // 응답이 오지 않는 서버: 첫 전송이 풀어 줄 때까지 돌아오지 않는다
+            viewModel = newViewModel(realReporter(scope) { entered.countDown(); release.await() })
+            fakeUserRepository.clearUser()
+
+            viewModel.onLoginShown()
+            login(Channel.GUEST)
+
+            // 로그인은 끝났고, 전송은 아직 붙잡혀 있다
+            assertEquals(LoginState.Success, viewModel.state.value)
+            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertEquals(1L, release.count)
+        } finally {
+            release.countDown()
+            scope.cancel()
+        }
+    }
+
+    private fun realReporter(scope: CoroutineScope, sender: StepEventSender) = DefaultStepEventReporter(
+        enabled = true,
+        session = StepEventSession(),
+        device = FakeStepEventDevice(),
+        sender = sender,
+        scope = scope,
+        elapsedMs = { 0L }
+    )
 }

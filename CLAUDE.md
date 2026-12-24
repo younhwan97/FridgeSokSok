@@ -374,6 +374,31 @@ When working with features, follow these patterns:
 - Use `savedStateHandle` in ViewModel to retrieve simple navigation arguments; use `SharedViewModel` only for objects that cannot be serialized into routes
 - Update `MainActivity.kt` or `HomeNavGraph.kt` based on hierarchy level
 
+## Step events (pre-sign-up measurement)
+
+The app sends five fixed events to our own server, `POST {BASE_URL}events` (`https://soksok.io/api/events`), so we can count what happens before sign-up (legal's verdict of 23 Dec 2026, `company/notes/legal-soksok-presignup-measurement-2026-12-23.md`, sections 3 and 7). Firebase Analytics stays off: the two manifest flags and the three removed ad-ID permissions must stay (`StepEventManifestTest`).
+
+| Event | Sent from | Own keys |
+|-------|-----------|----------|
+| `app_open` | `OnboardingViewModel.start()` (once per first screen, before the server check) | `has_user` |
+| `start_check` | `OnboardingViewModel.checkServerStatus()` when `GET /api/status` ends, also on retry | `result` (ok, fail, offline), `status` |
+| `login_shown` | `LoginScreen`'s `LaunchedEffect(Unit)` → `LoginViewModel.onLoginShown()` | none |
+| `login_tap` | `LoginViewModel.createUserOnChannel()` once an attempt starts (a tap ignored while one is running sends nothing) | `channel` (kakao, naver, guest) |
+| `login_result` | `LoginViewModel.success()` / `fail()`, once per attempt | `channel`, `outcome` (ok, fail, cancel, limit = 429), `step` (the `STEP_*` names, `""` on ok), `status` |
+
+Every event also carries `event`, `session`, `first_launch`, `from_play`, `app_version_code`, `os_api` and `elapsed_ms` (capped at 600000). `status` is the HTTP code or `Resource.STATUS_*`, 0 when there is none. The server refuses a body with any other key or value (400), so the JSON is built from `StepEvent`'s explicit map (`common/StepEvent.kt`), never from a data class, and no value is nullable.
+
+Rules (each pinned by a test in `StepEventTest`, `StepEventHttpTest`, `RequestHeaderInterceptorTest`, `LoginViewModelTest`, `OnboardingViewModelTest`):
+
+- **No token, ever.** The call goes through its own bare client (`remote/events/StepEventHttp.kt`: no interceptor, no `TokenAuthenticator`, 5 s timeouts, no retry), and `RequestHeaderInterceptor` strips `Authorization` from any path ending in `/events` as a second guard. Never send events through the shared `OkHttpClient`/`FridgeApiService`.
+- **Debug builds send nothing** (`enabled = !BuildConfig.DEBUG` in `di/StepEventModule.kt`): the debug build talks to the live server.
+- **`session` lives in memory only.** `StepEventSession` makes 128 random bits per process and takes no constructor argument; never write it to DataStore, Room, SharedPreferences or a file. The only thing kept on the phone is one boolean (`step_events` preferences, key `launched`) behind `first_launch`.
+- **Fire and forget.** `DefaultStepEventReporter` sends on the application scope (`@ApplicationScope`, `Dispatchers.IO`), ignores every answer and swallows every exception; nothing in start-up or sign-in may wait for it or depend on it.
+- **Nothing else is sent**: no account id, token, device or install ID (ANDROID_ID, Firebase installation ID, ad ID), model, language or anything typed.
+- **Adding an event, a field or a value needs legal's yes and a `/privacy` change first**, then the server (it is strict), then the app.
+
+ViewModels take `StepEventReporter` (`common/`, default `StepEventReporter.None`); tests use `FakeStepEventReporter`.
+
 ## Technology Stack
 
 - **UI**: Jetpack Compose, Material3
@@ -415,7 +440,7 @@ com.yh.fridgesoksok/
 ├── data/              # Data layer (repository implementations, entities)
 ├── remote/            # Remote API (Retrofit services, implementations)
 ├── local/             # Local storage (Room database, DAOs)
-├── common/            # Shared utilities (Resource, Logger, Constants, SessionEvents, UserCancelledException)
+├── common/            # Shared utilities (Resource, Logger, Constants, SessionEvents, UserCancelledException, StepEventReporter)
 ├── service/           # Background services (FCM)
 └── di/                # Global Hilt modules
 ```

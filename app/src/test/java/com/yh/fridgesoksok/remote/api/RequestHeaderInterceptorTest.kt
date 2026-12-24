@@ -78,6 +78,25 @@ class RequestHeaderInterceptorTest {
         assertEquals("refresh", localUserDataSource.user.refreshToken)
     }
 
+    @Test
+    fun `단계 이벤트(events)에는 로그인한 사용자가 있어도 토큰을 붙이지 않아야 한다`() {
+        val chain = FakeChain(request("events"))
+
+        interceptor.intercept(chain)
+
+        assertNull(chain.proceeded?.header("Authorization"))
+    }
+
+    @Test
+    fun `단계 이벤트(events)에 직접 지정한 Authorization 헤더도 지워야 한다`() {
+        val original = request("events").newBuilder().header("Authorization", "Bearer explicit").build()
+        val chain = FakeChain(original)
+
+        interceptor.intercept(chain)
+
+        assertNull(chain.proceeded?.header("Authorization"))
+    }
+
     private fun request(path: String): Request =
         Request.Builder().url("https://soksok.io/api/$path").build()
 
