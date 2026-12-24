@@ -30,7 +30,6 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
 import com.yh.fridgesoksok.R
-import com.yh.fridgesoksok.presentation.Screen
 import com.yh.fridgesoksok.presentation.common.comp.ConfirmDialog
 
 @Composable
@@ -61,20 +60,10 @@ fun OnboardingScreen(
         systemUiController.setNavigationBarColor(barColor)
     }
 
-    // 온보딩 완료 후 네비게이션 처리
-    LaunchedEffect(isInitDone, isServerConnected, onboardingState) {
-        // 앱 초기화 대기
-        if (!isInitDone) return@LaunchedEffect
-
-        // 서버 연결 실패 시 대기
-        if (!isServerConnected) return@LaunchedEffect
-
-        // 온보딩 결과에 따른 네비게이션
-        val targetRoute = when (onboardingState) {
-            is OnboardingState.Success -> Screen.HomeScreen.route
-            is OnboardingState.Error -> Screen.LoginScreen.route
-            is OnboardingState.Loading -> return@LaunchedEffect
-        }
+    // 온보딩 완료 후 네비게이션 처리 (목적지가 정해질 때 한 번. 로그인 화면으로 넘어간 뒤 사전 준비가 끝나도 다시 이동하지 않음)
+    val destination = onboardingDestination(onboardingState, isServerConnected, isInitDone)
+    LaunchedEffect(destination) {
+        val targetRoute = destination ?: return@LaunchedEffect
 
         navController.navigate(targetRoute) {
             popUpTo(navController.graph.findStartDestination().id) {
@@ -162,4 +151,4 @@ fun OnboardingScreen(
             }
         )
     }
-}
+}

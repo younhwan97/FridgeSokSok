@@ -22,6 +22,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import com.yh.fridgesoksok.presentation.onboarding.FoodDictionaryLoader
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Rule
@@ -48,7 +51,8 @@ class LoginErrorHandlingTest {
             getApiUsageUseCase = GetApiUsageUseCase(fakeUserRepository),
             updateApiUsageUseCase = UpdateApiUsageUseCase(fakeUserRepository),
             loadUserUseCase = LoadUserUseCase(fakeUserRepository),
-            clearUserUseCase = ClearUserUseCase(fakeUserRepository)
+            clearUserUseCase = ClearUserUseCase(fakeUserRepository),
+            foodDictionaryLoader = FoodDictionaryLoader(CoroutineScope(Dispatchers.Main)) {}.apply { start() }
         )
     }
 

@@ -21,8 +21,11 @@ import com.yh.fridgesoksok.domain.usecase.LoadUserUseCase
 import com.yh.fridgesoksok.domain.usecase.SaveUserUseCase
 import com.yh.fridgesoksok.domain.usecase.UpdateApiUsageUseCase
 import com.yh.fridgesoksok.domain.usecase.UpdateUserFcmTokenUseCase
+import com.yh.fridgesoksok.presentation.onboarding.FoodDictionaryLoader
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -43,6 +46,11 @@ class LoginViewModelTest {
     private lateinit var fakeUserRepository: FakeUserRepository
     private lateinit var failureReporter: FakeLoginFailureReporter
     private lateinit var stepEvents: FakeStepEventReporter
+    private lateinit var foodDictionaryLoader: FoodDictionaryLoader
+
+    // 음식 사전 준비: 기본은 이미 끝난 상태, 기다림을 보는 테스트만 끝나지 않은 것으로 바꿈
+    private var foodDictionaryGate = CompletableDeferred(Unit)
+    private var foodDictionaryFails = false
 
     // 단계와 상태 코드만 기록하는 가짜 구현 (Firebase 없음)
     private class FakeLoginFailureReporter : LoginFailureReporter {
@@ -57,6 +65,12 @@ class LoginViewModelTest {
         fakeUserRepository = FakeUserRepository()
         failureReporter = FakeLoginFailureReporter()
         stepEvents = FakeStepEventReporter()
+        foodDictionaryLoader = FoodDictionaryLoader(CoroutineScope(SupervisorJob() + Dispatchers.Main)) {
+            foodDictionaryGate.await()
+            if (foodDictionaryFails) throw IOException("disk full")
+        }
+        foodDictionaryLoader.start()
+        mainDispatcherRule.advance()
         viewModel = newViewModel(stepEvents)
     }
 
@@ -72,6 +86,7 @@ class LoginViewModelTest {
             updateApiUsageUseCase = UpdateApiUsageUseCase(fakeUserRepository),
             loadUserUseCase = LoadUserUseCase(fakeUserRepository),
             clearUserUseCase = ClearUserUseCase(fakeUserRepository),
+            foodDictionaryLoader = foodDictionaryLoader,
             failureReporter = failureReporter,
             stepEvents = stepEvents
         )
@@ -421,4 +436,55 @@ class LoginViewModelTest {
         scope = scope,
         elapsedMs = { 0L }
     )
+
+    // 음식 사전을 아직 준비하는 중인 첫 실행으로 바꿈
+    private fun foodDictionaryStillLoading() {
+        foodDictionaryGate = CompletableDeferred()
+        foodDictionaryLoader.start()
+        mainDispatcherRule.advance()
+    }
+
+    @Test
+    fun `음식 사전이 준비되기 전에 로그인이 끝나면 진행 표시를 둔 채 기다렸다가 홈으로 간다`() {
+        foodDictionaryStillLoading()
+
+        login(Channel.KAKAO)
+
+        assertEquals(LoginState.Loading, viewModel.state.value)
+        assertTrue(viewModel.isLoginInProgress.value)
+
+        foodDictionaryGate.complete(Unit)
+        mainDispatcherRule.advance()
+
+        assertEquals(LoginState.Success, viewModel.state.value)
+        assertFalse(viewModel.isLoginInProgress.value)
+    }
+
+    @Test
+    fun `음식 사전 준비가 실패해도 로그인한 사용자는 홈으로 간다`() {
+        foodDictionaryFails = true
+        foodDictionaryStillLoading()
+        login(Channel.KAKAO)
+        assertEquals(LoginState.Loading, viewModel.state.value)
+
+        foodDictionaryGate.complete(Unit)
+        mainDispatcherRule.advance()
+
+        assertEquals(LoginState.Success, viewModel.state.value)
+        assertFalse(viewModel.isLoginInProgress.value)
+    }
+
+    @Test
+    fun `음식 사전을 기다리는 동안에도 login_result 는 로그인이 끝난 때 한 번만 보낸다`() {
+        foodDictionaryStillLoading()
+
+        login(Channel.KAKAO)
+        val whileWaiting = stepEvents.calls.toList()
+        viewModel.createUserOnChannel(Channel.KAKAO)
+        foodDictionaryGate.complete(Unit)
+        mainDispatcherRule.advance()
+
+        assertEquals(listOf("login_tap:KAKAO", "login_result:KAKAO:ok::null"), whileWaiting)
+        assertEquals(whileWaiting, stepEvents.calls)
+    }
 }
