@@ -59,8 +59,58 @@ jobs:
           }
           EOF
 
+      # The Android jars the Robolectric tests run on. Robolectric would download them itself inside every test
+      # run, outside Gradle's cache, and Maven Central refuses that at times (429).
+      - name: Restore the Robolectric jars
+        id: robolectric
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/robolectric
+          key: robolectric-${{ hashFiles('.github/robolectric-jars.sha512') }}
+
+      # Empty cache: Maven Central, then Google's mirror of it, four rounds with a growing pause
+      - name: Get the Robolectric jars
+        run: |
+          list="$GITHUB_WORKSPACE/.github/robolectric-jars.sha512"
+          mkdir -p ~/robolectric && cd ~/robolectric
+          fetch() {
+            local jar=$1 version=${1#android-all-instrumented-} pause host
+            version=${version%.jar}
+            for pause in 15 45 90 0; do
+              for host in https://repo1.maven.org/maven2 https://maven-central.storage-download.googleapis.com/maven2; do
+                if curl -fsSL --connect-timeout 15 --max-time 180 -o "$jar" "$host/org/robolectric/android-all-instrumented/$version/$jar" &&
+                  grep "$jar" "$list" | sha512sum --check --status; then
+                  echo "$jar: downloaded from $host"
+                  return 0
+                fi
+                echo "$jar: not available from $host"
+              done
+              sleep "$pause"
+            done
+            echo "::error::$jar could not be downloaded from either host"
+            return 1
+          }
+          while read -r sum jar; do
+            if [ -f "$jar" ] && echo "$sum  $jar" | sha512sum --check --status; then
+              echo "$jar: from the cache"
+            else
+              fetch "$jar"
+            fi
+          done < "$list"
+
+      # Saved before the tests, so a failing test does not throw the download away
+      - name: Keep the Robolectric jars
+        if: steps.robolectric.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/robolectric
+          key: robolectric-${{ hashFiles('.github/robolectric-jars.sha512') }}
+
+      # Offline: Robolectric takes the jars from that folder only, and names the missing one when it needs another
       - name: Unit tests + debug build
-        run: ./gradlew testDebugUnitTest assembleDebug --stacktrace
+        run: |
+          export JAVA_TOOL_OPTIONS="-Drobolectric.offline=true -Drobolectric.dependency.dir=$HOME/robolectric"
+          ./gradlew testDebugUnitTest assembleDebug --stacktrace
 
       - name: Upload test reports
         if: failure()
