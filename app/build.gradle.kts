@@ -100,7 +100,7 @@ android {
     }
 }
 
-// The offline food-name dictionary (assets/initial.csv, read by AppInitializerViewModel) is git-ignored,
+// The offline food-name dictionary (assets/initial.csv, read by CsvFoodDictionarySeeder) is git-ignored,
 // so a fresh checkout does not have it and bundleRelease would quietly build a Play bundle without it.
 // Stop the release bundle instead. Debug builds, release APKs and unit tests are not affected.
 // It also stops a bundle whose dictionary does not carry the tracked corrections (tools/dictionary): phones

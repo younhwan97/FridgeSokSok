@@ -27,11 +27,13 @@ import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMe
 import com.yh.fridgesoksok.presentation.model.UserModel
 import com.yh.fridgesoksok.presentation.model.toDomain
 import com.yh.fridgesoksok.presentation.model.toPresentation
+import com.yh.fridgesoksok.presentation.onboarding.FoodDictionaryLoader
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -63,6 +65,7 @@ class LoginViewModel @Inject constructor(
     private val updateApiUsageUseCase: UpdateApiUsageUseCase,
     private val loadUserUseCase: LoadUserUseCase,
     private val clearUserUseCase: ClearUserUseCase,
+    private val foodDictionaryLoader: FoodDictionaryLoader,
     private val failureReporter: LoginFailureReporter = LoginFailureReporter.None,
     private val stepEvents: StepEventReporter = StepEventReporter.None
 ) : ViewModel() {
@@ -345,12 +348,17 @@ class LoginViewModel @Inject constructor(
 
     /**
      * 로그인 프로세스 성공 처리
+     * 첫 실행에서는 음식 사전을 아직 준비하는 중일 수 있으므로, 진행 표시를 둔 채 끝나기를 기다렸다가 홈으로 보냄
+     * (준비가 실패해도 끝난 것으로 보고 들어감). 로그인 결과 이벤트는 기다리지 않고 바로 보냄
      */
     private fun success() {
         Logger.i(TAG, "로그인 성공")
-        _isLoginInProgress.value = false
-        _state.value = LoginState.Success
         reportLoginResult(StepEventReporter.OUTCOME_OK, step = "", status = null)
+        viewModelScope.launch {
+            foodDictionaryLoader.isFinished.first { it }
+            _isLoginInProgress.value = false
+            _state.value = LoginState.Success
+        }
     }
 
     // 단계 이벤트 login_result: 시도 하나에 한 번 (채널, 결과, 단계, 상태 코드만)
