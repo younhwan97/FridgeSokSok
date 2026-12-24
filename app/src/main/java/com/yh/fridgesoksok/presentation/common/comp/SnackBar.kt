@@ -38,7 +38,7 @@ fun Snackbar(
             modifier = Modifier
                 .wrapContentWidth()
                 .background(
-                    color = Color(0xCC333333),
+                    color = Color(0xFF333333),
                     shape = RoundedCornerShape(24.dp)
                 )
                 .padding(horizontal = 16.dp),

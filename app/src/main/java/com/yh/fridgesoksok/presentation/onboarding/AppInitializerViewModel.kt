@@ -43,12 +43,23 @@ private const val KEY_SEEDED_VERSION = "seeded_food_csv_version"
 // 2: 냉장 식품에 냉동 제품의 기한이 들어가 있던 5,398개 값 수정 (tools/dictionary/chilled-2026-12-corrections.csv)
 // 3: 등록 정보에 있는 모든 이름을 영수증 규칙의 값으로 맞춤 (순대 30일 → 6일), 과자류 349개는 원래 값으로
 //    (tools/dictionary/frozen-rule-2026-12-corrections.csv)
-internal const val FOOD_DICTIONARY_REVISION = 3
+// 4: 만두, 볶음밥, 소시지, 슬라이스치즈, 라면, 식빵 여섯 이름 추가 (tools/dictionary/added-2026-12-names.csv).
+//    여섯 줄은 줄 수 차이 기준(30)보다 적어서, 숫자를 올리지 않으면 업데이트한 설치본에 들어가지 않음
+internal const val FOOD_DICTIONARY_REVISION = 4
 private const val KEY_SEEDED_REVISION = "seeded_food_csv_revision"
 
 /** 사전을 다시 넣어야 하는지: 줄 수가 크게 다르거나, 설치본의 사전이 이전 revision 일 때 */
 internal fun needsReseed(dbCount: Int, csvCount: Int, seededRevision: Int): Boolean =
     abs(dbCount - csvCount) > MAX_DATA_DIFFERENCE_THRESHOLD || seededRevision < FOOD_DICTIONARY_REVISION
+
+/** initial.csv 한 줄(음식명,유통기한(시간),카테고리ID)을 LocalFood 로. 형식이 다르면 null */
+internal fun parseFoodCsvLine(line: String): LocalFood? {
+    val tokens = line.split(",")
+    if (tokens.size != 3) return null
+    val hours = tokens[1].trim().toIntOrNull() ?: return null
+    val categoryId = tokens[2].trim().toIntOrNull() ?: return null
+    return LocalFood(tokens[0].trim(), categoryId, hours)
+}
 
 // 프로세스 전체에서 공유하는 초기화 락
 private val initializationMutex = Mutex()
@@ -244,24 +255,8 @@ class AppInitializerViewModel @Inject constructor(
     /**
      * CSV 한 줄을 파싱하여 LocalFood 객체로 변환
      */
-    private fun parseCsvLine(line: String): LocalFood? {
-        val tokens = line.split(",")
-        if (tokens.size != 3) {
-            Logger.d(TAG, "잘못된 CSV 형식: $line")
-            return null
-        }
-
-        val itemName = tokens[0].trim()
-        val hours = tokens[1].trim().toIntOrNull()
-        val categoryId = tokens[2].trim().toIntOrNull()
-
-        if (hours == null || categoryId == null) {
-            Logger.d(TAG, "숫자 변환 실패: $line")
-            return null
-        }
-
-        return LocalFood(itemName, categoryId, hours)
-    }
+    private fun parseCsvLine(line: String): LocalFood? =
+        parseFoodCsvLine(line).also { if (it == null) Logger.d(TAG, "잘못된 CSV 형식: $line") }
 
     /**
      * Assets 파일의 라인 수 카운트

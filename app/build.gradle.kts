@@ -33,8 +33,8 @@ android {
         applicationId = "com.yh.fridgesoksok"
         minSdk = 26
         targetSdk = 36
-        versionCode = 26
-        versionName = "1.12"
+        versionCode = 27
+        versionName = "1.13"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -108,7 +108,9 @@ android {
 val checkFoodDictionary by tasks.registering {
     val dictionary = layout.projectDirectory.file("src/main/assets/initial.csv")
     val corrections = rootProject.fileTree("tools/dictionary") { include("*-corrections.csv") }
+    val addedNames = rootProject.fileTree("tools/dictionary") { include("*-names.csv") }
     inputs.files(corrections)
+    inputs.files(addedNames)
     doLast {
         val file = dictionary.asFile
         if (!file.isFile || file.length() == 0L) {
@@ -146,6 +148,19 @@ val checkFoodDictionary by tasks.registering {
                         "($notApplied rows still at an old value, $done corrected). Run " +
                         "python3 tools/dictionary/apply_corrections.py on the current dictionary " +
                         "(the one from the last Play bundle), then build again."
+                )
+            }
+        }
+        // Added names are whole dictionary rows: name,hours,categoryId
+        val wanted = addedNames.files.flatMap { it.readLines(Charsets.UTF_8).drop(1) }
+            .map { it.trim() }.filter { it.split(",").size == 3 }.toMutableSet()
+        if (wanted.isNotEmpty()) {
+            file.useLines(Charsets.UTF_8) { rows -> rows.forEach { wanted.remove(it.trim().removePrefix("\uFEFF")) } }
+            if (wanted.isNotEmpty()) {
+                throw GradleException(
+                    "app/src/main/assets/initial.csv lacks ${wanted.size} added name(s) " +
+                        "(${wanted.joinToString { it.substringBefore(',') }}). Run " +
+                        "python3 tools/dictionary/apply_corrections.py, then build again."
                 )
             }
         }

@@ -40,6 +40,7 @@ fun LoginCenterContent() {
                     Text(
                         text = stringResource(R.string.login_welcome_message),
                         style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
                         color = CustomGreyColor6 // was CustomGreyColor5 (2.5:1 on white)
                     )
                 }
