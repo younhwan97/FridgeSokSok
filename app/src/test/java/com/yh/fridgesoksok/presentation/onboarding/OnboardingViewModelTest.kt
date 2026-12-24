@@ -1,6 +1,18 @@
 package com.yh.fridgesoksok.presentation.onboarding
 
 import com.yh.fridgesoksok.MainDispatcherRule
+import com.yh.fridgesoksok.common.DefaultStepEventReporter
+import com.yh.fridgesoksok.common.FakeStepEventDevice
+import com.yh.fridgesoksok.common.FakeStepEventReporter
+import com.yh.fridgesoksok.common.StepEventReporter
+import com.yh.fridgesoksok.common.StepEventSender
+import com.yh.fridgesoksok.common.StepEventSession
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import com.yh.fridgesoksok.data.repository.FakeUserRepository
 import com.yh.fridgesoksok.domain.usecase.GetApiUsageUseCase
 import com.yh.fridgesoksok.domain.usecase.GetLocalUserFcmTokenUseCase
@@ -29,11 +41,17 @@ class OnboardingViewModelTest {
 
     private lateinit var viewModel: OnboardingViewModel
     private lateinit var fakeUserRepository: FakeUserRepository
+    private lateinit var stepEvents: FakeStepEventReporter
 
     @Before
     fun setUp() {
         fakeUserRepository = FakeUserRepository()
-        viewModel = OnboardingViewModel(
+        stepEvents = FakeStepEventReporter()
+        viewModel = newViewModel(stepEvents)
+    }
+
+    private fun newViewModel(stepEvents: StepEventReporter) =
+        OnboardingViewModel(
             getServerStatusUseCase = GetServerStatusUseCase(fakeUserRepository),
             loadUserUseCase = LoadUserUseCase(fakeUserRepository),
             updateUserUseCase = UpdateUserUseCase(fakeUserRepository),
@@ -42,9 +60,9 @@ class OnboardingViewModelTest {
             getLocalUserFcmTokenUseCase = GetLocalUserFcmTokenUseCase(fakeUserRepository),
             updateUserFcmTokenUseCase = UpdateUserFcmTokenUseCase(fakeUserRepository),
             getApiUsageUseCase = GetApiUsageUseCase(fakeUserRepository),
-            updateApiUsageUseCase = UpdateApiUsageUseCase(fakeUserRepository)
+            updateApiUsageUseCase = UpdateApiUsageUseCase(fakeUserRepository),
+            stepEvents = stepEvents
         )
-    }
 
     @Test
     fun `ViewModel이 정상적으로 생성되어야 한다`() {
@@ -132,4 +150,119 @@ class OnboardingViewModelTest {
         assertEquals(OnboardingState.Error, viewModel.state.value)
         assertEquals(false, viewModel.isServerConnected.value)
     }
+
+    // --- 가입 전 단계 이벤트 (법무 2026-12-23) ---
+
+    @Test
+    fun `첫 화면이 시작되면 app_open 을, 시작 확인이 끝나면 start_check ok 를 보낸다`() = runTest {
+        viewModel.start()
+        viewModel.start()
+        mainDispatcherRule.advance()
+
+        assertEquals(listOf("app_open:true", "start_check:ok:null"), stepEvents.calls)
+    }
+
+    @Test
+    fun `start 를 호출하기 전에는 이벤트를 보내지 않는다`() = runTest {
+        mainDispatcherRule.advance()
+
+        assertEquals(emptyList<String>(), stepEvents.calls)
+    }
+
+    @Test
+    fun `저장된 로그인 정보가 없으면 app_open 의 has_user 는 false 다`() = runTest {
+        fakeUserRepository.clearUser()
+
+        viewModel.start()
+        mainDispatcherRule.advance()
+
+        assertEquals(listOf("app_open:false", "start_check:ok:null"), stepEvents.calls)
+        assertEquals(OnboardingState.Error, viewModel.state.value)
+    }
+
+    @Test
+    fun `인터넷이 없으면 start_check offline 을 보낸다`() = runTest {
+        fakeUserRepository.serverStatusError = Resource.Error("timeout", status = Resource.STATUS_NETWORK_ERROR)
+
+        viewModel.start()
+        mainDispatcherRule.advance()
+
+        assertEquals(listOf("app_open:true", "start_check:offline:-2"), stepEvents.calls)
+        // 로그인해 둔 사용자는 그대로 오프라인으로 들어간다
+        assertEquals(OnboardingState.Success, viewModel.state.value)
+    }
+
+    @Test
+    fun `서버가 오류로 답하면 상태 코드가 든 start_check fail 을 보낸다`() = runTest {
+        fakeUserRepository.serverStatusError = Resource.Error("HTTP 503", status = 503)
+
+        viewModel.start()
+        mainDispatcherRule.advance()
+
+        assertEquals(listOf("app_open:true", "start_check:fail:503"), stepEvents.calls)
+        assertEquals(OnboardingState.Error, viewModel.state.value)
+        assertEquals(false, viewModel.isServerConnected.value)
+    }
+
+    @Test
+    fun `다시 시도하면 start_check 만 다시 보낸다`() = runTest {
+        fakeUserRepository.serverStatusError = Resource.Error("HTTP 503", status = 503)
+        viewModel.start()
+        mainDispatcherRule.advance()
+        fakeUserRepository.serverStatusError = null
+
+        viewModel.retryOnboarding()
+        mainDispatcherRule.advance()
+
+        assertEquals(listOf("app_open:true", "start_check:fail:503", "start_check:ok:null"), stepEvents.calls)
+    }
+
+    // --- 법무 7절 4: 이벤트 전송이 실패하거나 끝나지 않아도 시작 흐름은 같다 ---
+
+    @Test
+    fun `이벤트 전송이 실패해도 온보딩 결과는 같다`() = runTest {
+        val scope = CoroutineScope(Dispatchers.IO)
+        try {
+            viewModel = newViewModel(realReporter(scope) { throw IOException("no network") })
+
+            viewModel.start()
+            mainDispatcherRule.advance()
+
+            assertEquals(OnboardingState.Success, viewModel.state.value)
+            assertEquals(1, fakeUserRepository.reissueCallCount)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `이벤트 전송이 끝나지 않아도 온보딩은 기다리지 않고 끝난다`() = runTest {
+        val scope = CoroutineScope(Dispatchers.IO)
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        try {
+            // 응답이 오지 않는 서버: 풀어 줄 때까지 돌아오지 않는다
+            viewModel = newViewModel(realReporter(scope) { entered.countDown(); release.await() })
+
+            viewModel.start()
+            mainDispatcherRule.advance()
+
+            // 온보딩은 끝났고, 전송은 아직 붙잡혀 있다
+            assertEquals(OnboardingState.Success, viewModel.state.value)
+            assertEquals(true, entered.await(5, TimeUnit.SECONDS))
+            assertEquals(1L, release.count)
+        } finally {
+            release.countDown()
+            scope.cancel()
+        }
+    }
+
+    private fun realReporter(scope: CoroutineScope, sender: StepEventSender) = DefaultStepEventReporter(
+        enabled = true,
+        session = StepEventSession(),
+        device = FakeStepEventDevice(),
+        sender = sender,
+        scope = scope,
+        elapsedMs = { 0L }
+    )
 }

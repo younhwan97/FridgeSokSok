@@ -46,6 +46,11 @@ fun LoginScreen(
         systemUiController.setNavigationBarColor(CustomGreyColor1)
     }
 
+    // 단계 이벤트: 로그인 화면이 보일 때 한 번 (재구성마다 보내지 않음)
+    LaunchedEffect(Unit) {
+        viewModel.onLoginShown()
+    }
+
     // 에러 메시지를 스낵바로 표시
     LaunchedEffect(Unit) {
         viewModel.errorMessage.collectLatest { message ->
