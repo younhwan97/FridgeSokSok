@@ -8,7 +8,13 @@ The lists are applied one after another in file-name order, so a later list star
 ones leave (chilled-2026-12: 순대 stays 720; frozen-rule-2026-12: 순대 720 -> 144).
 The old values stay in the corrections file, so any row can be put back by hand.
 
-  python3 tools/dictionary/apply_corrections.py            # apply every corrections file here
+Names the dictionary lacks travel the same way: each line of an *-names.csv file here is a whole dictionary
+row (name,hours,categoryId), appended at the end when no row has that name. A name that is there with another
+value or category is left alone and reported (exit 1): a list never overwrites a row it did not add.
+added-2026-12-names.csv (1.13): the bare names 만두, 볶음밥, 소시지, 슬라이스치즈, 라면, 식빵 with the receipt
+rule's value (만두 and 볶음밥 carry the chilled value here and their freezer time in assets/frozen_hours.tsv).
+
+  python3 tools/dictionary/apply_corrections.py            # apply every corrections and names file here
   python3 tools/dictionary/apply_corrections.py --check    # exit 1 if a correction is not applied yet
   python3 tools/dictionary/apply_corrections.py --self-test
 """
@@ -63,7 +69,51 @@ def apply(text, wanted):
     return eol.join(lines), changed, done
 
 
+def read_names(paths):
+    """[(name, hours, category)] in file order."""
+    rows = []
+    for path in paths:
+        with open(path, encoding="utf-8", newline="") as f:
+            reader = csv.reader(f)
+            next(reader)  # header
+            rows.extend((name, hours, category) for name, hours, category in reader)
+    return rows
+
+
+def add_names(text, rows):
+    """Appends the rows whose name the dictionary lacks.
+    Returns (new text, rows added, rows already there, names there with another value or category)."""
+    eol = "\r\n" if "\r\n" in text else "\n"
+    present = {}
+    for line in text.split(eol):
+        parts = line.split(",")
+        if len(parts) == 3:
+            present.setdefault(parts[0].lstrip("\ufeff"), set()).add((parts[1], parts[2]))
+    added, done, clash = 0, 0, []
+    for name, hours, category in rows:
+        if name not in present:
+            if text and not text.endswith(eol):
+                text += eol
+            text += f"{name},{hours},{category}{eol}"
+            present[name] = {(hours, category)}
+            added += 1
+        elif (hours, category) in present[name]:
+            done += 1
+        else:
+            clash.append(name)
+    return text, added, done, clash
+
+
 def self_test():
+    base = "\ufeff김치만두,120,7\r\n라면,100,12\r\n"
+    rows = [("만두", "24", "7"), ("라면", "8760", "12")]
+    grown, added, done, clash = add_names(base, rows)
+    assert grown == base + "만두,24,7\r\n" and (added, done, clash) == (1, 0, ["라면"]), grown
+    assert add_names(grown, rows) == (grown, 0, 1, ["라면"]), "a second run adds nothing"
+    assert add_names("가,1,1", [("나", "2", "2")])[0] == "가,1,1\n나,2,2\n", "a missing last line end is supplied"
+    shipped_names = read_names(sorted(HERE.glob("*-names.csv")))
+    assert [n for n, _, _ in shipped_names] == ["만두", "볶음밥", "소시지", "슬라이스치즈", "라면", "식빵"], shipped_names
+    assert all(h.isdigit() and int(h) > 0 and c.isdigit() for _, h, c in shipped_names)
     wanted = {("고기순대", "14", "4320"): "960", ("족발", "11", "10080"): "192", ("족발", "11", "8640"): "192"}
     before = "\ufeff고기순대,4320,14\r\n족발,10080,11\r\n족발,10080,12\r\n고기순대,100,14\r\n족발,8640,11\r\n만두,6480,13\r\n"
     after, changed, done = apply(before, wanted)
@@ -120,13 +170,18 @@ def main():
 
     raw = Path(args.dictionary).read_bytes()
     text, total, changed, done = apply_all(raw.decode("utf-8"), sorted(HERE.glob("*-corrections.csv")))
+    text, added, there, clash = add_names(text, read_names(sorted(HERE.glob("*-names.csv"))))
+    for name in clash:
+        print(f"{name}: already in the dictionary with another value or category, left as it is")
     if args.check:
         print(f"corrections: {total}, applied: {done}, not applied yet: {changed}")
-        return 1 if changed else 0
-    if changed:
+        print(f"names: {added + there + len(clash)}, there: {there}, not added yet: {added}")
+        return 1 if changed or added or clash else 0
+    if changed or added:
         Path(args.dictionary).write_bytes(text.encode("utf-8"))
     print(f"corrections: {total}, rows changed now: {changed}, already done: {done}")
-    return 0
+    print(f"names: {added + there + len(clash)}, added now: {added}, already there: {there}")
+    return 1 if clash else 0
 
 
 if __name__ == "__main__":
