@@ -37,7 +37,7 @@ import java.time.LocalDate
  * The home screen's update prompt on Play's FakeAppUpdateManager: Play's dialog at most once a day
  * when an update is available, the restart snackbar when it is downloaded, nothing otherwise.
  *
- * Runs on Robolectric (the only test that does): the fake decides which update types are allowed by the
+ * Runs on Robolectric: the fake decides which update types are allowed by the
  * PendingIntents it builds, and the stub android.jar of plain unit tests gives it none.
  */
 @RunWith(RobolectricTestRunner::class)

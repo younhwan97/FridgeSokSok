@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yh.fridgesoksok.common.Logger
 import com.yh.fridgesoksok.common.Resource
+import com.yh.fridgesoksok.common.StepEventReporter
 import com.yh.fridgesoksok.domain.model.ApiUsage
 import com.yh.fridgesoksok.domain.usecase.GetApiUsageUseCase
 import com.yh.fridgesoksok.domain.usecase.GetLocalUserFcmTokenUseCase
@@ -49,7 +50,8 @@ class OnboardingViewModel @Inject constructor(
     private val getLocalUserFcmTokenUseCase: GetLocalUserFcmTokenUseCase,
     private val updateUserFcmTokenUseCase: UpdateUserFcmTokenUseCase,
     private val getApiUsageUseCase: GetApiUsageUseCase,
-    private val updateApiUsageUseCase: UpdateApiUsageUseCase
+    private val updateApiUsageUseCase: UpdateApiUsageUseCase,
+    private val stepEvents: StepEventReporter = StepEventReporter.None
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<OnboardingState>(OnboardingState.Loading)
@@ -70,6 +72,8 @@ class OnboardingViewModel @Inject constructor(
     fun start() {
         if (started) return
         started = true
+        // 단계 이벤트: 첫 화면 시작 (저장된 로그인 정보가 있는지만 전송)
+        stepEvents.appOpen(hasUser = UserModel.fromLocal(loadUserUseCase()).isValid())
         startOnboarding()
     }
 
@@ -148,12 +152,14 @@ class OnboardingViewModel @Inject constructor(
             when (result) {
                 is Resource.Success -> {
                     if (result.data?.status != "UP") {
+                        stepEvents.startCheck(StepEventReporter.RESULT_FAIL, null)
                         _isServerConnected.value = false
                         fail("서버 상태 비정상")
                         return@onEach
                     }
 
                     Logger.d(TAG, "서버 상태 정상")
+                    stepEvents.startCheck(StepEventReporter.RESULT_OK, null)
 
                     // 로컬에서 사용자 정보 로드
                     val user = UserModel.fromLocal(loadUserUseCase())
@@ -166,6 +172,11 @@ class OnboardingViewModel @Inject constructor(
                 }
 
                 is Resource.Error -> {
+                    val offline = result.status == Resource.STATUS_NETWORK_ERROR
+                    stepEvents.startCheck(
+                        if (offline) StepEventReporter.RESULT_OFFLINE else StepEventReporter.RESULT_FAIL,
+                        result.status
+                    )
                     if (enterOfflineIfPossible(result.status)) return@onEach
                     _isServerConnected.value = false
                     fail("서버 연결 실패: ${result.message}")
@@ -346,4 +357,4 @@ class OnboardingViewModel @Inject constructor(
             }
         }.launchIn(viewModelScope)
     }
-}
+}

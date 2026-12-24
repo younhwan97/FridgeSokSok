@@ -7,6 +7,7 @@ import com.yh.fridgesoksok.common.Channel
 import com.yh.fridgesoksok.common.Logger
 import com.yh.fridgesoksok.common.LoginFailureReporter
 import com.yh.fridgesoksok.common.Resource
+import com.yh.fridgesoksok.common.StepEventReporter
 import com.yh.fridgesoksok.domain.model.ApiUsage
 import com.yh.fridgesoksok.domain.usecase.ClearUserUseCase
 import com.yh.fridgesoksok.domain.usecase.CreateUserOnChannelUseCase
@@ -62,8 +63,17 @@ class LoginViewModel @Inject constructor(
     private val updateApiUsageUseCase: UpdateApiUsageUseCase,
     private val loadUserUseCase: LoadUserUseCase,
     private val clearUserUseCase: ClearUserUseCase,
-    private val failureReporter: LoginFailureReporter = LoginFailureReporter.None
+    private val failureReporter: LoginFailureReporter = LoginFailureReporter.None,
+    private val stepEvents: StepEventReporter = StepEventReporter.None
 ) : ViewModel() {
+
+    // 진행 중인 로그인 시도의 채널 (단계 이벤트 login_result 용)
+    private var attemptChannel: Channel? = null
+
+    /**
+     * 로그인 화면이 보일 때 (단계 이벤트 login_shown)
+     */
+    fun onLoginShown() = stepEvents.loginShown()
 
     private val _state = MutableStateFlow<LoginState>(LoginState.Loading)
     val state = _state.asStateFlow()
@@ -85,6 +95,8 @@ class LoginViewModel @Inject constructor(
         }
         _isLoginInProgress.value = true
         Logger.i(TAG, "로그인 시도: $channel")
+        attemptChannel = channel
+        stepEvents.loginTap(channel)
 
         // 게스트 계정을 만든 뒤 다음 단계에서 실패했다면 계정을 새로 만들지 않고 저장해 둔 토큰으로 이어서 진행
         if (channel == Channel.GUEST) {
@@ -338,6 +350,14 @@ class LoginViewModel @Inject constructor(
         Logger.i(TAG, "로그인 성공")
         _isLoginInProgress.value = false
         _state.value = LoginState.Success
+        reportLoginResult(StepEventReporter.OUTCOME_OK, step = "", status = null)
+    }
+
+    // 단계 이벤트 login_result: 시도 하나에 한 번 (채널, 결과, 단계, 상태 코드만)
+    private fun reportLoginResult(outcome: String, step: String, status: Int?) {
+        val channel = attemptChannel ?: return
+        attemptChannel = null
+        stepEvents.loginResult(channel, outcome, step, status)
     }
 
     /**
@@ -350,6 +370,15 @@ class LoginViewModel @Inject constructor(
         Logger.e(TAG, "$reason → 로그인 실패")
         _isLoginInProgress.value = false
         _state.value = LoginState.Error
+        reportLoginResult(
+            outcome = when (status) {
+                Resource.STATUS_CANCELLED -> StepEventReporter.OUTCOME_CANCEL
+                HTTP_TOO_MANY_REQUESTS -> StepEventReporter.OUTCOME_LIMIT
+                else -> StepEventReporter.OUTCOME_FAIL
+            },
+            step = step,
+            status = status
+        )
 
         // 사용자가 직접 취소한 것과 요청 한도 초과(429)는 예상된 결과이므로 기록하지 않음 (단계와 상태 코드만 기록)
         if (status != Resource.STATUS_CANCELLED && status != HTTP_TOO_MANY_REQUESTS) {

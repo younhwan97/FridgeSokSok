@@ -43,6 +43,8 @@ class FakeUserRepository : UserRepository {
     var channelCreateCallCount = 0
         private set
     var reissueError: Resource.Error<Token>? = null
+    // 서버 상태 확인 실패 주입
+    var serverStatusError: Resource.Error<ServerStatus>? = null
     var validateCallCount = 0
         private set
     var reissueCallCount = 0
@@ -54,6 +56,7 @@ class FakeUserRepository : UserRepository {
         private set
 
     override fun getServerStatus(): Flow<Resource<ServerStatus>> {
+        serverStatusError?.let { error -> return flow { emit(error) } }
         val status = ServerStatus(
             version = "1.0.0",
             status = "UP",

@@ -23,6 +23,10 @@ internal fun Request.isAuthRequest(): Boolean =
 private fun Request.isRefreshRequest(): Boolean =
     url.encodedPath.endsWith("/auth/refresh")
 
+// 단계 이벤트(POST events)에는 어떤 토큰도 붙이지 않는다 (전용 클라이언트를 쓰지만, 이 클라이언트로 보내더라도 막는 두 번째 안전장치)
+internal fun Request.isStepEventsRequest(): Boolean =
+    url.encodedPath.endsWith("/events")
+
 private const val MAX_TOKEN_BODY_BYTES = 64L * 1024
 
 /**
@@ -40,6 +44,10 @@ class RequestHeaderInterceptor @Inject constructor(
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
+
+        if (originalRequest.isStepEventsRequest()) {
+            return chain.proceed(originalRequest.newBuilder().removeHeader(HEADER_AUTHORIZATION).build())
+        }
 
         if (!originalRequest.isAuthRequest()) {
             return chain.proceed(originalRequest.withStoredToken { it.accessToken })

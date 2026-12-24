@@ -102,7 +102,7 @@ Vegetables (18) and fruits (19) are ordinary categories since 1.11: selectable i
 
 ### In-app update prompt (1.12)
 - Google Play In-App Updates (`com.google.android.play:app-update-ktx`), flexible flow only, never immediate. `presentation/update/AppUpdateViewModel`: whenever the home screen is on top (`HomeScreen`, `repeatOnLifecycle(RESUMED)`) it asks Play for a newer version; when there is one and Play's dialog was not shown today (`AppUpdatePromptRepository`, SharedPreferences `app_update`, per install), `updatePrompt` hands the screen the update and the screen opens Play's own dialog with `startUpdate`. The day is used up only when the dialog really opened, so nothing is shown over the recipe wait, the receipt notice or a picked receipt photo being opened, and the camera, upload and edit screens never see it (the home screen is not resumed there). When the download is finished (`updateDownloaded`, from the install listener or found on the next visit) the home screen's Scaffold shows the snackbar `새 버전이 준비됐어요` with the action `다시 시작` (`completeUpdate`), until tapped and hidden during the recipe wait. The shared `Snackbar` (`presentation/common/comp/SnackBar.kt`) draws an action label inside its pill, which is solid `0xFF333333` since 1.13 (it stays until tapped, and the card under it showed through at 80%); the home screen's host keeps 8dp between it and the 추가 button. Without the Play Store, offline, or installed from elsewhere (debug builds, the emulator) every call fails quietly and nothing is shown. Google's data-safety note for the library: the Play Store itself handles device metadata and the app's version to see whether an update exists; the app sends nothing.
-- `AppUpdateViewModelTest` runs Play's `FakeAppUpdateManager` on Robolectric (test-only dependency, the only test using it: the fake decides which update types are allowed by the PendingIntents it builds, which the stub android.jar cannot make).
+- `AppUpdateViewModelTest` runs Play's `FakeAppUpdateManager` on Robolectric (test-only dependency; `AndroidStepEventDeviceTest` is the only other test using it: the fake decides which update types are allowed by the PendingIntents it builds, which the stub android.jar cannot make).
 
 ### Notifications
 - Home 🔔 (`presentation/expiry`): `ExpiryAlerts.from(foods)` groups expired / today / within `SOON_DAYS` (3) foods computed from the fridge list (no server notification history exists). `FridgeScreen` reports `foods` to `HomeViewModel.updateFridgeFoods`; `ExpiryAlertSheet` (ModalBottomSheet) opens EditFood on tap. Bell art is `res/drawable/bell.xml` (same 40dp circle style as the AI recipe button `recipe_button.xml`, fork + spoon like the Recipe tab icon).
@@ -374,6 +374,32 @@ When working with features, follow these patterns:
 - Use `savedStateHandle` in ViewModel to retrieve simple navigation arguments; use `SharedViewModel` only for objects that cannot be serialized into routes
 - Update `MainActivity.kt` or `HomeNavGraph.kt` based on hierarchy level
 
+## Step events (pre-sign-up measurement)
+
+The app sends five fixed events to our own server, `POST {BASE_URL}events` (`https://soksok.io/api/events`), so we can count what happens before sign-up (legal's verdict of 23 Dec 2026, `company/notes/legal-soksok-presignup-measurement-2026-12-23.md`, sections 3 and 7). Firebase Analytics stays off: the two manifest flags and the three removed ad-ID permissions must stay (`StepEventManifestTest`).
+
+| Event | Sent from | Own keys |
+|-------|-----------|----------|
+| `app_open` | `OnboardingViewModel.start()` (once per first screen, before the server check) | `has_user` |
+| `start_check` | `OnboardingViewModel.checkServerStatus()` when `GET /api/status` ends, also on retry | `result` (ok, fail, offline), `status` |
+| `login_shown` | `LoginScreen`'s `LaunchedEffect(Unit)` → `LoginViewModel.onLoginShown()` | none |
+| `login_tap` | `LoginViewModel.createUserOnChannel()` once an attempt starts (a tap ignored while one is running sends nothing) | `channel` (kakao, naver, guest) |
+| `login_result` | `LoginViewModel.success()` / `fail()`, once per attempt | `channel`, `outcome` (ok, fail, cancel, limit = 429), `step` (the `STEP_*` names, `""` on ok), `status` |
+
+Every event also carries `event`, `session`, `first_launch`, `from_play`, `app_version_code`, `os_api` and `elapsed_ms` (capped at 600000). `status` is the HTTP code or `Resource.STATUS_*`, 0 when there is none. The server refuses a body with any other key or value (400), so the JSON is built from `StepEvent`'s explicit map (`common/StepEvent.kt`), never from a data class, and no value is nullable.
+
+Rules (each pinned by a test in `StepEventTest`, `StepEventHttpTest`, `RequestHeaderInterceptorTest`, `LoginViewModelTest`, `OnboardingViewModelTest`):
+
+- **No token, ever.** The call goes through its own bare client (`remote/events/StepEventHttp.kt`: no interceptor, no `TokenAuthenticator`, 5 s timeouts, no retry), and `RequestHeaderInterceptor` strips `Authorization` from any path ending in `/events` as a second guard. Never send events through the shared `OkHttpClient`/`FridgeApiService`.
+- **Debug builds send nothing** (`enabled = !BuildConfig.DEBUG` in `di/StepEventModule.kt`): the debug build talks to the live server.
+- **`session` lives in memory only.** `StepEventSession` makes 128 random bits per process and takes no constructor argument; never write it to DataStore, Room, SharedPreferences or a file. The only thing kept on the phone is one boolean (`step_events` preferences, key `launched`) behind `first_launch`.
+- **`first_launch` counts new installs only.** It is true when that flag is absent and the package's `firstInstallTime` equals its `lastUpdateTime` (`FirstLaunch`, `AndroidStepEventDevice`): the flag is new in 1.13, so an app updated from 1.12 or older has none although it was opened before. The flag is set either way; times that cannot be read count as not first. The times are compared on the phone only, never stored or sent (`AndroidStepEventDeviceTest`).
+- **Fire and forget.** `DefaultStepEventReporter` sends on the application scope (`@ApplicationScope`, `Dispatchers.IO`), ignores every answer and swallows every exception; nothing in start-up or sign-in may wait for it or depend on it.
+- **Nothing else is sent**: no account id, token, device or install ID (ANDROID_ID, Firebase installation ID, ad ID), model, language or anything typed.
+- **Adding an event, a field or a value needs legal's yes and a `/privacy` change first**, then the server (it is strict), then the app.
+
+ViewModels take `StepEventReporter` (`common/`, default `StepEventReporter.None`); tests use `FakeStepEventReporter`.
+
 ## Technology Stack
 
 - **UI**: Jetpack Compose, Material3
@@ -415,7 +441,7 @@ com.yh.fridgesoksok/
 ├── data/              # Data layer (repository implementations, entities)
 ├── remote/            # Remote API (Retrofit services, implementations)
 ├── local/             # Local storage (Room database, DAOs)
-├── common/            # Shared utilities (Resource, Logger, Constants, SessionEvents, UserCancelledException)
+├── common/            # Shared utilities (Resource, Logger, Constants, SessionEvents, UserCancelledException, StepEventReporter)
 ├── service/           # Background services (FCM)
 └── di/                # Global Hilt modules
 ```
