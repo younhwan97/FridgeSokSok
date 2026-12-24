@@ -17,7 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.yh.fridgesoksok.R
-import com.yh.fridgesoksok.presentation.common.extension.koreanWordWrap
+import com.yh.fridgesoksok.presentation.common.extension.koreanBalancedWrap
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor1
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor7
 import com.yh.fridgesoksok.presentation.upload.ScanFailure
@@ -42,7 +42,7 @@ fun UploadScanFailure(
     ) {
         Text(
             text = stringResource(failure.message),
-            style = MaterialTheme.typography.bodyMedium.koreanWordWrap(),
+            style = MaterialTheme.typography.bodyMedium.koreanBalancedWrap(),
             color = CustomGreyColor7,
             textAlign = TextAlign.Center
         )

@@ -15,3 +15,11 @@ fun TextStyle.koreanWordWrap(): TextStyle = copy(
     lineBreak = KoreanLineBreak,
     localeList = KoreanLocale
 )
+
+/**
+ * The same word wrapping for a short centred message, with lines of even length:
+ * no word left alone on the last line, and a two-sentence message breaks between its sentences.
+ */
+fun TextStyle.koreanBalancedWrap(): TextStyle = koreanWordWrap().copy(
+    lineBreak = KoreanLineBreak.copy(strategy = LineBreak.Strategy.Balanced)
+)

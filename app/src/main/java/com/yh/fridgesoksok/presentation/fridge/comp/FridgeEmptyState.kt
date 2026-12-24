@@ -20,6 +20,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yh.fridgesoksok.R
+import com.yh.fridgesoksok.presentation.theme.CustomGreyColor6
+import com.yh.fridgesoksok.presentation.theme.CustomGreyColor7
 
 @Composable
 /**
@@ -51,7 +53,7 @@ fun FridgeEmptyState(
             text = stringResource(if (isSearching) R.string.fridge_empty_search_title else R.string.fridge_empty_title),
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = CustomGreyColor7, // was onSurfaceVariant #C7C9D7 (1.5:1 on the fridge)
             textAlign = TextAlign.Center
         )
 
@@ -61,7 +63,7 @@ fun FridgeEmptyState(
         Text(
             text = stringResource(if (isSearching) R.string.fridge_empty_search_message else R.string.fridge_empty_message),
             fontSize = 14.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            color = CustomGreyColor6, // was onSurfaceVariant at 0.7 (1.3:1); the line tells a new user what to do
             textAlign = TextAlign.Center,
             lineHeight = 20.sp
         )

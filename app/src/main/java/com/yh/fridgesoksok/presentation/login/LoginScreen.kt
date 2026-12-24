@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -17,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
@@ -98,7 +101,18 @@ fun LoginScreen(
     }
 
     // 로그인 진행 중: 화면을 막고 진행 표시 (성공·실패·취소 시 해제)
+    // Same wait as reading a receipt or making a recipe: dimmed screen, white spinner, so the
+    // spinner never sits on the title and the buttons look as blocked as they are.
     if (isLoginInProgress) {
-        BlockingLoadingOverlay()
+        BlockingLoadingOverlay(
+            bgColor = Color.Black.copy(alpha = 0.66f),
+            showLoading = false,
+            showContent = true
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(48.dp),
+                color = CustomGreyColor1
+            )
+        }
     }
 }
