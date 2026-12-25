@@ -235,10 +235,10 @@ private fun FoodCountAdjuster(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(34.dp)
+            .heightIn(min = 34.dp)
             .clip(RoundedCornerShape(16.dp))
             .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -275,7 +275,8 @@ private fun FoodExpiryDate(
         expiryDate
     }
 
-    // When both do not fit beside each other (large font), the whole date goes to the second line
+    // When both do not fit beside each other (large font), the whole date goes to the second line;
+    // when it does not fit there either, it wraps rather than lose its end
     FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -288,8 +289,6 @@ private fun FoodExpiryDate(
         )
         Text(
             text = formattedDate,
-            maxLines = 1,
-            softWrap = false,
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Normal,
             color = CustomGreyColor5
