@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,7 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.sp
-import com.yh.fridgesoksok.presentation.theme.CustomGreyColor5
+import com.yh.fridgesoksok.presentation.theme.CustomGreyColor6
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,8 +68,8 @@ fun FloatingActionMenus(
                 // As wide as the longest label needs at the user's font size, on one line
                 .widthIn(min = 186.dp)
                 .width(IntrinsicSize.Max)
-                .height(150.dp)
                 .clip(RoundedCornerShape(16.dp))
+                .padding(vertical = 8.dp)
         ) {
             FabMenu(
                 onClick = { onCaptureClick() },
@@ -108,7 +108,7 @@ fun FabMenu(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .height(46.dp)
+            .heightIn(min = 48.dp)
             .clickable(enabled = enabled) { onClick() }
             .alpha(if (enabled) 1f else 0.4f)
     ) {
@@ -132,7 +132,7 @@ fun FabMenu(
                 Text(
                     text = it,
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 13.sp),
-                    color = CustomGreyColor5
+                    color = CustomGreyColor6
                 )
             }
         }

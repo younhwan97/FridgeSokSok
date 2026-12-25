@@ -1,5 +1,8 @@
 package com.yh.fridgesoksok.presentation.upload
 
+import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.EXPIRY_DATE_CHECK_REQUIRED
+import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.EXPIRY_INPUT_REQUIRED
+import com.yh.fridgesoksok.presentation.model.holdsSaving
 import com.yh.fridgesoksok.MainDispatcherRule
 import com.yh.fridgesoksok.common.Resource
 import com.yh.fridgesoksok.data.repository.FakeFoodRepository
@@ -373,6 +376,110 @@ class UploadViewModelTest {
 
         assertEquals(0, fakeFoodRepository.receiptUploadCount)
         assertEquals(UploadState.Success, viewModel.state.value)
+    }
+
+    // ---- Order screens: dates from the arrival day ----
+
+    private val now = LocalDate.now()
+    private fun date(hours: Int, from: LocalDate) = shelfLifeExpiryDate(hours, from).format(DateFormatter.yyyyMMdd)
+    private fun ordered(name: String, hours: Int?, daysAgo: Long) = Receipt(
+        id = 1L, itemName = name, expirationDescription = "", foodType = "", shelfLifeHours = hours, categoryId = 1,
+        count = 1, storage = Storage.FRIDGE, frozenShelfLifeHours = 2880, receivedOn = now.minusDays(daysAgo)
+    )
+
+    private fun scanOf(vararg items: Receipt) {
+        fakeFoodRepository.setReceipts(items.toList())
+        viewModel.scanReceipt(receiptImage)
+        mainDispatcherRule.advance()
+    }
+
+    private fun messagesOf(block: () -> Unit): List<Int> {
+        val messages = mutableListOf<Int>()
+        runTest {
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.errorMessage.collect { messages += it }
+            }
+            block()
+        }
+        return messages
+    }
+
+    private fun dates() = viewModel.newFoods.value.map { it.expiryDate }
+
+    @Test
+    fun `the choice moves the foods whose date the user did not set`() {
+        scanOf(ordered("두부", 240, daysAgo = 4), ordered("콩나물", 240, daysAgo = 4))
+        val edited = viewModel.newFoods.value[1]
+        viewModel.addOrUpdateFood(edited.copy(expiryDate = "20990101", isDateCounted = false))
+        assertEquals(listOf(date(240, now.minusDays(4)), "20990101"), dates())
+
+        viewModel.changeCountStart(fromArrival = false)
+        assertFalse(viewModel.countsFromArrival.value)
+        assertEquals(listOf(date(240, now), "20990101"), dates())
+
+        viewModel.changeCountStart(fromArrival = true)
+        assertEquals(listOf(date(240, now.minusDays(4)), "20990101"), dates())
+    }
+
+    @Test
+    fun `two scans keep their own arrival days and share the choice`() {
+        scanOf(ordered("두부", 240, daysAgo = 4))
+        viewModel.changeCountStart(fromArrival = false)
+
+        scanOf(ordered("콩나물", 240, daysAgo = 2), milk)
+        assertEquals(listOf(date(240, now), date(240, now), date(240, now)), dates())
+
+        viewModel.changeCountStart(fromArrival = true)
+        assertEquals(listOf(date(240, now.minusDays(4)), date(240, now.minusDays(2)), date(240, now)), dates())
+    }
+
+    @Test
+    fun `a scan with a date already past asks for a look, and changing the choice says nothing`() {
+        assertEquals(listOf(EXPIRY_DATE_CHECK_REQUIRED), messagesOf { scanOf(ordered("닭가슴살", 24, daysAgo = 4)) })
+        assertEquals(emptyList<Int>(), messagesOf {
+            viewModel.changeCountStart(fromArrival = false)
+            viewModel.changeCountStart(fromArrival = true)
+            mainDispatcherRule.advance()
+        })
+    }
+
+    @Test
+    fun `a scan with a missing date and a past one shows only the message for the missing date`() {
+        val messages = messagesOf { scanOf(ordered("닭가슴살", 24, daysAgo = 4), ordered("삼다수", null, daysAgo = 4)) }
+
+        assertEquals(listOf(EXPIRY_INPUT_REQUIRED), messages)
+    }
+
+    @Test
+    fun `a past date is not saved until the food went through the edit screen`() {
+        scanOf(ordered("닭가슴살", 24, daysAgo = 4))
+        assertTrue(viewModel.newFoods.value.single().holdsSaving())
+
+        assertEquals(listOf(EXPIRY_DATE_CHECK_REQUIRED), messagesOf {
+            viewModel.addFoods()
+            mainDispatcherRule.advance()
+        })
+        assertEquals(0, fakeFoodRepository.addedCount("test-fridge"))
+        assertEquals(UploadState.Success, viewModel.state.value)
+
+        // The user looks at it and keeps the past date
+        viewModel.addOrUpdateFood(viewModel.newFoods.value.single())
+        assertFalse(viewModel.newFoods.value.single().holdsSaving())
+        viewModel.addFoods()
+        mainDispatcherRule.advance()
+        assertEquals(1, fakeFoodRepository.addedCount("test-fridge"))
+    }
+
+    @Test
+    fun `changing the count or the storage and back is no look`() {
+        scanOf(ordered("닭가슴살", 24, daysAgo = 4))
+        val id = viewModel.newFoods.value.single().id
+
+        viewModel.updateCount(id) { it + 1 }
+        viewModel.changeStorage(id, Storage.FREEZER)
+        viewModel.changeStorage(id, Storage.FRIDGE)
+
+        assertTrue(viewModel.newFoods.value.single().holdsSaving())
     }
 }
 

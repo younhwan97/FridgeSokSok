@@ -35,6 +35,8 @@ fun UploadBottomButton(
             .height(54.dp)
             .padding(horizontal = 16.dp)
             .offset(y = (-12).dp),
+        // The button's corners, so the surface behind it does not show outside them
+        shape = RoundedCornerShape(12.dp),
         tonalElevation = 4.dp,
         color = MaterialTheme.colorScheme.background
     ) {

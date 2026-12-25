@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.upload
 
+import com.yh.fridgesoksok.presentation.model.countedFrom
 import com.yh.fridgesoksok.domain.model.DateBasis
 import com.yh.fridgesoksok.domain.model.Receipt
 import com.yh.fridgesoksok.domain.model.Storage
@@ -119,5 +120,55 @@ class ReceiptMapperTest {
             listOf(Storage.FRIDGE, Storage.PANTRY, Storage.FRIDGE, Storage.FREEZER, null),
             foods.map { it.suggestedStorage }
         )
+    }
+
+    @Test
+    fun `a date counts from the day the order arrived`() {
+        val order = receipt("두부", shelfLifeHours = 120).copy(receivedOn = LocalDate.of(2026, 12, 20))
+
+        val food = listOf(order).toUploadFoods(LocalDate.of(2026, 12, 23)).single()
+
+        assertEquals("20261225", food.expiryDate)
+        // The day the food is registered is still today
+        assertEquals("20261223", food.createdAt)
+    }
+
+    @Test
+    fun `without an arrival day nothing about an item changes`() {
+        val food = listOf(receipt("두부", shelfLifeHours = 120)).toUploadFoods(LocalDate.of(2026, 12, 23)).single()
+
+        assertEquals("20261228", food.expiryDate)
+        assertNull(food.arrivalDate)
+        assertNull(food.startDate)
+    }
+
+    @Test
+    fun `an arrival day after today is not used`() {
+        val order = receipt("두부", shelfLifeHours = 120).copy(receivedOn = LocalDate.of(2026, 12, 24))
+
+        val food = listOf(order).toUploadFoods(LocalDate.of(2026, 12, 23)).single()
+
+        assertEquals("20261228", food.expiryDate)
+        assertNull(food.arrivalDate)
+    }
+
+    @Test
+    fun `an order item without a shelf life still waits for the user's date`() {
+        val order = receipt("삼다수", shelfLifeHours = null, id = null).copy(receivedOn = LocalDate.of(2026, 12, 20))
+
+        val food = listOf(order).toUploadFoods(LocalDate.of(2026, 12, 23)).single()
+
+        assertEquals("20261223", food.expiryDate)
+        assertTrue(food.needsExpiryInput)
+    }
+
+    @Test
+    fun `counting from today can be the choice already when a scan comes in`() {
+        val order = receipt("두부", shelfLifeHours = 120).copy(receivedOn = LocalDate.of(2026, 12, 20))
+
+        val food = listOf(order).toUploadFoods(LocalDate.of(2026, 12, 23), fromArrival = false).single()
+
+        assertEquals("20261228", food.expiryDate)
+        assertEquals("20261225", food.countedFrom(arrival = true).expiryDate)
     }
 }

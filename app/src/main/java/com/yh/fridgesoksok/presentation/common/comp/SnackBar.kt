@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.yh.fridgesoksok.presentation.common.extension.koreanBalancedWrap
 
 // Light blue of the recipe wait screen's disc, readable on the dark pill
 private val SnackbarActionColor = Color(0xFF9CD3FF)
@@ -30,7 +31,8 @@ fun Snackbar(
     snackBarHostState: SnackbarHostState
 ) {
     SnackbarHost(
-        modifier = modifier,
+        // The pill never touches the screen's edges
+        modifier = modifier.padding(horizontal = 16.dp),
         hostState = snackBarHostState
     ) {
         val actionLabel = it.visuals.actionLabel
@@ -49,7 +51,7 @@ fun Snackbar(
                     .weight(1f, fill = false)
                     .padding(vertical = 8.dp),
                 text = it.visuals.message,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.koreanBalancedWrap(),
                 color = Color.White,
             )
             // An action (the update snackbar's 다시 시작) sits in the same pill, with a 48dp touch target

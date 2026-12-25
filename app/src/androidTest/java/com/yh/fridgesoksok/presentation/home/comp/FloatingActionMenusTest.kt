@@ -8,7 +8,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -92,6 +94,23 @@ class FloatingActionMenusTest {
 
     @Test
     fun labelsStayOnOneLine_at130PercentFontSize() = assertLabelsFit(1.3f)
+
+    /** Every row is a full touch target and its texts keep clear of the box's edges, however large the font. */
+    private fun assertRowsHaveRoom(fontScale: Float) {
+        assertLabelsFit(fontScale)
+        val menu = composeTestRule.onNodeWithTag(MENU).getUnclippedBoundsInRoot()
+        val rows = composeTestRule.onAllNodes(hasClickAction())
+        assertEquals(3, rows.fetchSemanticsNodes().size)
+        repeat(3) { rows[it].assertHeightIsAtLeast(48.dp) }
+        val first = composeTestRule.onNodeWithText(context.getString(R.string.menu_capture_receipt), useUnmergedTree = true)
+        assertTrue("room above the first label", first.getUnclippedBoundsInRoot().top - menu.top >= 8.dp)
+    }
+
+    @Test
+    fun rowsHaveRoom_at130PercentFontSize() = assertRowsHaveRoom(1.3f)
+
+    @Test
+    fun rowsHaveRoom_at200PercentFontSize() = assertRowsHaveRoom(2f)
 
     private companion object {
         const val MENU = "menu"

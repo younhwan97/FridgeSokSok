@@ -166,7 +166,9 @@ class EditFoodViewModel @Inject constructor(
      */
     fun changeExpiryDate(date: LocalDate) {
         _food.value?.let {
-            updateFoodField(it.copy(expiryDate = date.format(DateFormatter.yyyyMMdd), needsDateCheck = false))
+            updateFoodField(
+                it.copy(expiryDate = date.format(DateFormatter.yyyyMMdd), isDateCounted = false, needsDateCheck = false)
+            )
         }
     }
 
@@ -214,6 +216,7 @@ class EditFoodViewModel @Inject constructor(
      * Applies a picked suggestion: name, category and an expiry date computed as for receipt items
      * (shelfLifeExpiryDate). A name with 냉동 moves the food to the freezer; in the freezer the date uses
      * the freezer time when the suggestion has one. Both times are kept for a later storage change.
+     * An order's food counts from its start day (startDate), any other from today.
      * The date now belongs to the storage on screen, so that storage becomes the one a later change is
      * compared with. A kind nearly always sold frozen (usuallyFrozen: 김치만두, 볶음밥, 핫도그) arrives in the
      * freezer with its freezer time, like a name with 냉동, and keeps its fridge time for the switch back.
@@ -240,17 +243,20 @@ class EditFoodViewModel @Inject constructor(
             val usualHours = if (onlyFreezerTime) null else suggestion.hours
             val frozenHours = if (onlyFreezerTime) suggestion.hours else suggestion.frozenHours
             val hours = (if (storage == Storage.FREEZER) frozenHours else usualHours) ?: suggestion.hours
+            val startDay = food.startDate?.let { LocalDate.parse(it, DateFormatter.yyyyMMdd) } ?: LocalDate.now()
             updateFoodField(
                 food.copy(
                     itemName = suggestion.itemName,
                     categoryId = suggestion.categoryId,
-                    expiryDate = shelfLifeExpiryDate(hours).format(DateFormatter.yyyyMMdd),
+                    expiryDate = shelfLifeExpiryDate(hours, startDay).format(DateFormatter.yyyyMMdd),
+                    isDateCounted = true,
                     storage = storage,
                     shelfLifeHours = usualHours,
                     frozenShelfLifeHours = frozenHours,
                     needsDateCheck = false,
                     originalStorage = null,
                     originalExpiryDate = null,
+                    isOriginalDateCounted = false,
                     suggestedStorage = when {
                         _isEditMode.value -> food.suggestedStorage
                         suggestsFreezer -> Storage.FREEZER

@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.edit_food
 
+import com.yh.fridgesoksok.presentation.model.countedFrom
 import androidx.lifecycle.SavedStateHandle
 import com.yh.fridgesoksok.MainDispatcherRule
 import com.yh.fridgesoksok.data.repository.FakeFoodRepository
@@ -527,5 +528,48 @@ class EditFoodViewModelTest {
         assertEquals(Storage.FREEZER, viewModel.food.value!!.storage)
         assertEquals(dateIn(6480), viewModel.food.value!!.expiryDate)
         assertEquals("a saved food keeps the suggestion it was saved with", Storage.FRIDGE, viewModel.food.value!!.suggestedStorage)
+    }
+
+    // 두부 of an order that arrived three days ago: 5 days in the fridge, 60 in the freezer
+    private val arrival = LocalDate.now().minusDays(3)
+    private val orderedTofu = FoodModel(
+        id = "order-1", fridgeId = "", itemName = "두부", categoryId = 1,
+        createdAt = LocalDate.now().format(DateFormatter.yyyyMMdd), expiryDate = dateIn(120, arrival),
+        shelfLifeHours = 120, frozenShelfLifeHours = 1440,
+        arrivalDate = arrival.format(DateFormatter.yyyyMMdd), startDate = arrival.format(DateFormatter.yyyyMMdd),
+        isDateCounted = true
+    )
+
+    @Test
+    fun `an order's food moved to the freezer on this screen counts from its arrival day`() {
+        viewModel.initializeFood(orderedTofu, isEditMode = false)
+
+        viewModel.changeStorage(Storage.FREEZER)
+
+        assertEquals(dateIn(1440, arrival), viewModel.food.value!!.expiryDate)
+    }
+
+    @Test
+    fun `a suggestion picked for an order's food counts from its arrival day`() {
+        viewModel.initializeFood(orderedTofu, isEditMode = false)
+
+        viewModel.selectSuggestion(LocalFoodModel(itemName = "순두부", categoryId = 1, hours = 240))
+
+        val food = viewModel.food.value!!
+        assertEquals(dateIn(240, arrival), food.expiryDate)
+        // Counted by the app, so the choice still moves it
+        assertEquals(dateIn(240), food.countedFrom(arrival = false).expiryDate)
+    }
+
+    @Test
+    fun `only a date the user sets is protected from the choice, not a new name or count`() {
+        viewModel.initializeFood(orderedTofu, isEditMode = false)
+        viewModel.renameFood("부침두부")
+        viewModel.updateFoodField(viewModel.food.value!!.copy(count = 3))
+        assertEquals(dateIn(120), viewModel.food.value!!.countedFrom(arrival = false).expiryDate)
+
+        viewModel.changeExpiryDate(LocalDate.of(2099, 1, 1))
+
+        assertEquals("20990101", viewModel.food.value!!.countedFrom(arrival = false).expiryDate)
     }
 }

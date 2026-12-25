@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.remote.model
 
+import java.time.LocalDate
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.yh.fridgesoksok.data.model.toDomain
@@ -106,5 +107,17 @@ class ReceiptResponseTest {
 
         assertEquals(Storage.PANTRY, receipts[0].storage)
         assertEquals(Storage.FREEZER, receipts[1].storage)
+    }
+
+    @Test
+    fun `the arrival day of an order reaches the domain`() {
+        val json = body.replaceFirst("\"id\": -168,", "\"id\": -168, \"receivedOn\": \"2026-12-20\",")
+            .replaceFirst("\"id\": 983327,", "\"id\": 983327, \"receivedOn\": \"어제\",")
+        val receipts = parse(json).map { it.toEntity().toDomain() }
+
+        assertEquals(LocalDate.of(2026, 12, 20), receipts[0].receivedOn)
+        assertNull("a day that cannot be read is no day", receipts[1].receivedOn)
+        assertNull(receipts[2].receivedOn)
+        assertTrue(parse().all { it.toEntity().toDomain().receivedOn == null })
     }
 }

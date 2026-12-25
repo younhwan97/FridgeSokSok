@@ -31,6 +31,7 @@ import com.yh.fridgesoksok.presentation.common.util.rememberGalleryPickerLaunche
 import com.yh.fridgesoksok.presentation.common.util.uriToBitmap
 import com.yh.fridgesoksok.presentation.model.FoodModel
 import com.yh.fridgesoksok.presentation.model.ReceiptSource
+import com.yh.fridgesoksok.presentation.model.holdsSaving
 import com.yh.fridgesoksok.presentation.upload.comp.UploadAnalyzingReceipt
 import com.yh.fridgesoksok.presentation.upload.comp.UploadReceiptPreviewDialog
 import com.yh.fridgesoksok.presentation.upload.comp.UploadBottomButton
@@ -58,6 +59,7 @@ fun UploadScreen(
     val receiptPreview by viewModel.receiptPreview.collectAsStateWithLifecycle() // 원본 영수증 미리보기
     val scanFailure by viewModel.scanFailure.collectAsStateWithLifecycle() // 인식 실패 사유 (없으면 null)
     val scanSource by viewModel.scanSource.collectAsStateWithLifecycle() // 인식한 사진의 출처 (카메라, 갤러리)
+    val countsFromArrival by viewModel.countsFromArrival.collectAsStateWithLifecycle() // 소비기한을 도착일부터 계산할지
     var showReceipt by remember { mutableStateOf(false) }
 
     // SharedViewModel 상태 구독
@@ -100,7 +102,7 @@ fun UploadScreen(
         // 서버처리 실패 시 스낵바 메시징
         launch {
             viewModel.errorMessage.collectLatest {
-                snackbarHostState.showSnackbar(context.getString(it))
+                snackbarHostState.showSnackbar(context.getString(it).withSentenceBreak())
             }
         }
     }
@@ -125,7 +127,8 @@ fun UploadScreen(
         },
         snackbarHost = {
             Snackbar(
-                modifier = Modifier.padding(vertical = 16.dp),
+                // 8dp above the button, which is drawn 12dp above its slot (UploadBottomButton)
+                modifier = Modifier.padding(bottom = 20.dp),
                 snackBarHostState = snackbarHostState
             )
         },
@@ -133,7 +136,7 @@ fun UploadScreen(
             UploadBottomButton(
                 uploadState = uploadState,
                 // 소비기한 확인이 필요한 항목이 남아 있으면 추가 불가
-                enabled = newFoods.isNotEmpty() && newFoods.none { it.needsExpiryInput } && canTrigger,
+                enabled = newFoods.isNotEmpty() && newFoods.none { it.holdsSaving() } && canTrigger,
                 onClick = {
                     viewModel.addFoods()
                 }
@@ -161,6 +164,8 @@ fun UploadScreen(
                     if (count > MIN_COUNT) count - 1 else count
                 }
             },
+            countsFromArrival = countsFromArrival,
+            onCountStartChange = viewModel::changeCountStart,
             scanFailure = scanFailure,
             scanSource = scanSource,
             onScanFailureAction = { action ->

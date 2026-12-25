@@ -4,10 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -22,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yh.fridgesoksok.R
@@ -40,21 +43,44 @@ fun StorageSelector(
     modifier: Modifier = Modifier,
     height: Dp = 54.dp
 ) {
+    ChoiceSelector(
+        options = Storage.entries.map { stringResource(it.labelRes) },
+        selectedIndex = Storage.entries.indexOf(selected),
+        onSelect = { onSelect(Storage.entries[it]) },
+        modifier = modifier,
+        height = height
+    )
+}
+
+/**
+ * One choice out of a few short options side by side, at least [height] high and higher when a large font needs it.
+ * [weights] shares the width out when one option is longer than the others; equal when left out.
+ */
+@Composable
+fun ChoiceSelector(
+    options: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    height: Dp = 54.dp,
+    weights: List<Float> = options.map { 1f }
+) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(height)
+            .heightIn(min = height)
+            .height(IntrinsicSize.Min)
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(4.dp)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Storage.entries.forEach { storage ->
-            val isSelected = storage == selected
+        options.forEachIndexed { index, option ->
+            val isSelected = index == selectedIndex
             Box(
                 modifier = Modifier
-                    .weight(1f)
+                    .weight(weights[index])
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(10.dp))
                     .background(if (isSelected) MaterialTheme.colorScheme.background else Color.Transparent)
@@ -65,11 +91,12 @@ fun StorageSelector(
                             Modifier
                         }
                     )
-                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(storage) }),
+                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(index) }),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = stringResource(storage.labelRes),
+                    text = option,
+                    textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (isSelected) MaterialTheme.colorScheme.primary else CustomGreyColor6

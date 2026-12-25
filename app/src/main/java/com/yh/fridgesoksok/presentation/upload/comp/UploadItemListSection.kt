@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yh.fridgesoksok.presentation.model.FoodModel
 import com.yh.fridgesoksok.presentation.model.ReceiptSource
+import com.yh.fridgesoksok.presentation.model.arrivalDays
 import com.yh.fridgesoksok.presentation.upload.ScanFailure
 import com.yh.fridgesoksok.presentation.upload.ScanFailureAction
 import com.yh.fridgesoksok.presentation.upload.guide
@@ -29,6 +30,8 @@ fun UploadItemListSection(
     onIncrease: (String) -> Unit,
     onDecrease: (String) -> Unit,
     onStorageChange: (String, Storage) -> Unit = { _, _ -> },
+    countsFromArrival: Boolean = true,
+    onCountStartChange: (Boolean) -> Unit = {},
     scanFailure: ScanFailure? = null,
     scanSource: ReceiptSource = ReceiptSource.CAMERA,
     onScanFailureAction: (ScanFailureAction) -> Unit = {}
@@ -59,6 +62,18 @@ fun UploadItemListSection(
         if (receiptPreview != null && foods.isNotEmpty()) {
             item(key = "receipt_preview") {
                 UploadReceiptPreviewCard(receipt = receiptPreview, onClick = onReceiptClick)
+            }
+        }
+
+        // Only when an order on the list came with the day it arrived
+        val arrivalDays = foods.arrivalDays()
+        if (arrivalDays.isNotEmpty()) {
+            item(key = "count_start") {
+                UploadCountStart(
+                    arrivalDays = arrivalDays,
+                    countsFromArrival = countsFromArrival,
+                    onChange = onCountStartChange
+                )
             }
         }
 

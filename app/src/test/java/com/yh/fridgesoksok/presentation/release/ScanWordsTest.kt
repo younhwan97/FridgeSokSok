@@ -48,4 +48,13 @@ class ScanWordsTest {
         assertEquals("영수증 인식 안내", strings["dialog_receipt_notice_title"])
         assertEquals("영수증 인식 횟수를 모두 소진하였습니다.", strings["error_receipt_quota_exceeded"])
     }
+
+    @Test
+    fun `the choice of the start day and the message for a past date`() {
+        assertEquals("예상 소비기한을 언제부터 계산할까요?", strings["upload_count_start_label"])
+        assertEquals("도착일(%1\$s)부터", strings["upload_count_start_arrival_day"])
+        assertEquals("도착일부터", strings["upload_count_start_arrival"])
+        assertEquals("오늘부터", strings["upload_count_start_today"])
+        assertEquals("날짜를 확인해야 할 식품이 있어요. 눌러서 확인해 주세요.", strings["error_expiry_date_check_required"])
+    }
 }
