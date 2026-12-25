@@ -26,4 +26,13 @@ class ScaleRatioTest {
     fun `잘못된 크기는 그대로 둔다`() {
         assertEquals(1f, scaleRatioForMaxSide(0, 0, 2000), 0f)
     }
+
+    @Test
+    fun `a huge picture is read in steps of two, never smaller than needed`() {
+        assertEquals(1, sampleSizeForMaxSide(2560, 100, 2560))
+        assertEquals(1, sampleSizeForMaxSide(5119, 100, 2560))
+        assertEquals(2, sampleSizeForMaxSide(5120, 5120, 2560))
+        assertEquals(4, sampleSizeForMaxSide(100, 12000, 2560))
+        assertEquals(1, sampleSizeForMaxSide(-1, -1, 2560))
+    }
 }

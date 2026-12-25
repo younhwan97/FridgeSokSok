@@ -132,14 +132,26 @@ class UploadViewModel @Inject constructor(
      * 영수증 이미지 업로드 및 OCR 처리
      */
     fun uploadReceiptImage(picture: ReceiptPicture) {
+        val bitmap = picture.bitmap ?: return showUnreadable(picture.source)
         viewModelScope.launch {
             _state.value = UploadState.Loading
             // 리사이즈/인코딩은 메인 스레드를 막지 않도록 Default 디스패처에서 수행
-            val (image, preview) = withContext(Dispatchers.Default) {
-                picture.bitmap.toResizedJpegBytes() to picture.bitmap.scaledForPreview()
+            val (image, preview) = try {
+                withContext(Dispatchers.Default) { bitmap.toResizedJpegBytes() to bitmap.scaledForPreview() }
+            } catch (_: OutOfMemoryError) {
+                _state.value = UploadState.Success
+                showUnreadable(picture.source)
+                return@launch
             }
             scanReceipt(image, preview, picture.source)
         }
+    }
+
+    /** A picture that could not be opened: the same line as one that read nothing. Nothing is sent, the list stays. */
+    private fun showUnreadable(source: ReceiptSource) {
+        clearPendingReceipt()
+        _scanSource.value = source
+        _scanFailure.value = ScanFailure.EMPTY
     }
 
     /**

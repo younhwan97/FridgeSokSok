@@ -30,6 +30,13 @@ fun FoodModel.countedFrom(arrival: Boolean): FoodModel {
 fun FoodModel.needsPastDateLook(today: LocalDate = LocalDate.now()): Boolean =
     arrivalDate != null && !needsExpiryInput && expiryDate != seenDate && expiryDate.toDate().isBefore(today)
 
+/**
+ * Whether a storage change on this screen gave an order's food a date that is already past.
+ * Unlike [needsPastDateLook] it does not matter whether the user has seen that date before.
+ */
+fun FoodModel.isPastAfterStorageChange(today: LocalDate = LocalDate.now()): Boolean =
+    arrivalDate != null && originalStorage != null && isDateCounted && !needsDateCheck && expiryDate.toDate().isBefore(today)
+
 /** Whether the list cannot be saved yet because of this food. */
 fun FoodModel.holdsSaving(today: LocalDate = LocalDate.now()): Boolean = needsExpiryInput || needsPastDateLook(today)
 

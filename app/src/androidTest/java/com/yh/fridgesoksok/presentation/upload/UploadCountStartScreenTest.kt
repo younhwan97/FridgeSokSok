@@ -44,6 +44,8 @@ import com.yh.fridgesoksok.domain.usecase.UploadReceiptImageUseCase
 import com.yh.fridgesoksok.presentation.SharedViewModel
 import com.yh.fridgesoksok.presentation.common.extension.DateFormatter
 import com.yh.fridgesoksok.presentation.model.ReceiptSource
+import com.yh.fridgesoksok.presentation.share.sharedPictures
+import com.yh.fridgesoksok.presentation.common.extension.keepLastWordsTogether
 import com.yh.fridgesoksok.presentation.model.monthAndDay
 import com.yh.fridgesoksok.presentation.theme.FridgeSokSokTheme
 import kotlinx.coroutines.flow.flowOf
@@ -96,7 +98,7 @@ class UploadCountStartScreenTest {
                     Box(Modifier.requiredWidth(360.dp).fillMaxHeight().testTag(SCREEN)) {
                         val navController = rememberNavController()
                         NavHost(navController, startDestination = "upload") {
-                            composable("upload") { UploadScreen(navController, sharedViewModel, viewModel) }
+                            composable("upload") { UploadScreen(navController, sharedViewModel, sharedPictures(), viewModel) }
                         }
                     }
                 }
@@ -108,7 +110,9 @@ class UploadCountStartScreenTest {
 
     private fun isShown(text: String) = composeTestRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     private fun text(@StringRes id: Int, vararg args: Any) = context.getString(id, *args)
+    // "날짜 확인" and "포장 확인" are shown with a space that does not break
     private fun dateLine(@StringRes id: Int, day: LocalDate) = text(id, day.format(DateFormatter.yyyyMMddDot))
+        .let { if (id == R.string.upload_expiry) it else it.keepLastWordsTogether() }
     private fun addButton() = composeTestRule.onNodeWithText(text(R.string.button_add))
 
     private fun layoutOf(text: String): TextLayoutResult {

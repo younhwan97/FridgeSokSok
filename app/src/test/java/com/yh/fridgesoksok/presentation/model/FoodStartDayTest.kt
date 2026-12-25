@@ -149,4 +149,27 @@ class FoodStartDayTest {
         assertEquals("20261225", dumplings.toDomain().createdAt)
         assertEquals(dumplings.copy(arrivalDate = null, startDate = null).toDomain(), dumplings.toDomain())
     }
+
+    @Test
+    fun `a storage change that gives a past date is told apart from one that keeps the date`() {
+        val frozen = scanned("고기만두", 120, 8640, receivedOn = LocalDate.of(2026, 12, 15)).withStorage(Storage.FREEZER, today)
+        assertFalse(frozen.isPastAfterStorageChange(today))
+
+        // 닭가슴살 preset to the freezer, taken out: its chilled date went by on 21 Dec
+        val taken = chicken.copy(storage = Storage.FREEZER, expiryDate = "20270419").withStorage(Storage.FRIDGE, today)
+        assertEquals("20261221", taken.expiryDate)
+        assertTrue(taken.isPastAfterStorageChange(today))
+        assertTrue("also when that date was seen before", taken.copy(seenDate = "20261221").isPastAfterStorageChange(today))
+        assertFalse(taken.withStorage(Storage.FREEZER, today).isPastAfterStorageChange(today))
+
+        // The date was kept: the other notice speaks
+        val kept = taken.withStorage(Storage.PANTRY, today)
+        assertTrue(kept.needsDateCheck)
+        assertFalse(kept.isPastAfterStorageChange(today))
+        // Past without a storage change, and a date the user set
+        assertFalse(chicken.isPastAfterStorageChange(today))
+        assertFalse(taken.copy(expiryDate = "20261230", isDateCounted = false).isPastAfterStorageChange(today))
+        // Not an order's food
+        assertFalse(taken.copy(arrivalDate = null).isPastAfterStorageChange(today))
+    }
 }

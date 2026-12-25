@@ -38,6 +38,24 @@
             </intent-filter>
         </activity>
 
+        <!-- One picture shared from another app. Nothing to see: it hands the picture over and closes. Its own (empty)
+             task affinity keeps it out of the app's task, so the share is never what that task is reopened with. -->
+        <activity
+            android:name=".presentation.share.ShareActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale|locale|layoutDirection"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.FridgeSokSok.Translucent">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name="com.kakao.sdk.auth.AuthCodeHandlerActivity"
             android:exported="true">

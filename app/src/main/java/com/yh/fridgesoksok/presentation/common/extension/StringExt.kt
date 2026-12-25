@@ -59,3 +59,9 @@ fun String.toFormattedDate(outputPattern: DateTimeFormatter = DateTimeFormatter.
 
     return this // 모든 시도 실패 시 원본 반환
 }
+
+/** The last two words stay on one line: "날짜 확인" does not break in the middle. */
+fun String.keepLastWordsTogether(): String {
+    val lastSpace = lastIndexOf(' ')
+    return if (lastSpace < 0) this else replaceRange(lastSpace, lastSpace + 1, "\u00A0")
+}

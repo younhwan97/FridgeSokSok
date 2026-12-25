@@ -22,7 +22,7 @@ class SharedViewModel @Inject constructor(
     private val _receipt = MutableStateFlow<ReceiptPicture?>(null)
     val receipt = _receipt.asStateFlow()
 
-    fun setReceipt(bitmap: Bitmap, source: ReceiptSource) {
+    fun setReceipt(bitmap: Bitmap?, source: ReceiptSource) {
         _receipt.value = ReceiptPicture(bitmap, source)
     }
     fun clearReceipt() { _receipt.value = null }

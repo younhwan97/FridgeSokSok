@@ -8,7 +8,7 @@
         <item name="android:windowBackground">@color/splash_background</item>
     </style>
 
-    <!-- NaverLoginActivity only: an invisible trampoline that hands over to the Naver SDK -->
+    <!-- Invisible screens that hand over at once: NaverLoginActivity (to the Naver SDK) and ShareActivity (to the app) -->
     <style name="Theme.FridgeSokSok.Translucent">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>

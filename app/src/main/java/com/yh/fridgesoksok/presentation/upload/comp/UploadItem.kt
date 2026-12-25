@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.upload.comp
 
+import com.yh.fridgesoksok.presentation.common.extension.keepLastWordsTogether
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -92,11 +94,15 @@ fun UploadItem(
         Row(
             modifier = Modifier.fillMaxWidth()
         ) {
+            // A tap on the picture, the name or the date opens the edit screen, as the message under the list says.
+            // Screen readers get it once, from the name and date
             Box(
                 modifier = Modifier
                     .size(90.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .clearAndSetSemantics {}
+                    .clickable { onEdit() },
                 contentAlignment = Alignment.Center
             ) {
                 Image(
@@ -113,6 +119,7 @@ fun UploadItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 60.dp)
+                        .clickable(onClickLabel = stringResource(R.string.upload_change_option)) { onEdit() }
                 ) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -129,11 +136,11 @@ fun UploadItem(
                             needsDateLook -> stringResource(
                                 R.string.upload_expiry_date_check,
                                 food.expiryDate.toFormattedDate(DateFormatter.yyyyMMddDot)
-                            )
+                            ).keepLastWordsTogether()
                             food.needsLabelCheck -> stringResource(
                                 R.string.upload_expiry_max_check,
                                 food.expiryDate.toFormattedDate(DateFormatter.yyyyMMddDot)
-                            )
+                            ).keepLastWordsTogether()
                             else -> stringResource(
                                 R.string.upload_expiry,
                                 food.expiryDate.toFormattedDate(DateFormatter.yyyyMMddDot)
@@ -149,16 +156,17 @@ fun UploadItem(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(30.dp),
+                        .heightIn(min = 30.dp),
                     contentAlignment = Alignment.BottomEnd
                 ) {
                     Row(
                         modifier = Modifier
                             .width(120.dp)
-                            .height(30.dp)
+                            // Grows with the number at a large font size
+                            .heightIn(min = 30.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                            .padding(horizontal = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
