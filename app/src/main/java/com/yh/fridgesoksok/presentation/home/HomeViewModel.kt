@@ -86,8 +86,8 @@ class HomeViewModel @Inject constructor(
     }
 
     /**
-     * Camera / gallery tap on the FAB menu. Before the first scan of this install, shows the
-     * notice of what the receipt is sent to; otherwise opens the camera or the picker at once.
+     * Camera / gallery tap on the FAB menu. Before the first scan, and once more after the
+     * notice's text changed, shows the notice of what the picture is sent to; otherwise opens the camera or the picker at once.
      */
     fun requestReceiptScan(source: ReceiptScanSource) {
         if (receiptNoticeConfirmed || getReceiptNoticeSeenUseCase()) {
@@ -98,7 +98,7 @@ class HomeViewModel @Inject constructor(
     }
 
     /**
-     * Notice confirmed: store it as seen (once per install) and continue to the camera or picker.
+     * Notice confirmed: store this text of it as seen and continue to the camera or picker.
      */
     fun confirmReceiptNotice() {
         val source = _receiptNotice.value ?: return

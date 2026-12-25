@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -63,7 +65,9 @@ fun FloatingActionMenus(
                     color = Color.White,
                     shape = RoundedCornerShape(16.dp)
                 )
-                .width(186.dp)
+                // As wide as the longest label needs at the user's font size, on one line
+                .widthIn(min = 186.dp)
+                .width(IntrinsicSize.Max)
                 .height(150.dp)
                 .clip(RoundedCornerShape(16.dp))
         ) {
@@ -119,7 +123,7 @@ fun FabMenu(
 
         Spacer(modifier = Modifier.width(4.dp))
 
-        Column {
+        Column(modifier = Modifier.padding(end = 16.dp)) {
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyMedium
