@@ -30,11 +30,13 @@ data class ScanFailureGuide(
  * The guide for a failure, by where the picture came from.
  * A picture that read nothing will not read better a second time, so the big button asks for another one:
  * a new photo, or another picture when it was not photographed here (a brighter place does not help a screenshot).
+ * Without the picture ([canRetry] false: it could not be opened or prepared) nothing can be sent again.
  * Without a connection or with a server fault the picture is not to blame, so it is sent again.
  */
-fun ScanFailure.guide(source: ReceiptSource): ScanFailureGuide = when (this) {
+fun ScanFailure.guide(source: ReceiptSource, canRetry: Boolean = true): ScanFailureGuide = when (this) {
     ScanFailure.EMPTY -> when (source) {
-        ReceiptSource.CAMERA -> ScanFailureGuide(message, ScanFailureAction.RETAKE, ScanFailureAction.RETRY)
+        ReceiptSource.CAMERA ->
+            ScanFailureGuide(message, ScanFailureAction.RETAKE, ScanFailureAction.RETRY.takeIf { canRetry })
         ReceiptSource.GALLERY, ReceiptSource.SHARE ->
             ScanFailureGuide(PICTURE_RECOGNITION_FAILED, ScanFailureAction.PICK_ANOTHER)
     }

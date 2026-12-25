@@ -34,6 +34,7 @@ fun UploadItemListSection(
     onCountStartChange: (Boolean) -> Unit = {},
     scanFailure: ScanFailure? = null,
     scanSource: ReceiptSource = ReceiptSource.CAMERA,
+    canRetryScan: Boolean = true,
     onScanFailureAction: (ScanFailureAction) -> Unit = {}
 ) {
     val listState = rememberLazyListState()
@@ -52,7 +53,7 @@ fun UploadItemListSection(
             item(key = "scan_failure") {
                 UploadScanFailure(
                     modifier = if (foods.isEmpty()) Modifier.fillParentMaxHeight() else Modifier,
-                    guide = scanFailure.guide(scanSource),
+                    guide = scanFailure.guide(scanSource, canRetryScan),
                     onAction = onScanFailureAction
                 )
             }

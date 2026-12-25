@@ -86,4 +86,12 @@ class ScanFailureGuideTest {
         assertEquals("12/20", LocalDate.of(2026, 12, 20).monthAndDay())
         assertEquals("1/2", LocalDate.of(2027, 1, 2).monthAndDay())
     }
+
+    @Test
+    fun `without the picture there is no button to send it again`() {
+        assertEquals(
+            ScanFailureGuide(R.string.error_receipt_recognition_failed, primary = RETAKE, secondary = null),
+            ScanFailure.EMPTY.guide(ReceiptSource.CAMERA, canRetry = false)
+        )
+    }
 }

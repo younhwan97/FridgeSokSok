@@ -171,4 +171,27 @@ class ReceiptMapperTest {
         assertEquals("20261228", food.expiryDate)
         assertEquals("20261225", food.countedFrom(arrival = true).expiryDate)
     }
+
+    @Test
+    fun `a date taken from a similar product is marked, one without a shelf life is not`() {
+        val foods = listOf(
+            receipt("수제 두부", shelfLifeHours = 120).copy(dateStandIn = true),
+            receipt("두부", shelfLifeHours = 120),
+            receipt("삼다수", shelfLifeHours = null, id = null).copy(dateStandIn = true)
+        ).toUploadFoods(today)
+
+        assertEquals(listOf(true, false, false), foods.map { it.dateStandIn })
+    }
+
+    @Test
+    fun `the chilled time is kept for a food that starts in the freezer, apart from the usual time`() {
+        val dumplings = receipt("김치만두", shelfLifeHours = 6480).copy(
+            storage = Storage.FREEZER, frozenShelfLifeHours = 6480, chilledShelfLifeHours = 120
+        )
+        val food = listOf(dumplings).toUploadFoods(today).single()
+
+        assertEquals(120, food.chilledShelfLifeHours)
+        assertNull("not a time for 실온", food.shelfLifeHours)
+        assertNull(listOf(dumplings.copy(storage = Storage.FRIDGE)).toUploadFoods(today).single().chilledShelfLifeHours)
+    }
 }

@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.lang.ref.WeakReference
 import javax.inject.Inject
 
 /** What a screen that can take a shared picture has to do next. */
@@ -53,15 +54,16 @@ class SharedPictureViewModel @Inject constructor(
     private val _step = MutableStateFlow<SharedPictureStep?>(null)
     val step = _step.asStateFlow()
 
-    // The picture the current step is about, so that asking again (rotation, another screen) starts nothing new
-    private var checked: ReceiptPicture? = null
+    // The picture the current step is about, so that asking again (rotation, another screen) starts nothing new.
+    // Held weakly: only the inbox keeps the picture, and lets it go
+    private var checked = WeakReference<ReceiptPicture>(null)
     private var checking: Job? = null
 
     /** Called by a screen that can take the waiting picture now. */
     fun check() {
         val waiting = picture.value ?: return
-        if (waiting === checked) return
-        checked = waiting
+        if (waiting === checked.get()) return
+        checked = WeakReference(waiting)
         _step.value = null
         checking?.cancel()
         checking = viewModelScope.launch {

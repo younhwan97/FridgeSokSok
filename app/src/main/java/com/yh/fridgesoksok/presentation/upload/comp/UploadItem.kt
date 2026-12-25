@@ -137,6 +137,10 @@ fun UploadItem(
                                 R.string.upload_expiry_date_check,
                                 food.expiryDate.toFormattedDate(DateFormatter.yyyyMMddDot)
                             ).keepLastWordsTogether()
+                            food.dateStandIn -> stringResource(
+                                R.string.upload_expiry_stand_in,
+                                food.expiryDate.toFormattedDate(DateFormatter.yyyyMMddDot)
+                            ).keepLastWordsTogether()
                             food.needsLabelCheck -> stringResource(
                                 R.string.upload_expiry_max_check,
                                 food.expiryDate.toFormattedDate(DateFormatter.yyyyMMddDot)
@@ -149,7 +153,8 @@ fun UploadItem(
                         style = MaterialTheme.typography.bodySmall.koreanWordWrap(),
                         fontWeight = FontWeight.Normal,
                         color = if (food.needsExpiryInput || needsDateLook) CustomErrorColor else CustomGreyColor6,
-                        maxLines = 2,
+                        // The similar product's line ends in 포장 확인, which is shown whole at any font size
+                        maxLines = if (food.dateStandIn) Int.MAX_VALUE else 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }

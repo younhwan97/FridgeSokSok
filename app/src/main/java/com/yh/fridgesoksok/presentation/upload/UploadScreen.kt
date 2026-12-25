@@ -62,6 +62,7 @@ fun UploadScreen(
     val receiptPreview by viewModel.receiptPreview.collectAsStateWithLifecycle() // 원본 영수증 미리보기
     val scanFailure by viewModel.scanFailure.collectAsStateWithLifecycle() // 인식 실패 사유 (없으면 null)
     val scanSource by viewModel.scanSource.collectAsStateWithLifecycle() // 인식한 사진의 출처 (카메라, 갤러리)
+    val canRetryScan by viewModel.canRetryScan.collectAsStateWithLifecycle() // 실패한 사진을 다시 보낼 수 있는지
     val countsFromArrival by viewModel.countsFromArrival.collectAsStateWithLifecycle() // 소비기한을 도착일부터 계산할지
     var showReceipt by remember { mutableStateOf(false) }
 
@@ -184,6 +185,7 @@ fun UploadScreen(
             onCountStartChange = viewModel::changeCountStart,
             scanFailure = scanFailure,
             scanSource = scanSource,
+            canRetryScan = canRetryScan,
             onScanFailureAction = { action ->
                 when (action) {
                     ScanFailureAction.RETRY -> viewModel.retryScan()

@@ -28,15 +28,25 @@ class OpenPictureTest {
 
     private fun file(bytes: ByteArray) = File(context.cacheDir, "open-picture-test").apply { writeBytes(bytes) }
 
+    // First column and row of each part of an interlaced PNG, and the steps to the next ones
+    private val interlacedParts = listOf(
+        listOf(0, 0, 8, 8), listOf(4, 0, 8, 8), listOf(0, 4, 4, 8), listOf(2, 0, 4, 4),
+        listOf(0, 2, 2, 4), listOf(1, 0, 2, 2), listOf(0, 1, 1, 2)
+    )
+
     // An empty black and white PNG, written row by row: the picture itself never has to fit in the memory
-    private fun png(width: Int, height: Int): ByteArray {
+    private fun png(width: Int, height: Int, interlaced: Boolean = false): ByteArray {
+        val parts = if (interlaced) interlacedParts else listOf(listOf(0, 0, 1, 1))
         val rows = ByteArrayOutputStream()
         DeflaterOutputStream(rows, Deflater(Deflater.BEST_SPEED)).use { out ->
-            val row = ByteArray(1 + (width + 7) / 8)
-            repeat(height) { out.write(row) }
+            for ((column, line, columns, lines) in parts) {
+                val partWidth = (width - column + columns - 1) / columns
+                val row = ByteArray(1 + (partWidth + 7) / 8)
+                repeat((height - line + lines - 1) / lines) { out.write(row) }
+            }
         }
         val header = ByteArrayOutputStream().also {
-            DataOutputStream(it).apply { writeInt(width); writeInt(height); write(byteArrayOf(1, 0, 0, 0, 0)) }
+            DataOutputStream(it).apply { writeInt(width); writeInt(height); write(byteArrayOf(1, 0, 0, 0, if (interlaced) 1 else 0)) }
         }
         return ByteArrayOutputStream().also { png ->
             DataOutputStream(png).apply {
@@ -53,14 +63,32 @@ class OpenPictureTest {
 
     @Test
     fun a_huge_picture_is_read_small() {
-        // 16000 x 12000: 768 MB as a full picture
-        val picture = file(png(16_000, 12_000))
+        // 8000 x 6000: 192 MB as a full picture
+        val picture = file(png(8_000, 6_000))
 
         val opened = uriToBitmap(context, Uri.fromFile(picture))
         assertEquals(2560 to 1920, opened?.let { it.width to it.height })
 
         val openedBeforeAndroid9 = sampledBitmap { picture.inputStream() }
         assertEquals(2560 to 1920, openedBeforeAndroid9?.let { it.width to it.height })
+    }
+
+    @Test
+    fun a_picture_with_too_many_pixels_is_null() {
+        for (interlaced in listOf(true, false)) {
+            val picture = file(png(8_000, 7_000, interlaced))
+
+            assertNull(uriToBitmap(context, Uri.fromFile(picture)))
+            assertNull(sampledBitmap { picture.inputStream() })
+        }
+    }
+
+    @Test
+    fun an_interlaced_picture_of_a_usual_size_is_opened() {
+        val picture = file(png(3_000, 1_500, interlaced = true))
+
+        assertEquals(2560 to 1280, uriToBitmap(context, Uri.fromFile(picture))?.let { it.width to it.height })
+        assertEquals(2560 to 1280, sampledBitmap { picture.inputStream() }?.let { it.width to it.height })
     }
 
     @Test

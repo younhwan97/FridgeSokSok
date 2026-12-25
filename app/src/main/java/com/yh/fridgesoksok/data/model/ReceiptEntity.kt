@@ -16,7 +16,9 @@ data class ReceiptEntity(
     val dateBasis: String? = null,
     val storage: String? = null,
     val frozenShelfLifeHours: Int? = null,
-    val receivedOn: String? = null
+    val receivedOn: String? = null,
+    val dateStandIn: Boolean = false,
+    val chilledShelfLifeHours: Int? = null
 )
 
 fun ReceiptEntity.toDomain(): Receipt {
@@ -31,6 +33,8 @@ fun ReceiptEntity.toDomain(): Receipt {
         dateBasis = DateBasis.fromValue(dateBasis),
         storage = Storage.fromValueOrNull(storage),
         frozenShelfLifeHours = frozenShelfLifeHours,
-        receivedOn = receivedOn?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        receivedOn = receivedOn?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+        dateStandIn = dateStandIn,
+        chilledShelfLifeHours = chilledShelfLifeHours
     )
 }

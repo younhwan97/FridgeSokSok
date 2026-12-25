@@ -183,6 +183,7 @@ class EditFoodViewModel @Inject constructor(
                     itemName = name,
                     shelfLifeHours = null,
                     frozenShelfLifeHours = null,
+                    chilledShelfLifeHours = null,
                     suggestedStorage = if (_isEditMode.value) it.suggestedStorage else null
                 )
             )
@@ -253,6 +254,7 @@ class EditFoodViewModel @Inject constructor(
                     storage = storage,
                     shelfLifeHours = usualHours,
                     frozenShelfLifeHours = frozenHours,
+                    chilledShelfLifeHours = null,
                     needsDateCheck = false,
                     originalStorage = null,
                     originalExpiryDate = null,

@@ -22,12 +22,16 @@ data class FoodModel(
     val needsExpiryInput: Boolean = false,
     // 제조일 기준 소비기한이라 포장에 적힌 날짜 확인이 필요한 항목 (업로드 화면 전용)
     val needsLabelCheck: Boolean = false,
+    // The date is that of a similar product; the list says so until the food went through the edit screen (upload list only)
+    val dateStandIn: Boolean = false,
     // 보관 장소 (냉장/냉동/실온)
     val storage: Storage = Storage.FRIDGE,
     // 냉동이 아닌 평소 보관(냉장 또는 실온) 시간. 영수증·추천 목록·이름 조회로 알게 된 경우만 (보관 장소를 바꿀 때 날짜 계산용)
     val shelfLifeHours: Int? = null,
     // 냉동 보관 시간. 신선식품만 (보관 장소를 바꿀 때 날짜 계산용)
     val frozenShelfLifeHours: Int? = null,
+    // The time in the fridge (냉장 only, never 실온) of a food that started in the freezer, when the receipt answer has one
+    val chilledShelfLifeHours: Int? = null,
     // 보관 장소를 바꿨지만 새 보관의 시간을 몰라 날짜를 그대로 둔 식품 → 사용자에게 날짜 확인을 안내 (화면 전용, 저장되지 않음)
     val needsDateCheck: Boolean = false,
     // The storage the app suggested for this food (receipt, or a name that says 냉동); shown beside the chosen one and saved with the food
