@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.remote.model
 
+import com.yh.fridgesoksok.presentation.upload.toUploadFoods
 import java.time.LocalDate
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -119,5 +120,20 @@ class ReceiptResponseTest {
         assertNull("a day that cannot be read is no day", receipts[1].receivedOn)
         assertNull(receipts[2].receivedOn)
         assertTrue(parse().all { it.toEntity().toDomain().receivedOn == null })
+    }
+
+    @Test
+    fun `an arrival day the app cannot read leaves a food without one`() {
+        for (day in listOf("", "어제", "20261220", "2026-12-20T09:00", "2026-02-30", "12/20")) {
+            val receipts = parse(body.replaceFirst("\"id\": -168,", "\"id\": -168, \"receivedOn\": \"$day\","))
+                .map { it.toEntity().toDomain() }
+
+            val food = receipts.toUploadFoods(LocalDate.of(2026, 12, 25)).first()
+
+            assertNull(day, receipts.first().receivedOn)
+            assertNull(day, food.arrivalDate)
+            assertNull(day, food.startDate)
+            assertEquals("counted from today, as on a paper receipt", "20261228", food.expiryDate)
+        }
     }
 }

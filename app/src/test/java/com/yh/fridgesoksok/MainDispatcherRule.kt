@@ -28,6 +28,10 @@ class MainDispatcherRule(
     // 대기 중인 코루틴을 모두 실행
     fun advance() = testDispatcher.scheduler.advanceUntilIdle()
 
+    // Only what is due now, or within the given time (long waits stay pending)
+    fun runCurrent() = testDispatcher.scheduler.runCurrent()
+    fun advanceBy(millis: Long) = testDispatcher.scheduler.advanceTimeBy(millis)
+
     override fun finished(description: Description) {
         Dispatchers.resetMain()
     }

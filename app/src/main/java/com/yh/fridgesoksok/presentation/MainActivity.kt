@@ -1,5 +1,11 @@
 package com.yh.fridgesoksok.presentation
 
+import com.yh.fridgesoksok.presentation.share.SharedPictureViewModel
+import com.yh.fridgesoksok.di.sharedPictureInbox
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
+import androidx.activity.compose.BackHandler
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
@@ -36,6 +42,12 @@ import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    override fun onPause() {
+        super.onPause()
+        // Left for good, before or after signing in: a shared picture that was still waiting is let go
+        if (isFinishing) sharedPictureInbox().letGo()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // 프로세스가 종료된 뒤 복원되는 경우 저장된 화면 상태를 버리고 온보딩부터 다시 시작
         // (토큰 확인 전에 홈 화면이 복원되어 API 를 호출하는 것을 방지)
@@ -51,6 +63,18 @@ class MainActivity : ComponentActivity() {
                 val navController = rememberNavController()
                 // 전역 뷰모델 (Activity-Scoped ViewModel)
                 val activityViewModel: SharedViewModel = hiltViewModel()
+
+                val sharedPictureViewModel: SharedPictureViewModel = hiltViewModel()
+
+                // A shared picture is taken by the home and upload screens. The recipe and camera screens hold nothing
+                // typed or read, so they make way; the edit screen does not, and the picture waits until it is closed
+                val sharedPicture by sharedPictureViewModel.picture.collectAsStateWithLifecycle()
+                val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+                LaunchedEffect(sharedPicture, currentRoute) {
+                    if (sharedPicture != null && currentRoute in makesWayRoutes) {
+                        navController.popBackStack(Screen.HomeScreen.route, inclusive = false)
+                    }
+                }
 
                 // 세션 만료 시 백스택을 비우고 로그인 화면으로 이동
                 LaunchedEffect(Unit) {
@@ -77,10 +101,15 @@ class MainActivity : ComponentActivity() {
 
                     composable(Screen.LoginScreen.route) {
                         LoginScreen(navController)
+                        // Going back from login is leaving without signing in: a shared picture is let go
+                        BackHandler(enabled = sharedPicture != null) {
+                            sharedPictureViewModel.letGo()
+                            moveTaskToBack(true)
+                        }
                     }
 
                     composable(Screen.HomeScreen.route) {
-                        HomeScreen(navController, activityViewModel)
+                        HomeScreen(navController, activityViewModel, sharedPictureViewModel)
                     }
 
                     composable(Screen.RecipeDetailScreen.route) {
@@ -88,7 +117,7 @@ class MainActivity : ComponentActivity() {
                     }
 
                     composable(Screen.UploadScreen.route) {
-                        UploadScreen(navController, activityViewModel)
+                        UploadScreen(navController, activityViewModel, sharedPictureViewModel)
                     }
 
                     composable(Screen.EditFoodScreen.route) {
@@ -115,6 +144,10 @@ class MainActivity : ComponentActivity() {
             Screen.UploadScreen.route,
             Screen.EditFoodScreen.route
         )
+
+        // Screens that close when a shared picture arrives
+        private val makesWayRoutes = setOf(Screen.RecipeDetailScreen.route, Screen.CameraScreen.route)
+
         private const val TRANSITION_MS = 280
         private const val FADE_MS = 200
 

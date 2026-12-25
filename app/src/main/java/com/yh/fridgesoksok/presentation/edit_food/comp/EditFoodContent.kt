@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.edit_food.comp
 
+import com.yh.fridgesoksok.presentation.model.isPastAfterStorageChange
 import com.yh.fridgesoksok.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
@@ -78,10 +79,16 @@ fun EditFoodContent(
             EditFoodDateInput(LocalDate.parse(food.expiryDate, DateFormatter.yyyyMMdd).format(DateFormatter.yyyyMMddDot)) {
                 onDateEditRequest()
             }
-            // The date was kept after a storage change (no time known for the new place): ask the user to check it
-            if (food.needsDateCheck) {
+            // The date was kept after a storage change (no time known for the new place), or the change gave an
+            // order's food a date already past: ask the user to check it
+            val notice = when {
+                food.needsDateCheck -> R.string.storage_date_check_notice
+                food.isPastAfterStorageChange() -> R.string.storage_date_past_notice
+                else -> null
+            }
+            if (notice != null) {
                 Text(
-                    text = stringResource(R.string.storage_date_check_notice),
+                    text = stringResource(notice),
                     style = MaterialTheme.typography.bodySmall.koreanWordWrap(),
                     color = CustomErrorColor
                 )

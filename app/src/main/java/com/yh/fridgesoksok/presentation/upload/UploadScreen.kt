@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.upload
 
+import com.yh.fridgesoksok.presentation.share.SharedPictureViewModel
+import com.yh.fridgesoksok.presentation.share.SharedPictureEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.padding
@@ -46,6 +48,7 @@ import kotlinx.coroutines.withContext
 fun UploadScreen(
     navController: NavController,
     sharedViewModel: SharedViewModel,
+    sharedPictureViewModel: SharedPictureViewModel,
     viewModel: UploadViewModel = hiltViewModel()
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -72,7 +75,8 @@ fun UploadScreen(
         isOpeningPicture = true
         scope.launch {
             val bitmap = withContext(Dispatchers.IO) { uriToBitmap(context, uri) }
-            if (bitmap != null) sharedViewModel.setReceipt(bitmap, ReceiptSource.GALLERY)
+            // null: 열 수 없는 사진 → 목록 자리에 안내
+            sharedViewModel.setReceipt(bitmap, ReceiptSource.GALLERY)
             isOpeningPicture = false
         }
     }
@@ -86,6 +90,18 @@ fun UploadScreen(
             sharedViewModel.clearReceipt()
         }
     }
+
+    // A picture shared from another app is a further scan here: the list stays and the new foods are added to it.
+    // It waits while a scan or a save is running (after a save the home screen takes it)
+    SharedPictureEffect(
+        viewModel = sharedPictureViewModel,
+        enabled = uploadState == UploadState.Success && !isOpeningPicture && receipt == null,
+        snackbarHostState = snackbarHostState,
+        onPicture = {
+            showReceipt = false
+            sharedViewModel.setReceipt(it.bitmap, it.source)
+        }
+    )
 
     // ViewModel 이벤트 구독 (병렬 처리)
     LaunchedEffect(Unit) {

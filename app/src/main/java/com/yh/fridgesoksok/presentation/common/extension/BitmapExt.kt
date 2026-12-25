@@ -45,3 +45,10 @@ internal fun scaleRatioForMaxSide(width: Int, height: Int, maxSide: Int): Float 
     if (longSide <= 0 || longSide <= maxSide) return 1f
     return maxSide.toFloat() / longSide
 }
+
+/** The largest step of two (BitmapFactory's inSampleSize) that leaves the long side at [maxSide] or more */
+internal fun sampleSizeForMaxSide(width: Int, height: Int, maxSide: Int): Int {
+    var size = 1
+    while (maxOf(width, height) / (size * 2) >= maxSide) size *= 2
+    return size
+}

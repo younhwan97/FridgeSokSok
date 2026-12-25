@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.upload
 
+import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.PICTURE_RECOGNITION_FAILED
+import com.yh.fridgesoksok.presentation.model.ReceiptPicture
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.EXPIRY_DATE_CHECK_REQUIRED
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.EXPIRY_INPUT_REQUIRED
 import com.yh.fridgesoksok.presentation.model.holdsSaving
@@ -480,6 +482,27 @@ class UploadViewModelTest {
         viewModel.changeStorage(id, Storage.FRIDGE)
 
         assertTrue(viewModel.newFoods.value.single().holdsSaving())
+    }
+
+    @Test
+    fun `a picture that cannot be opened shows the failure and sends nothing`() = runTest {
+        viewModel.addOrUpdateFood(
+            FoodModel(id = "1", itemName = "사과", expiryDate = "20301231", categoryId = 1, fridgeId = "", createdAt = "20261225")
+        )
+        for (source in listOf(ReceiptSource.GALLERY, ReceiptSource.SHARE)) {
+            viewModel.uploadReceiptImage(ReceiptPicture(null, source))
+            mainDispatcherRule.advance()
+
+            assertEquals(ScanFailure.EMPTY, viewModel.scanFailure.value)
+            assertEquals(source, viewModel.scanSource.value)
+            assertEquals(PICTURE_RECOGNITION_FAILED, viewModel.scanFailure.value?.guide(source)?.message)
+            assertEquals(UploadState.Success, viewModel.state.value)
+        }
+        assertEquals(listOf("사과"), viewModel.newFoods.value.map { it.itemName })
+        assertTrue("nothing was scanned", fakeScanFailureReporter.reports.isEmpty())
+
+        viewModel.retryScan()
+        assertEquals(UploadState.Success, viewModel.state.value)
     }
 }
 

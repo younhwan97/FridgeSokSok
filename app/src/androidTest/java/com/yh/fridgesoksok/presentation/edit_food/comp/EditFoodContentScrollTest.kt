@@ -62,4 +62,24 @@ class EditFoodContentScrollTest {
         composeTestRule.onNodeWithText("수량").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("날짜를 확인해 주세요.", substring = true).performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    fun a_past_date_after_a_storage_change_asks_for_a_look_without_saying_it_stayed() {
+        composeTestRule.setContent {
+            FridgeSokSokTheme {
+                EditFoodContent(
+                    food = food.copy(
+                        expiryDate = "20201220", needsDateCheck = false, isDateCounted = true,
+                        arrivalDate = "20201219", startDate = "20201219",
+                        originalStorage = Storage.FREEZER, originalExpiryDate = "20210619"
+                    ),
+                    nameError = false,
+                    onFoodChange = {}, onNameChange = {}, onStorageChange = {}, onDateEditRequest = {},
+                    onSuggestionUpdate = {}, onSuggestionClear = {}, onSuggestionAnchorPositioned = {}
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("날짜를 확인해 주세요.").performScrollTo().assertIsDisplayed()
+    }
 }

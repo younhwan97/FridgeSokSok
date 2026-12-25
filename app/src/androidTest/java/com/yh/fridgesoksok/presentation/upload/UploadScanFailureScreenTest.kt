@@ -34,6 +34,7 @@ import com.yh.fridgesoksok.domain.usecase.UploadReceiptImageUseCase
 import com.yh.fridgesoksok.presentation.Screen
 import com.yh.fridgesoksok.presentation.SharedViewModel
 import com.yh.fridgesoksok.presentation.model.ReceiptSource
+import com.yh.fridgesoksok.presentation.share.sharedPictures
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -112,7 +113,7 @@ class UploadScanFailureScreenTest {
                         }
                     }
                     composable(Screen.UploadScreen.route) {
-                        UploadScreen(navController, sharedViewModel, uploadViewModel)
+                        UploadScreen(navController, sharedViewModel, sharedPictures(), uploadViewModel)
                     }
                 }
             }
@@ -176,6 +177,25 @@ class UploadScanFailureScreenTest {
         assertFalse("another picture is sent", sentPictures[0].contentEquals(sentPictures[1]))
         // The new picture also came from the picker
         waitFor(R.string.error_picture_recognition_failed)
+    }
+
+    @Test
+    fun a_picked_file_that_is_no_picture_keeps_the_failure_and_sends_nothing() {
+        val file = File(context.cacheDir, "no-picture.png").apply { writeText("not a picture") }
+        pickedPicture = Uri.fromFile(file)
+        // Without a connection first, so that the line has to change
+        answer = Resource.Error("", null, Resource.STATUS_NETWORK_ERROR)
+        scan(ReceiptSource.GALLERY)
+        waitFor(R.string.error_network)
+        answer = Resource.Success(emptyList())
+        tap(R.string.button_retry)
+        waitFor(R.string.button_receipt_pick_another)
+
+        tap(R.string.button_receipt_pick_another)
+        composeTestRule.waitForIdle()
+
+        waitFor(R.string.error_picture_recognition_failed)
+        assertEquals("only the first picture was sent, twice", 2, sentPictures.size)
     }
 
     @Test

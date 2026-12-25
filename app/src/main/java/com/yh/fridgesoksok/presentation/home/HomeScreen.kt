@@ -1,5 +1,10 @@
 package com.yh.fridgesoksok.presentation.home
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import com.yh.fridgesoksok.presentation.share.SharedPictureViewModel
+import com.yh.fridgesoksok.presentation.share.SharedPictureEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -22,7 +27,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -36,7 +40,7 @@ import com.yh.fridgesoksok.R
 import com.yh.fridgesoksok.presentation.Screen
 import com.yh.fridgesoksok.presentation.SharedViewModel
 import com.yh.fridgesoksok.presentation.common.comp.BlockingLoadingOverlay
-import com.yh.fridgesoksok.presentation.common.comp.ConfirmDialog
+import com.yh.fridgesoksok.presentation.common.comp.ReceiptNoticeDialog
 import com.yh.fridgesoksok.presentation.common.comp.Snackbar
 import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.KEY_FOOD
 import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.KEY_SOURCE
@@ -66,6 +70,7 @@ import kotlinx.coroutines.withContext
 fun HomeScreen(
     navController: NavController,
     sharedViewModel: SharedViewModel,
+    sharedPictureViewModel: SharedPictureViewModel,
     homeViewModel: HomeViewModel = hiltViewModel(),
     appUpdateViewModel: AppUpdateViewModel = hiltViewModel()
 ) {
@@ -113,13 +118,9 @@ fun HomeScreen(
         isOpeningReceipt = true
         scope.launch {
             val bitmap = withContext(Dispatchers.IO) { uriToBitmap(context, uri) }
-            if (bitmap != null) {
-                // 공유 뷰모델 영수증 이미지 셋팅 후 Upload 화면으로 이동
-                sharedViewModel.setReceipt(bitmap, ReceiptSource.GALLERY)
-                navController.navigate(Screen.UploadScreen.route)
-            } else {
-                isOpeningReceipt = false
-            }
+            // 공유 뷰모델 영수증 이미지 셋팅 후 Upload 화면으로 이동 (열 수 없는 사진이면 null: Upload 화면이 안내)
+            sharedViewModel.setReceipt(bitmap, ReceiptSource.GALLERY)
+            navController.navigate(Screen.UploadScreen.route)
         }
     }
 
@@ -140,8 +141,9 @@ fun HomeScreen(
     val updateDownloaded by appUpdateViewModel.updateDownloaded.collectAsStateWithLifecycle()
     val updateSnackbarHostState = remember { SnackbarHostState() }
     val updateLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { }
+    val sharedPicture by sharedPictureViewModel.picture.collectAsStateWithLifecycle()
     val isRecipeWait = recipeGenerationState == RecipeGenerationState.Loading
-    val canPromptUpdate by rememberUpdatedState(!isRecipeWait && !isOpeningReceipt && receiptNotice == null)
+    val canPromptUpdate by rememberUpdatedState(!isRecipeWait && !isOpeningReceipt && receiptNotice == null && sharedPicture == null)
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(lifecycleOwner) {
         // RESUMED: the home screen is the one on top (not the camera, upload or edit screens)
@@ -154,6 +156,22 @@ fun HomeScreen(
             appUpdateViewModel.onHomeOpened()
         }
     }
+    // A picture shared from another app goes the way of a picked one. It waits for a running recipe, a picture being
+    // opened and an open notice
+    val messageSnackbarHostState = remember { SnackbarHostState() }
+    SharedPictureEffect(
+        viewModel = sharedPictureViewModel,
+        enabled = !isRecipeWait && !isOpeningReceipt && receiptNotice == null,
+        snackbarHostState = messageSnackbarHostState,
+        onPicture = {
+            isFabExpanded = false
+            showExpiryAlerts = false
+            isOpeningReceipt = true
+            sharedViewModel.setReceipt(it.bitmap, it.source)
+            navController.navigate(Screen.UploadScreen.route)
+        }
+    )
+
     // Downloaded: "새 버전이 준비됐어요" with 다시 시작, until tapped; hidden during the recipe wait
     val showUpdateSnackbar = updateDownloaded && !isRecipeWait
     LaunchedEffect(showUpdateSnackbar) {
@@ -244,11 +262,21 @@ fun HomeScreen(
             )
         },
         snackbarHost = {
-            Snackbar(
-                // 8dp above the 추가 button: the Scaffold puts the pill right on top of it
-                modifier = Modifier.padding(bottom = 8.dp),
-                snackBarHostState = updateSnackbarHostState
-            )
+            // 8dp above the 추가 button: the Scaffold puts the pill right on top of it.
+            // The update pill stays until tapped, so a message has a place of its own above it
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Snackbar(
+                    modifier = Modifier.padding(bottom = 8.dp),
+                    snackBarHostState = messageSnackbarHostState
+                )
+                Snackbar(
+                    modifier = Modifier.padding(bottom = 8.dp),
+                    snackBarHostState = updateSnackbarHostState
+                )
+            }
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
@@ -288,11 +316,7 @@ fun HomeScreen(
 
         // One-time notice before the first receipt scan: what is sent to Naver and OpenAI
         if (receiptNotice != null) {
-            ConfirmDialog(
-                title = stringResource(R.string.dialog_receipt_notice_title),
-                message = stringResource(R.string.dialog_receipt_notice),
-                confirmText = stringResource(R.string.button_confirm),
-                dismissText = stringResource(R.string.button_cancel),
+            ReceiptNoticeDialog(
                 onConfirm = homeViewModel::confirmReceiptNotice,
                 onDismiss = homeViewModel::dismissReceiptNotice
             )

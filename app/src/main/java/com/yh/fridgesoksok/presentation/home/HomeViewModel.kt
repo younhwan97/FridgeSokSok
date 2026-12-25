@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.presentation.home
 
+import com.yh.fridgesoksok.domain.model.remainingOrNull
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yh.fridgesoksok.common.ApiUsage
@@ -231,8 +232,4 @@ class HomeViewModel @Inject constructor(
             _receiptRemaining.value = usage.remainingOrNull()
         }
     }
-
-    // 한도 정보가 없으면(max 0) 모르는 것으로 취급
-    private fun UsageModel.remainingOrNull(): Int? =
-        if (max <= 0) null else (max - used).coerceAtLeast(0)
 }

@@ -14,5 +14,8 @@ enum class ReceiptSource {
     SHARE
 }
 
-/** A picture to scan, together with where it came from (camera or home screen -> upload screen). */
-class ReceiptPicture(val bitmap: Bitmap, val source: ReceiptSource)
+/**
+ * A picture to scan, together with where it came from (camera, home screen or another app -> upload screen).
+ * [bitmap] is null when the picture could not be opened: the upload screen then says so instead of scanning.
+ */
+class ReceiptPicture(val bitmap: Bitmap?, val source: ReceiptSource)
