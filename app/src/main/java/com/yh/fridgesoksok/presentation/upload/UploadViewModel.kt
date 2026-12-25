@@ -17,6 +17,8 @@ import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMe
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.FOOD_ADD_FAILED
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.RECEIPT_QUOTA_EXCEEDED
 import com.yh.fridgesoksok.presentation.model.FoodModel
+import com.yh.fridgesoksok.presentation.model.ReceiptPicture
+import com.yh.fridgesoksok.presentation.model.ReceiptSource
 import com.yh.fridgesoksok.presentation.model.toDomain
 import com.yh.fridgesoksok.presentation.model.toPresentation
 import com.yh.fridgesoksok.presentation.model.withStorage
@@ -55,6 +57,10 @@ class UploadViewModel @Inject constructor(
     // 인식 실패 사유 (목록 자리에 문구와 다시 시도 버튼을 보여줌). 실패가 없으면 null
     private val _scanFailure = MutableStateFlow<ScanFailure?>(null)
     val scanFailure = _scanFailure.asStateFlow()
+
+    // Where the picture of the latest scan came from (decides the line and the buttons of a failure)
+    private val _scanSource = MutableStateFlow(ReceiptSource.CAMERA)
+    val scanSource = _scanSource.asStateFlow()
 
     // 다시 시도에 쓰는 영수증 (서버에 보낸 JPEG 과 미리보기). 인식에 성공하거나 화면을 떠날 때까지 보관
     private var pendingImage: ByteArray? = null
@@ -117,14 +123,14 @@ class UploadViewModel @Inject constructor(
     /**
      * 영수증 이미지 업로드 및 OCR 처리
      */
-    fun uploadReceiptImage(bitmap: Bitmap) {
+    fun uploadReceiptImage(picture: ReceiptPicture) {
         viewModelScope.launch {
             _state.value = UploadState.Loading
             // 리사이즈/인코딩은 메인 스레드를 막지 않도록 Default 디스패처에서 수행
             val (image, preview) = withContext(Dispatchers.Default) {
-                bitmap.toResizedJpegBytes() to bitmap.scaledForPreview()
+                picture.bitmap.toResizedJpegBytes() to picture.bitmap.scaledForPreview()
             }
-            scanReceipt(image, preview)
+            scanReceipt(image, preview, picture.source)
         }
     }
 
@@ -136,16 +142,21 @@ class UploadViewModel @Inject constructor(
         if (_state.value == UploadState.Loading) return
         val image = pendingImage ?: return
         _state.value = UploadState.Loading
-        scanReceipt(image, pendingPreview)
+        scanReceipt(image, pendingPreview, _scanSource.value)
     }
 
     /**
      * JPEG 으로 바꾼 영수증을 서버에 보내 인식. 실패하면 [retryScan] 이 다시 보낼 수 있게 사진을 보관
      */
     @VisibleForTesting
-    internal fun scanReceipt(image: ByteArray, preview: Bitmap? = null) {
+    internal fun scanReceipt(
+        image: ByteArray,
+        preview: Bitmap? = null,
+        source: ReceiptSource = ReceiptSource.CAMERA
+    ) {
         pendingImage = image
         pendingPreview = preview
+        _scanSource.value = source
         _state.value = UploadState.Loading
 
         uploadReceiptImageUseCase(image).onEach { result ->

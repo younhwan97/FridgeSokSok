@@ -54,6 +54,7 @@ import com.yh.fridgesoksok.presentation.home.comp.HomeFabOverlay
 import com.yh.fridgesoksok.presentation.home.comp.HomeGeneratingRecipe
 import com.yh.fridgesoksok.presentation.home.comp.HomeNavGraph
 import com.yh.fridgesoksok.presentation.home.comp.HomeTopAppBar
+import com.yh.fridgesoksok.presentation.model.ReceiptSource
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor1
 import com.yh.fridgesoksok.presentation.update.AppUpdateViewModel
 import kotlinx.coroutines.CoroutineStart
@@ -114,7 +115,7 @@ fun HomeScreen(
             val bitmap = withContext(Dispatchers.IO) { uriToBitmap(context, uri) }
             if (bitmap != null) {
                 // 공유 뷰모델 영수증 이미지 셋팅 후 Upload 화면으로 이동
-                sharedViewModel.setReceipt(bitmap)
+                sharedViewModel.setReceipt(bitmap, ReceiptSource.GALLERY)
                 navController.navigate(Screen.UploadScreen.route)
             } else {
                 isOpeningReceipt = false

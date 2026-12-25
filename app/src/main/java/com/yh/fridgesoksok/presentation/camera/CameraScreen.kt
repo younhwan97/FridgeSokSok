@@ -40,6 +40,7 @@ import com.yh.fridgesoksok.presentation.SharedViewModel
 import com.yh.fridgesoksok.presentation.camera.comp.*
 import com.yh.fridgesoksok.presentation.common.util.*
 import com.yh.fridgesoksok.presentation.common.extension.scaleRatioForMaxSide
+import com.yh.fridgesoksok.presentation.model.ReceiptSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
@@ -161,7 +162,7 @@ fun CameraScreen(
             onUseImage = {
                 capturedImageBitmap?.let {
                     triggerCooldown()
-                    sharedViewModel.setReceipt(it)
+                    sharedViewModel.setReceipt(it, ReceiptSource.CAMERA)
                     navController.navigate(Screen.UploadScreen.route)
                 }
             },

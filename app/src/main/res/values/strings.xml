@@ -8,7 +8,9 @@
     <string name="error_recipe_delete_failed">레시피 삭제에 실패했어요.</string>
 
     <string name="error_receipt_recognition_failed">영수증을 읽지 못했어요. 밝은 곳에서 식품 이름이 잘 보이게 다시 찍거나, 오른쪽 위 + 버튼으로 직접 추가해 보세요.</string>
+    <string name="error_picture_recognition_failed">사진에서 식품을 찾지 못했어요. 상품 이름이 잘 보이는 사진으로 다시 올리거나, 오른쪽 위 + 버튼으로 직접 추가해 보세요.</string>
     <string name="button_receipt_retake">다시 찍기</string>
+    <string name="button_receipt_pick_another">다른 사진 올리기</string>
     <string name="dialog_camera_permission">영수증을 찍으려면 카메라 권한이 필요해요.\n\n설정 화면으로 이동할까요?</string>
     <string name="error_receipt_quota_exceeded">영수증 인식 횟수를 모두 소진하였습니다.</string>
     <string name="error_food_add_failed">식품 추가에 실패했어요. 다시 시도해주세요.</string>

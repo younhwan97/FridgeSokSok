@@ -16,22 +16,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.yh.fridgesoksok.R
 import com.yh.fridgesoksok.presentation.common.extension.koreanBalancedWrap
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor1
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor7
-import com.yh.fridgesoksok.presentation.upload.ScanFailure
+import com.yh.fridgesoksok.presentation.upload.ScanFailureAction
+import com.yh.fridgesoksok.presentation.upload.ScanFailureGuide
 
 /**
- * 영수증 인식 실패 안내: 사유 한 줄과 같은 사진으로 다시 시도하는 버튼.
- * 읽어낸 식품이 없을 때는 다시 찍기도 함께 보여준다.
+ * 영수증 인식 실패 안내: 사유 한 줄과 큰 버튼, 있으면 그 아래 작은 버튼 ([ScanFailureGuide]).
  */
 @Composable
 fun UploadScanFailure(
     modifier: Modifier = Modifier,
-    failure: ScanFailure,
-    onRetry: () -> Unit,
-    onRetake: () -> Unit
+    guide: ScanFailureGuide,
+    onAction: (ScanFailureAction) -> Unit
 ) {
     Column(
         modifier = modifier
@@ -41,28 +39,28 @@ fun UploadScanFailure(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = stringResource(failure.message),
+            text = stringResource(guide.message),
             style = MaterialTheme.typography.bodyMedium.koreanBalancedWrap(),
             color = CustomGreyColor7,
             textAlign = TextAlign.Center
         )
 
         Button(
-            onClick = onRetry,
+            onClick = { onAction(guide.primary) },
             shape = RoundedCornerShape(12.dp)
         ) {
             Text(
-                text = stringResource(R.string.button_retry),
+                text = stringResource(guide.primary.label),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = CustomGreyColor1
             )
         }
 
-        if (failure == ScanFailure.EMPTY) {
-            TextButton(onClick = onRetake) {
+        guide.secondary?.let { secondary ->
+            TextButton(onClick = { onAction(secondary) }) {
                 Text(
-                    text = stringResource(R.string.button_receipt_retake),
+                    text = stringResource(secondary.label),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
