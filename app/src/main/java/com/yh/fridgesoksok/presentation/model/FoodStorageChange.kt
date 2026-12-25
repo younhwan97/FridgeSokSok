@@ -13,6 +13,8 @@ import java.time.LocalDate
  * - 냉장 ↔ 실온은 값이 하나뿐이라 날짜를 바꾸지 않는다.
  * - 다시 계산한 날짜가 이미 지난 날이면(몇 주 냉동해 둔 식품을 꺼낼 때: 넣은 날 + 냉장 기간은 과거) 쓰지 않고 날짜를 그대로 둔다.
  *   지난 날짜로 저장되면 기한 지남으로 표시되고, 자동 삭제를 켠 사용자는 식품이 지워진다.
+ *   An order's food (arrivalDate) shows the past date instead: the list asks for a look before saving (needsPastDateLook).
+ * - Counts from startDate when the food has one (the day its order arrived), else from the day it was added.
  * - 날짜를 그대로 둔 경우 needsDateCheck 로 표시해 화면이 날짜 확인을 안내한다
  *   (냉동 식품을 냉장으로 옮기면 몇 달짜리 냉동 날짜가 그대로 남기 때문).
  * - 처음 보관 장소(originalStorage: 화면에서 처음 바꾸기 전의 보관, 영수증 항목이면 앱이 추천한 보관)로 돌아오면
@@ -22,27 +24,35 @@ fun FoodModel.withStorage(newStorage: Storage, today: LocalDate = LocalDate.now(
     if (newStorage == storage) return this
     val firstStorage = originalStorage ?: storage
     val firstDate = originalExpiryDate ?: expiryDate
+    val firstDateCounted = if (originalStorage == null) isDateCounted else isOriginalDateCounted
     if (newStorage == firstStorage) {
         return copy(
             storage = newStorage,
             expiryDate = firstDate,
             needsDateCheck = false,
             originalStorage = null,
-            originalExpiryDate = null
+            originalExpiryDate = null,
+            isDateCounted = firstDateCounted,
+            isOriginalDateCounted = false
         )
     }
     val crossesFreezer = (newStorage == Storage.FREEZER) != (storage == Storage.FREEZER)
     val hours = if (!crossesFreezer) null else if (newStorage == Storage.FREEZER) frozenShelfLifeHours else shelfLifeHours
-    val moved = copy(originalStorage = firstStorage, originalExpiryDate = firstDate)
+    val moved = copy(
+        originalStorage = firstStorage,
+        originalExpiryDate = firstDate,
+        isOriginalDateCounted = firstDateCounted
+    )
     if (hours == null) return moved.copy(storage = newStorage, needsDateCheck = true)
 
-    val addedOn = runCatching { LocalDate.parse(createdAt, DateFormatter.yyyyMMdd) }.getOrDefault(today)
-    val newDate = shelfLifeExpiryDate(hours, addedOn)
-    if (newDate.isBefore(today)) return moved.copy(storage = newStorage, needsDateCheck = true)
+    val startDay = runCatching { LocalDate.parse(startDate ?: createdAt, DateFormatter.yyyyMMdd) }.getOrDefault(today)
+    val newDate = shelfLifeExpiryDate(hours, startDay)
+    if (arrivalDate == null && newDate.isBefore(today)) return moved.copy(storage = newStorage, needsDateCheck = true)
 
     return moved.copy(
         storage = newStorage,
         expiryDate = newDate.format(DateFormatter.yyyyMMdd),
+        isDateCounted = true,
         needsExpiryInput = false,
         needsDateCheck = false
     )

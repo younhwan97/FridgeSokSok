@@ -35,7 +35,17 @@ data class FoodModel(
     // The storage and date the food had before its storage was first changed on this screen (null: not changed).
     // Going back to that storage puts the date back and drops the date check (screen only, never saved)
     val originalStorage: Storage? = null,
-    val originalExpiryDate: String? = null
+    val originalExpiryDate: String? = null,
+    // The day the order arrived (yyyyMMdd), for a food read from an order screen that names one (screen only, never saved)
+    val arrivalDate: String? = null,
+    // The day the shelf life is counted from when it is not the day the food was added (screen only, never saved)
+    val startDate: String? = null,
+    // Whether expiryDate / originalExpiryDate were counted by the app. A date the user set, or the placeholder of an
+    // item without a shelf life, is not, and never moves with the choice of the start day (screen only, never saved)
+    val isDateCounted: Boolean = false,
+    val isOriginalDateCounted: Boolean = false,
+    // The date the food had when it last left the edit screen: the user has looked at it (screen only, never saved)
+    val seenDate: String? = null
 ) : Parcelable
 
 fun Food.toPresentation(): FoodModel {

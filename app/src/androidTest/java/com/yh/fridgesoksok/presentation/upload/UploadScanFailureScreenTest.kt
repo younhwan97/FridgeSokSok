@@ -122,13 +122,14 @@ class UploadScanFailureScreenTest {
     private fun isShown(text: String) =
         composeTestRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
 
+    // A failure line is shown with its second sentence on a new line; buttons have one sentence and stay as they are
     private fun waitFor(@StringRes text: Int) =
-        composeTestRule.waitUntil(5_000) { isShown(context.getString(text)) }
+        composeTestRule.waitUntil(5_000) { isShown(context.getString(text).withSentenceBreak()) }
 
     private fun tap(@StringRes text: Int) =
         composeTestRule.onNodeWithText(context.getString(text)).performClick()
 
-    private fun assertAbsent(@StringRes text: Int) = assertFalse(isShown(context.getString(text)))
+    private fun assertAbsent(@StringRes text: Int) = assertFalse(isShown(context.getString(text).withSentenceBreak()))
 
     private fun top(@StringRes text: Int) =
         composeTestRule.onNodeWithText(context.getString(text)).getUnclippedBoundsInRoot().top
@@ -187,7 +188,7 @@ class UploadScanFailureScreenTest {
 
         assertEquals(1, pickerOpened)
         assertEquals(1, sentPictures.size)
-        assertTrue(isShown(context.getString(R.string.error_picture_recognition_failed)))
+        assertTrue(isShown(context.getString(R.string.error_picture_recognition_failed).withSentenceBreak()))
     }
 
     @Test

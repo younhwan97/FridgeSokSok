@@ -20,6 +20,7 @@ object StringResources {
         @StringRes val RECEIPT_QUOTA_EXCEEDED = R.string.error_receipt_quota_exceeded
         @StringRes val FOOD_ADD_FAILED = R.string.error_food_add_failed
         @StringRes val EXPIRY_INPUT_REQUIRED = R.string.error_expiry_input_required
+        @StringRes val EXPIRY_DATE_CHECK_REQUIRED = R.string.error_expiry_date_check_required
 
         @StringRes val FOOD_NAME_REQUIRED = R.string.error_food_name_required
         @StringRes val FOOD_UPDATE_FAILED = R.string.error_food_update_failed

@@ -41,3 +41,6 @@ fun ScanFailure.guide(source: ReceiptSource): ScanFailureGuide = when (this) {
 
     ScanFailure.NETWORK, ScanFailure.SERVER -> ScanFailureGuide(message, ScanFailureAction.RETRY)
 }
+
+/** A failure line or message as this screen shows it: the second sentence starts on a new line. */
+internal fun String.withSentenceBreak(): String = replaceFirst(". ", ".\n")

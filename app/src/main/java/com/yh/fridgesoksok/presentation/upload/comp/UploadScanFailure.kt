@@ -21,6 +21,7 @@ import com.yh.fridgesoksok.presentation.theme.CustomGreyColor1
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor7
 import com.yh.fridgesoksok.presentation.upload.ScanFailureAction
 import com.yh.fridgesoksok.presentation.upload.ScanFailureGuide
+import com.yh.fridgesoksok.presentation.upload.withSentenceBreak
 
 /**
  * 영수증 인식 실패 안내: 사유 한 줄과 큰 버튼, 있으면 그 아래 작은 버튼 ([ScanFailureGuide]).
@@ -39,7 +40,7 @@ fun UploadScanFailure(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = stringResource(guide.message),
+            text = stringResource(guide.message).withSentenceBreak(),
             style = MaterialTheme.typography.bodyMedium.koreanBalancedWrap(),
             color = CustomGreyColor7,
             textAlign = TextAlign.Center

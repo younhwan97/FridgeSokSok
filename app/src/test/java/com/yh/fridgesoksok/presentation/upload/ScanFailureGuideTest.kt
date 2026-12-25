@@ -1,5 +1,9 @@
 package com.yh.fridgesoksok.presentation.upload
 
+import com.yh.fridgesoksok.presentation.model.FoodModel
+import com.yh.fridgesoksok.presentation.model.arrivalDays
+import com.yh.fridgesoksok.presentation.model.monthAndDay
+import java.time.LocalDate
 import com.yh.fridgesoksok.R
 import com.yh.fridgesoksok.presentation.model.ReceiptSource
 import com.yh.fridgesoksok.presentation.upload.ScanFailureAction.PICK_ANOTHER
@@ -62,5 +66,24 @@ class ScanFailureGuideTest {
         assertEquals("다른 사진 올리기", strings["button_receipt_pick_another"])
         assertEquals("다시 찍기", strings["button_receipt_retake"])
         assertEquals("다시 시도", strings["button_retry"])
+    }
+
+    @Test
+    fun `each sentence of the failure line starts on its own line`() {
+        assertEquals("찾지 못했어요.\n다시 올리거나, 추가해 보세요.", "찾지 못했어요. 다시 올리거나, 추가해 보세요.".withSentenceBreak())
+        assertEquals("다시 시도해주세요.", "다시 시도해주세요.".withSentenceBreak())
+    }
+
+    @Test
+    fun `the arrival choice names the day only when the list has one`() {
+        fun food(arrival: String?) = FoodModel(
+            id = "", fridgeId = "", itemName = "", expiryDate = "20270101", categoryId = 1, createdAt = "20270103",
+            arrivalDate = arrival
+        )
+        assertEquals(emptyList<LocalDate>(), listOf(food(null)).arrivalDays())
+        assertEquals(listOf(LocalDate.of(2026, 12, 20)), listOf(food("20261220"), food(null), food("20261220")).arrivalDays())
+        assertEquals(2, listOf(food("20261220"), food("20270102")).arrivalDays().size)
+        assertEquals("12/20", LocalDate.of(2026, 12, 20).monthAndDay())
+        assertEquals("1/2", LocalDate.of(2027, 1, 2).monthAndDay())
     }
 }

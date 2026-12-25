@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,12 +36,14 @@ import com.yh.fridgesoksok.domain.model.Storage
 import com.yh.fridgesoksok.presentation.common.comp.StorageSelector
 import com.yh.fridgesoksok.presentation.common.comp.SuggestedStorageText
 import com.yh.fridgesoksok.presentation.common.extension.DateFormatter
+import com.yh.fridgesoksok.presentation.common.extension.koreanWordWrap
 import com.yh.fridgesoksok.presentation.common.extension.toFormattedDate
 import com.yh.fridgesoksok.presentation.model.FoodModel
 import com.yh.fridgesoksok.presentation.model.Type
+import com.yh.fridgesoksok.presentation.model.needsPastDateLook
 import com.yh.fridgesoksok.presentation.theme.CustomErrorColor
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor2
-import com.yh.fridgesoksok.presentation.theme.CustomGreyColor5
+import com.yh.fridgesoksok.presentation.theme.CustomGreyColor6
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor7
 
 @Composable
@@ -52,6 +55,8 @@ fun UploadItem(
     onEdit: () -> Unit,
     onStorageChange: (Storage) -> Unit = {}
 ) {
+    // The date was kept after a storage change, or an order's date is already past
+    val needsDateLook = food.needsDateCheck || food.needsPastDateLook()
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -107,7 +112,7 @@ fun UploadItem(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(60.dp)
+                        .heightIn(min = 60.dp)
                 ) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -121,7 +126,7 @@ fun UploadItem(
                     Text(
                         text = when {
                             food.needsExpiryInput -> stringResource(R.string.upload_expiry_input_required)
-                            food.needsDateCheck -> stringResource(
+                            needsDateLook -> stringResource(
                                 R.string.upload_expiry_date_check,
                                 food.expiryDate.toFormattedDate(DateFormatter.yyyyMMddDot)
                             )
@@ -134,10 +139,10 @@ fun UploadItem(
                                 food.expiryDate.toFormattedDate(DateFormatter.yyyyMMddDot)
                             )
                         },
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.koreanWordWrap(),
                         fontWeight = FontWeight.Normal,
-                        color = if (food.needsExpiryInput || food.needsDateCheck) CustomErrorColor else CustomGreyColor5,
-                        maxLines = 1,
+                        color = if (food.needsExpiryInput || needsDateLook) CustomErrorColor else CustomGreyColor6,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }

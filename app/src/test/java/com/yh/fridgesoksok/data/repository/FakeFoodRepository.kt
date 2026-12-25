@@ -36,6 +36,8 @@ class FakeFoodRepository : FoodRepository {
         receipts.addAll(items)
     }
 
+    fun addedCount(fridgeId: String): Int = foodMap[fridgeId].orEmpty().size
+
     override fun addFoods(fridgeId: String, foods: List<Food>): Flow<Resource<List<Food>>> {
         val list = foodMap.getOrPut(fridgeId) { mutableListOf() }
         list.addAll(foods)

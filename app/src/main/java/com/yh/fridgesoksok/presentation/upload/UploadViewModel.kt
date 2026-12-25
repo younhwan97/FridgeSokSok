@@ -1,6 +1,7 @@
 package com.yh.fridgesoksok.presentation.upload
 
 import android.graphics.Bitmap
+import androidx.annotation.StringRes
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,12 +14,15 @@ import com.yh.fridgesoksok.presentation.common.extension.scaledToMaxSide
 import com.yh.fridgesoksok.presentation.common.extension.toResizedJpegBytes
 import com.yh.fridgesoksok.presentation.common.constants.HttpConstants.HTTP_OK
 import com.yh.fridgesoksok.presentation.common.constants.HttpConstants.HTTP_TOO_MANY_REQUESTS
+import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.EXPIRY_DATE_CHECK_REQUIRED
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.EXPIRY_INPUT_REQUIRED
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.FOOD_ADD_FAILED
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.RECEIPT_QUOTA_EXCEEDED
 import com.yh.fridgesoksok.presentation.model.FoodModel
 import com.yh.fridgesoksok.presentation.model.ReceiptPicture
 import com.yh.fridgesoksok.presentation.model.ReceiptSource
+import com.yh.fridgesoksok.presentation.model.countedFrom
+import com.yh.fridgesoksok.presentation.model.needsPastDateLook
 import com.yh.fridgesoksok.presentation.model.toDomain
 import com.yh.fridgesoksok.presentation.model.toPresentation
 import com.yh.fridgesoksok.presentation.model.withStorage
@@ -70,6 +74,10 @@ class UploadViewModel @Inject constructor(
     private val _newFoods = MutableStateFlow<List<FoodModel>>(emptyList())
     val newFoods = _newFoods.asStateFlow()
 
+    // One choice for the whole list, later scans too: count shelf lives from the day the order arrived, or from today
+    private val _countsFromArrival = MutableStateFlow(true)
+    val countsFromArrival = _countsFromArrival.asStateFlow()
+
     // EditFood에서 추가된 식품 큐 (중복 추가 방지, Thread-safe)
     private val processedFoodIds = Collections.synchronizedSet(mutableSetOf<String>())
 
@@ -88,7 +96,7 @@ class UploadViewModel @Inject constructor(
      */
     fun addOrUpdateFood(editedFood: FoodModel, deduplicationKey: String? = null) {
         // 편집 화면을 거친 항목은 사용자가 소비기한을 확인한 것으로 간주
-        val food = editedFood.copy(needsExpiryInput = false, needsLabelCheck = false, needsDateCheck = false)
+        val food = editedFood.copy(needsExpiryInput = false, needsLabelCheck = false, needsDateCheck = false, seenDate = editedFood.expiryDate)
 
         // 중복 추가 방지 (deduplicationKey가 있는 경우)
         if (deduplicationKey != null) {
@@ -163,15 +171,13 @@ class UploadViewModel @Inject constructor(
             when (result) {
                 is Resource.Success -> {
                     // 이름이 빈 항목은 매핑에서 빠지므로, 매핑한 뒤에 남은 항목이 있는지로 판단
-                    val mappedFoods = result.data.orEmpty().toUploadFoods()
+                    val mappedFoods = result.data.orEmpty().toUploadFoods(fromArrival = _countsFromArrival.value)
                     if (mappedFoods.isNotEmpty()) {
                         _newFoods.update { it + mappedFoods }
                         _receiptPreview.value = preview
                         clearPendingReceipt()
                         _scanFailure.value = null
-                        if (mappedFoods.any { it.needsExpiryInput }) {
-                            _errorMessage.emit(EXPIRY_INPUT_REQUIRED)
-                        }
+                        savingHoldMessage(mappedFoods)?.let { _errorMessage.emit(it) }
                     } else {
                         _scanFailure.value = ScanFailure.EMPTY
                         scanFailureReporter.report(ScanFailureReporter.OUTCOME_EMPTY, HTTP_OK)
@@ -204,6 +210,14 @@ class UploadViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+    /** What to tell the user about foods that cannot be saved yet: one message, a missing date before a past one. */
+    @StringRes
+    private fun savingHoldMessage(foods: List<FoodModel>): Int? = when {
+        foods.any { it.needsExpiryInput } -> EXPIRY_INPUT_REQUIRED
+        foods.any { it.needsPastDateLook() } -> EXPIRY_DATE_CHECK_REQUIRED
+        else -> null
+    }
+
     private fun clearPendingReceipt() {
         pendingImage = null
         pendingPreview = null
@@ -215,6 +229,11 @@ class UploadViewModel @Inject constructor(
     fun addFoods() {
         // 연타 방지: 이미 업로드 중이면 무시 (Loading 이 오기 전 두 번째 탭도 막도록 즉시 상태 변경)
         if (_state.value == UploadState.Uploading) return
+        // The button is already off for these; a date can still turn past at midnight while the list is open
+        savingHoldMessage(_newFoods.value)?.let { message ->
+            viewModelScope.launch { _errorMessage.emit(message) }
+            return
+        }
         _state.value = UploadState.Uploading
         val fridgeId = loadUserUseCase().defaultFridgeId
 
@@ -265,6 +284,14 @@ class UploadViewModel @Inject constructor(
                 if (food.id == id) food.withStorage(storage) else food
             }
         }
+    }
+
+    /**
+     * Changes the day the dates are counted from, for every food on the list that came with an arrival day.
+     */
+    fun changeCountStart(fromArrival: Boolean) {
+        _countsFromArrival.value = fromArrival
+        _newFoods.update { list -> list.map { it.countedFrom(arrival = fromArrival) } }
     }
 
     /**

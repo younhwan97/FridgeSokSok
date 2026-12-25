@@ -3,6 +3,7 @@ package com.yh.fridgesoksok.data.model
 import com.yh.fridgesoksok.domain.model.DateBasis
 import com.yh.fridgesoksok.domain.model.Receipt
 import com.yh.fridgesoksok.domain.model.Storage
+import java.time.LocalDate
 
 data class ReceiptEntity(
     val id: Long?,
@@ -14,7 +15,8 @@ data class ReceiptEntity(
     val count: Int,
     val dateBasis: String? = null,
     val storage: String? = null,
-    val frozenShelfLifeHours: Int? = null
+    val frozenShelfLifeHours: Int? = null,
+    val receivedOn: String? = null
 )
 
 fun ReceiptEntity.toDomain(): Receipt {
@@ -28,6 +30,7 @@ fun ReceiptEntity.toDomain(): Receipt {
         count = count,
         dateBasis = DateBasis.fromValue(dateBasis),
         storage = Storage.fromValueOrNull(storage),
-        frozenShelfLifeHours = frozenShelfLifeHours
+        frozenShelfLifeHours = frozenShelfLifeHours,
+        receivedOn = receivedOn?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
     )
 }
