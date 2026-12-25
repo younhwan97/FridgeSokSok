@@ -41,9 +41,9 @@
     <!-- 확인 다이얼로그 -->
     <string name="dialog_delete_recipe_confirm">정말 이 레시피를 삭제하시겠습니까?</string>
     <string name="dialog_delete_food_confirm">정말 이 식품을 삭제하시겠습니까?</string>
-    <!-- Shown once per install before the first receipt scan (camera or gallery) -->
+    <!-- Shown once before the first scan (camera or gallery). When its text changes in what it tells people, give it a new key in LocalUserDataSourceImpl -->
     <string name="dialog_receipt_notice_title">영수증 인식 안내</string>
-    <string name="dialog_receipt_notice">영수증 사진은 글자를 읽기 위해 네이버(CLOVA OCR)로, 읽은 글자는 식품을 고르기 위해 OpenAI(미국)로 보내요. 사진은 저장하지 않아요.\n\n사진 속 글자는 모두 읽히니, 카드번호나 멤버십 번호는 가리거나 잘라서 보이지 않게 해 주세요.</string>
+    <string name="dialog_receipt_notice">영수증이나 주문내역 사진은 글자를 읽기 위해 네이버(CLOVA OCR)로, 읽은 글자는 식품을 고르기 위해 OpenAI(미국)로 보내요. 사진은 저장하지 않아요.\n\n사진 속 글자는 모두 읽히니, 카드번호나 멤버십 번호는 가리거나 잘라서 보이지 않게 해 주세요.\n\n온라인 주문내역 화면(쿠팡, 마켓컬리 등)도 올릴 수 있어요. 받는 사람 이름·주소·전화번호가 보이지 않게 상품 목록만 캡처하거나 잘라서 올려 주세요.</string>
 
     <!-- 소비기한 알림함 (🔔) -->
     <string name="expiry_alerts_title">소비기한 알림</string>
@@ -108,7 +108,7 @@
     <string name="button_add_short">추가</string>
     <string name="quota_used_up">오늘 횟수를 다 썼어요</string>
     <string name="menu_capture_receipt">영수증 찍기</string>
-    <string name="menu_upload_receipt">영수증 올리기</string>
+    <string name="menu_upload_receipt">영수증·주문내역 올리기</string>
     <string name="menu_add_manually">직접 추가하기</string>
     <string name="quota_exceeded_short">한도 초과</string>
     <string name="recipe_generate_auto">알아서 생성</string>
@@ -144,9 +144,9 @@
     <string name="recipe_image_source">사진 출처: %1$s</string>
     <string name="upload_expiry_input_required">소비기한 입력 필요</string>
     <string name="upload_change_option">옵션변경</string>
-    <string name="upload_view_receipt">원본 영수증 보기</string>
-    <string name="cd_original_receipt">원본 영수증</string>
-    <string name="upload_check_receipt">인식 결과가 영수증과 맞는지 확인해보세요</string>
+    <string name="upload_view_receipt">원본 사진 보기</string>
+    <string name="cd_original_receipt">원본 사진</string>
+    <string name="upload_check_receipt">인식 결과가 맞는지 확인해보세요</string>
     <string name="cd_close">닫기</string>
     <string name="upload_add_food_short">식품 추가</string>
     <string name="quota_receipt_remaining">오늘 %1$d회 남음</string>
@@ -156,7 +156,7 @@
     <string name="upload_expiry_max_check">소비기한 최대 %1$s · 포장 확인</string>
     <string name="upload_expiry">소비기한 %1$s</string>
     <string name="upload_expiry_date_check">소비기한 %1$s · 날짜 확인</string>
-    <string name="upload_step_reading">영수증을 읽고 있어요</string>
+    <string name="upload_step_reading">사진을 읽고 있어요</string>
     <string name="upload_step_sorting">품목을 정리하고 있어요</string>
     <string name="upload_step_expiry">소비기한을 찾고 있어요</string>
     <string name="upload_step_almost">거의 다 됐어요!</string>

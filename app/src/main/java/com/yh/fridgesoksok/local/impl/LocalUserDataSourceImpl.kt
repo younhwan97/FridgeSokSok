@@ -25,8 +25,10 @@ class LocalUserDataSourceImpl @Inject constructor(
 
         private const val KEY_FCM_TOKEN = "fcmToken"
 
-        // Not removed by clearUser(): the receipt notice is shown once per install
-        private const val KEY_RECEIPT_NOTICE_SEEN = "receiptNoticeSeen"
+        // Not removed by clearUser(): each text of the scan notice is shown once per install.
+        // A changed text gets a new key, so people who confirmed the old one see it once more
+        // ("receiptNoticeSeen" was the first text, about paper receipts only).
+        private const val KEY_RECEIPT_NOTICE_SEEN = "receiptOrOrderNoticeSeen"
     }
 
     private fun getPreferences(): SharedPreferences = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
@@ -129,4 +131,4 @@ class LocalUserDataSourceImpl @Inject constructor(
         editAndCommit {
             putBoolean(KEY_RECEIPT_NOTICE_SEEN, true)
         }
-}
+}

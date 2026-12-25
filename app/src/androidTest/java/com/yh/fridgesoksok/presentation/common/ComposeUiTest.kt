@@ -1,12 +1,16 @@
 package com.yh.fridgesoksok.presentation.common
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.LineBreak
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -14,6 +18,7 @@ import com.yh.fridgesoksok.presentation.common.comp.ConfirmDialog
 import com.yh.fridgesoksok.presentation.common.comp.ErrorScreen
 import com.yh.fridgesoksok.presentation.common.comp.SearchBar
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -65,6 +70,33 @@ title = title,
         val style = composeTestRule.onNodeWithText(message).textLayoutResult().layoutInput.style
         assertEquals(LineBreak.WordBreak.Phrase, style.lineBreak.wordBreak)
         assertEquals("ko", style.localeList?.first()?.language)
+    }
+
+    // A message longer than the screen (a long notice at a large font size) must be readable to its end
+    @Test
+    fun confirmDialog_긴_메시지는_끝까지_스크롤되고_버튼이_보여야_한다() {
+        // Given
+        val message = List(60) { "사진 속 글자는 모두 읽히니 보이지 않게 해 주세요." }.joinToString("\n\n")
+
+        // When
+        composeTestRule.setContent {
+            ConfirmDialog(
+                message = message,
+                onConfirm = {},
+                onDismiss = {}
+            )
+        }
+
+        // Then
+        val text = composeTestRule.onNodeWithText(message)
+        text.assert(hasScrollAction())
+        text.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, Float.MAX_VALUE) }
+        composeTestRule.waitForIdle()
+        val scroll = text.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+        assertTrue(scroll.maxValue() > 0f)
+        assertEquals(scroll.maxValue(), scroll.value(), 1f)
+        composeTestRule.onNodeWithText("확인").assertIsDisplayed()
+        composeTestRule.onNodeWithText("취소").assertIsDisplayed()
     }
 
     @Test
