@@ -572,4 +572,26 @@ class EditFoodViewModelTest {
 
         assertEquals("20990101", viewModel.food.value!!.countedFrom(arrival = false).expiryDate)
     }
+
+    @Test
+    fun `another name drops the chilled time of the scanned food`() {
+        val today = LocalDate.now()
+        fun date(hours: Int) = shelfLifeExpiryDate(hours, today).format(DateFormatter.yyyyMMdd)
+        val dumplings = FoodModel(
+            id = "1", fridgeId = "", itemName = "김치만두", expiryDate = date(6480), categoryId = 7,
+            createdAt = today.format(DateFormatter.yyyyMMdd), storage = Storage.FREEZER,
+            frozenShelfLifeHours = 6480, chilledShelfLifeHours = 120
+        )
+        viewModel.initializeFood(dumplings, isEditMode = false)
+
+        viewModel.renameFood("새우")
+        viewModel.changeStorage(Storage.FRIDGE)
+        assertEquals("typed", date(6480), viewModel.food.value?.expiryDate)
+        assertEquals(true, viewModel.food.value?.needsDateCheck)
+
+        viewModel.updateFoodField(dumplings)
+        viewModel.selectSuggestion(LocalFoodModel(itemName = "삼겹살", categoryId = 11, hours = 72, frozenHours = 2880))
+        viewModel.changeStorage(Storage.FRIDGE)
+        assertEquals("picked", date(72), viewModel.food.value?.expiryDate)
+    }
 }

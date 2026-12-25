@@ -504,6 +504,36 @@ class UploadViewModelTest {
         viewModel.retryScan()
         assertEquals(UploadState.Success, viewModel.state.value)
     }
+
+    @Test
+    fun `a failed scan can be sent again only while its picture is kept`() {
+        viewModel.scanReceipt(receiptImage, source = ReceiptSource.CAMERA)
+        mainDispatcherRule.advance()
+        assertEquals(ScanFailure.EMPTY, viewModel.scanFailure.value)
+        assertTrue(viewModel.canRetryScan.value)
+
+        viewModel.uploadReceiptImage(ReceiptPicture(null, ReceiptSource.CAMERA))
+        mainDispatcherRule.advance()
+        assertEquals(ScanFailure.EMPTY, viewModel.scanFailure.value)
+        assertFalse(viewModel.canRetryScan.value)
+
+        viewModel.scanReceipt(receiptImage, source = ReceiptSource.CAMERA)
+        mainDispatcherRule.advance()
+        assertTrue(viewModel.canRetryScan.value)
+    }
+
+    @Test
+    fun `an item that went through the edit screen is no longer marked as a similar product's date`() {
+        scanOf(ordered("수제 두부", 240, daysAgo = 0).copy(dateStandIn = true))
+        val food = viewModel.newFoods.value.single()
+        assertTrue(food.dateStandIn)
+        viewModel.changeStorage(food.id, Storage.FREEZER)
+        assertTrue("the freezer time is a similar product's too", viewModel.newFoods.value.single().dateStandIn)
+
+        viewModel.addOrUpdateFood(viewModel.newFoods.value.single().copy(expiryDate = "20301231"))
+
+        assertFalse(viewModel.newFoods.value.single().dateStandIn)
+    }
 }
 
 /** Keeps the reports instead of sending them (outcome to HTTP status). */

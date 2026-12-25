@@ -1,5 +1,6 @@
 package com.yh.fridgesoksok.remote.model
 
+import org.junit.Assert.assertFalse
 import com.yh.fridgesoksok.presentation.upload.toUploadFoods
 import java.time.LocalDate
 import com.google.gson.Gson
@@ -135,5 +136,26 @@ class ReceiptResponseTest {
             assertNull(day, food.startDate)
             assertEquals("counted from today, as on a paper receipt", "20261228", food.expiryDate)
         }
+    }
+
+    @Test
+    fun `whether the date is a similar product's reaches the domain, and missing or null counts as no`() {
+        val json = body.replaceFirst("\"id\": -168,", "\"id\": -168, \"dateStandIn\": true,")
+            .replaceFirst("\"id\": 983327,", "\"id\": 983327, \"dateStandIn\": false,")
+        val receipts = parse(json).map { it.toEntity().toDomain() }
+
+        assertEquals(listOf(true, false, false), receipts.map { it.dateStandIn })
+        assertFalse(parse().any { it.toEntity().toDomain().dateStandIn })
+        val none = parse(body.replaceFirst("\"id\": -168,", "\"id\": -168, \"dateStandIn\": null,"))
+        assertFalse(none.first().toEntity().toDomain().dateStandIn)
+    }
+
+    @Test
+    fun `the chilled time of a food the server freezes reaches the domain`() {
+        val json = body.replaceFirst("\"id\": -168,", "\"id\": -168, \"chilledShelfLifeHours\": 120,")
+        val receipts = parse(json).map { it.toEntity().toDomain() }
+
+        assertEquals(120, receipts[0].chilledShelfLifeHours)
+        assertNull(receipts[1].chilledShelfLifeHours)
     }
 }

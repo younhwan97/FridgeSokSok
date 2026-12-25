@@ -66,6 +66,10 @@ class UploadViewModel @Inject constructor(
     private val _scanSource = MutableStateFlow(ReceiptSource.CAMERA)
     val scanSource = _scanSource.asStateFlow()
 
+    // Whether the picture of the failed scan is still here to be sent again
+    private val _canRetryScan = MutableStateFlow(false)
+    val canRetryScan = _canRetryScan.asStateFlow()
+
     // 다시 시도에 쓰는 영수증 (서버에 보낸 JPEG 과 미리보기). 인식에 성공하거나 화면을 떠날 때까지 보관
     private var pendingImage: ByteArray? = null
     private var pendingPreview: Bitmap? = null
@@ -96,7 +100,13 @@ class UploadViewModel @Inject constructor(
      */
     fun addOrUpdateFood(editedFood: FoodModel, deduplicationKey: String? = null) {
         // 편집 화면을 거친 항목은 사용자가 소비기한을 확인한 것으로 간주
-        val food = editedFood.copy(needsExpiryInput = false, needsLabelCheck = false, needsDateCheck = false, seenDate = editedFood.expiryDate)
+        val food = editedFood.copy(
+            needsExpiryInput = false,
+            needsLabelCheck = false,
+            needsDateCheck = false,
+            dateStandIn = false,
+            seenDate = editedFood.expiryDate
+        )
 
         // 중복 추가 방지 (deduplicationKey가 있는 경우)
         if (deduplicationKey != null) {
@@ -175,6 +185,7 @@ class UploadViewModel @Inject constructor(
         source: ReceiptSource = ReceiptSource.CAMERA
     ) {
         pendingImage = image
+        _canRetryScan.value = true
         pendingPreview = preview
         _scanSource.value = source
         _state.value = UploadState.Loading
@@ -232,6 +243,7 @@ class UploadViewModel @Inject constructor(
 
     private fun clearPendingReceipt() {
         pendingImage = null
+        _canRetryScan.value = false
         pendingPreview = null
     }
 

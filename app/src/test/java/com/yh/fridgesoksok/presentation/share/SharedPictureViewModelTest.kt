@@ -1,5 +1,7 @@
 package com.yh.fridgesoksok.presentation.share
 
+import java.lang.ref.WeakReference
+import com.yh.fridgesoksok.presentation.model.ReceiptPicture
 import android.app.Application
 import android.graphics.Bitmap
 import com.yh.fridgesoksok.MainDispatcherRule
@@ -165,5 +167,53 @@ class SharedPictureViewModelTest {
 
         assertNull(viewModel.step.value)
         assertNotNull(viewModel.picture.value)
+    }
+
+    // The view model and its inbox, the waiting picture only weakly held, checked up to the notice or READY
+    private fun waiting(): Pair<SharedPictureViewModel, WeakReference<ReceiptPicture>> {
+        val viewModel = viewModel().checked()
+        return viewModel to WeakReference(viewModel.picture.value!!)
+    }
+
+    private fun assertLetGo(picture: WeakReference<ReceiptPicture>) {
+        repeat(20) {
+            if (picture.get() == null) return
+            System.gc()
+            Thread.sleep(20)
+        }
+        assertNull("the picture is still held", picture.get())
+    }
+
+    @Test
+    fun `the picture is not held after it was taken`() {
+        noticeSeen()
+        val (viewModel, picture) = waiting()
+
+        viewModel.take()
+
+        mainDispatcherRule.advanceBy(SharedPictureInbox.WAIT_LIMIT_MS)
+        assertLetGo(picture)
+        assertNull(viewModel.picture.value)
+    }
+
+    @Test
+    fun `the picture is not held after the notice was cancelled`() {
+        val (viewModel, picture) = waiting()
+
+        viewModel.letGo()
+
+        mainDispatcherRule.advanceBy(SharedPictureInbox.WAIT_LIMIT_MS)
+        assertLetGo(picture)
+        assertNull(viewModel.picture.value)
+    }
+
+    @Test
+    fun `the picture is not held after the time limit`() {
+        val (viewModel, picture) = waiting()
+
+        mainDispatcherRule.advanceBy(SharedPictureInbox.WAIT_LIMIT_MS + 1)
+
+        assertNull(viewModel.picture.value)
+        assertLetGo(picture)
     }
 }

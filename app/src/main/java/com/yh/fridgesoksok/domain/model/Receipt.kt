@@ -10,6 +10,8 @@ import java.time.LocalDate
  * @param storage shelfLifeHours 가 전제하는 보관 방법. 등록 정보에 적혀 있지 않으면 null
  * @param frozenShelfLifeHours 신선식품의 냉동 보관 시간 (냉동실로 옮길 때 사용). 없으면 null
  * @param receivedOn the day the order arrived; null for a paper receipt or when the screen names no day
+ * @param dateStandIn whether shelfLifeHours is that of a similar product, because the food itself was not found
+ * @param chilledShelfLifeHours the time in the fridge of a food the server puts in the freezer; null when unknown
  */
 data class Receipt(
     val id: Long?,
@@ -22,5 +24,7 @@ data class Receipt(
     val dateBasis: DateBasis? = null,
     val storage: Storage? = null,
     val frozenShelfLifeHours: Int? = null,
-    val receivedOn: LocalDate? = null
+    val receivedOn: LocalDate? = null,
+    val dateStandIn: Boolean = false,
+    val chilledShelfLifeHours: Int? = null
 )

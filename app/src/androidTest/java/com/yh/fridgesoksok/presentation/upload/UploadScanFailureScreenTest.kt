@@ -89,7 +89,7 @@ class UploadScanFailureScreenTest {
     private fun picture(size: Int) = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
 
     /** Opens the upload screen from the screen before it, as the camera and home screens do. */
-    private fun scan(source: ReceiptSource) {
+    private fun scan(source: ReceiptSource, picture: Bitmap? = picture(4)) {
         val sharedViewModel = SharedViewModel(SessionEvents())
         val uploadViewModel = UploadViewModel(
             LoadUserUseCase(users), AddFoodsUseCase(foods), UploadReceiptImageUseCase(foods),
@@ -107,7 +107,7 @@ class UploadScanFailureScreenTest {
                         LaunchedEffect(Unit) {
                             if (!opened) {
                                 opened = true
-                                sharedViewModel.setReceipt(picture(4), source)
+                                sharedViewModel.setReceipt(picture, source)
                                 navController.navigate(Screen.UploadScreen.route)
                             }
                         }
@@ -157,6 +157,18 @@ class UploadScanFailureScreenTest {
 
         composeTestRule.waitUntil(5_000) { sentPictures.size == 2 }
         assertTrue(sentPictures[0].contentEquals(sentPictures[1]))
+    }
+
+    @Test
+    fun a_photo_that_could_not_be_prepared_is_only_taken_again() {
+        scan(ReceiptSource.CAMERA, picture = null)
+        waitFor(R.string.error_receipt_recognition_failed)
+        assertAbsent(R.string.button_retry)
+
+        tap(R.string.button_receipt_retake)
+
+        composeTestRule.waitUntil(5_000) { isShown(BEFORE) }
+        assertEquals(0, sentPictures.size)
     }
 
     @Test

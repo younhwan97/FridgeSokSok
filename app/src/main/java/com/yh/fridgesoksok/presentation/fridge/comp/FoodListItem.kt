@@ -12,6 +12,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -274,7 +275,8 @@ private fun FoodExpiryDate(
         expiryDate
     }
 
-    Row(
+    // When both do not fit beside each other (large font), the whole date goes to the second line
+    FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -286,6 +288,8 @@ private fun FoodExpiryDate(
         )
         Text(
             text = formattedDate,
+            maxLines = 1,
+            softWrap = false,
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Normal,
             color = CustomGreyColor5

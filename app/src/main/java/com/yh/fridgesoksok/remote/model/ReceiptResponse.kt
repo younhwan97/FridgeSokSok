@@ -23,7 +23,11 @@ data class ReceiptResponse(
     // 신선식품의 냉동 보관 시간 (냉동실로 옮길 때 사용)
     val frozenShelfLifeHours: Int? = null,
     // The day the order arrived (yyyy-MM-dd). Only for order screens; paper receipts have none
-    val receivedOn: String? = null
+    val receivedOn: String? = null,
+    // The date is that of a similar product, because the food itself was not found
+    val dateStandIn: Boolean? = null,
+    // The time in the fridge of a food whose shelfLifeHours is its freezer time
+    val chilledShelfLifeHours: Int? = null
 )
 
 fun ReceiptResponse.toEntity(): ReceiptEntity {
@@ -38,6 +42,8 @@ fun ReceiptResponse.toEntity(): ReceiptEntity {
         dateBasis = dateBasis,
         storage = storage,
         frozenShelfLifeHours = frozenShelfLifeHours,
-        receivedOn = receivedOn
+        receivedOn = receivedOn,
+        dateStandIn = dateStandIn == true,
+        chilledShelfLifeHours = chilledShelfLifeHours
     )
 }

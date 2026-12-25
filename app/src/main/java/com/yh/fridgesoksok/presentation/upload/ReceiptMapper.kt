@@ -18,6 +18,8 @@ import java.util.UUID
  * - 그 보관 장소가 앱의 추천(suggestedStorage)이다. 소비기한 정보가 없는 항목은 냉장이 기본값일 뿐이라 추천으로 치지 않는다
  * - An order's items count from the day it arrived (receivedOn), or from today when fromArrival is false;
  *   without an arrival day, or with one after today, from today. createdAt stays today: it is saved as the day added
+ * - A food that starts in the freezer keeps its chilled time apart (chilledShelfLifeHours): it is for 냉장, not for 실온
+ * - dateStandIn: the date is that of a similar product, and the list says so
  * - 냉장/냉동 시간을 함께 들고 있어 사용자가 보관 장소를 바꾸면 날짜를 다시 계산할 수 있음 (withStorage)
  */
 internal fun List<Receipt>.toUploadFoods(
@@ -56,9 +58,11 @@ internal fun List<Receipt>.toUploadFoods(
                 categoryId = item.categoryId,
                 needsExpiryInput = shelfLifeHours == null,
                 needsLabelCheck = shelfLifeHours != null && item.dateBasis == DateBasis.LABEL,
+                dateStandIn = shelfLifeHours != null && item.dateStandIn,
                 storage = storage,
                 shelfLifeHours = usualHours,
                 frozenShelfLifeHours = frozenHours,
+                chilledShelfLifeHours = item.chilledShelfLifeHours?.takeIf { storage == Storage.FREEZER },
                 suggestedStorage = namedStorage ?: storage.takeIf { shelfLifeHours != null },
                 arrivalDate = arrivalDay?.format(DateFormatter.yyyyMMdd),
                 startDate = startDay?.format(DateFormatter.yyyyMMdd),

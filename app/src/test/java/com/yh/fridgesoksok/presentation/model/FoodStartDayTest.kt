@@ -172,4 +172,86 @@ class FoodStartDayTest {
         // Not an order's food
         assertFalse(taken.copy(arrivalDate = null).isPastAfterStorageChange(today))
     }
+
+    // ---- A food the server puts in the freezer and gives a chilled time too ----
+
+    private fun frozenDumplings(chilledHours: Int?, receivedOn: LocalDate?) = listOf(
+        Receipt(
+            id = 1, itemName = "김치만두", expirationDescription = "", foodType = "", shelfLifeHours = 6480, categoryId = 7,
+            count = 1, storage = Storage.FREEZER, frozenShelfLifeHours = 6480, receivedOn = receivedOn,
+            chilledShelfLifeHours = chilledHours
+        )
+    ).toUploadFoods(today).single()
+
+    private val arrival = LocalDate.of(2026, 12, 22)
+
+    @Test
+    fun `moved to the fridge it gets its chilled date from today, and back in the freezer the first date`() {
+        val frozen = frozenDumplings(120, receivedOn = null)
+        assertEquals("20270921", frozen.expiryDate)
+
+        val chilled = frozen.withStorage(Storage.FRIDGE, today)
+
+        assertEquals("20261230", chilled.expiryDate)
+        assertFalse(chilled.needsDateCheck)
+        assertEquals(frozen, chilled.withStorage(Storage.FREEZER, today))
+    }
+
+    @Test
+    fun `an order's chilled date counts from the arrival day and moves with the choice`() {
+        val frozen = frozenDumplings(120, arrival)
+        val chilled = frozen.withStorage(Storage.FRIDGE, today)
+
+        assertEquals("20261227", chilled.expiryDate)
+        assertEquals("20261230", chilled.countedFrom(arrival = false).expiryDate)
+        assertEquals("20261230", frozen.countedFrom(arrival = false).withStorage(Storage.FRIDGE, today).expiryDate)
+        assertEquals(frozen, chilled.withStorage(Storage.FREEZER, today))
+    }
+
+    @Test
+    fun `without a chilled time the date stays and asks for a check`() {
+        for (day in listOf(null, arrival)) {
+            val frozen = frozenDumplings(null, day)
+            val moved = frozen.withStorage(Storage.FRIDGE, today)
+
+            assertEquals(frozen.expiryDate, moved.expiryDate)
+            assertTrue(moved.needsDateCheck)
+        }
+    }
+
+    @Test
+    fun `the chilled time is not used for room temperature`() {
+        for (day in listOf(null, arrival)) {
+            val frozen = frozenDumplings(120, day)
+            val moved = frozen.withStorage(Storage.PANTRY, today)
+
+            assertEquals(frozen.expiryDate, moved.expiryDate)
+            assertTrue(moved.needsDateCheck)
+        }
+    }
+
+    @Test
+    fun `by way of room temperature the fridge still gives the chilled date`() {
+        val moved = frozenDumplings(120, receivedOn = null).withStorage(Storage.PANTRY, today)
+            .withStorage(Storage.FRIDGE, today)
+
+        assertEquals("20261230", moved.expiryDate)
+        assertFalse(moved.needsDateCheck)
+    }
+
+    @Test
+    fun `a chilled date already past is not used on a paper receipt, and shown and held on an order`() {
+        val later = LocalDate.of(2027, 1, 10)
+        val paper = frozenDumplings(120, receivedOn = null)
+        val kept = paper.withStorage(Storage.FRIDGE, later)
+        assertEquals(paper.expiryDate, kept.expiryDate)
+        assertTrue(kept.needsDateCheck)
+        assertFalse(kept.holdsSaving(later))
+
+        val past = frozenDumplings(48, arrival).withStorage(Storage.FRIDGE, today)
+        assertEquals("20261224", past.expiryDate)
+        assertFalse(past.needsDateCheck)
+        assertTrue(past.holdsSaving(today))
+        assertTrue(past.isPastAfterStorageChange(today))
+    }
 }

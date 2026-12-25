@@ -14,6 +14,8 @@ import java.time.LocalDate
  * - 다시 계산한 날짜가 이미 지난 날이면(몇 주 냉동해 둔 식품을 꺼낼 때: 넣은 날 + 냉장 기간은 과거) 쓰지 않고 날짜를 그대로 둔다.
  *   지난 날짜로 저장되면 기한 지남으로 표시되고, 자동 삭제를 켠 사용자는 식품이 지워진다.
  *   An order's food (arrivalDate) shows the past date instead: the list asks for a look before saving (needsPastDateLook).
+ * - A food that started in the freezer and has a chilled time (chilledShelfLifeHours) gets its date in 냉장, also by way
+ *   of 실온. 실온 itself never uses that time.
  * - Counts from startDate when the food has one (the day its order arrived), else from the day it was added.
  * - 날짜를 그대로 둔 경우 needsDateCheck 로 표시해 화면이 날짜 확인을 안내한다
  *   (냉동 식품을 냉장으로 옮기면 몇 달짜리 냉동 날짜가 그대로 남기 때문).
@@ -37,7 +39,12 @@ fun FoodModel.withStorage(newStorage: Storage, today: LocalDate = LocalDate.now(
         )
     }
     val crossesFreezer = (newStorage == Storage.FREEZER) != (storage == Storage.FREEZER)
-    val hours = if (!crossesFreezer) null else if (newStorage == Storage.FREEZER) frozenShelfLifeHours else shelfLifeHours
+    val hours = when {
+        newStorage == Storage.FRIDGE && chilledShelfLifeHours != null -> chilledShelfLifeHours
+        !crossesFreezer -> null
+        newStorage == Storage.FREEZER -> frozenShelfLifeHours
+        else -> shelfLifeHours
+    }
     val moved = copy(
         originalStorage = firstStorage,
         originalExpiryDate = firstDate,
