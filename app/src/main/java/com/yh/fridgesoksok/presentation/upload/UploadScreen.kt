@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -26,14 +27,19 @@ import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.KEY
 import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.MIN_COUNT
 import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.SOURCE_UPLOAD
 import com.yh.fridgesoksok.presentation.common.util.rememberActionCooldown
+import com.yh.fridgesoksok.presentation.common.util.rememberGalleryPickerLauncher
+import com.yh.fridgesoksok.presentation.common.util.uriToBitmap
 import com.yh.fridgesoksok.presentation.model.FoodModel
+import com.yh.fridgesoksok.presentation.model.ReceiptSource
 import com.yh.fridgesoksok.presentation.upload.comp.UploadAnalyzingReceipt
 import com.yh.fridgesoksok.presentation.upload.comp.UploadReceiptPreviewDialog
 import com.yh.fridgesoksok.presentation.upload.comp.UploadBottomButton
 import com.yh.fridgesoksok.presentation.upload.comp.UploadItemListSection
 import com.yh.fridgesoksok.presentation.upload.comp.UploadTopAppBar
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun UploadScreen(
@@ -51,10 +57,23 @@ fun UploadScreen(
     val newFoods by viewModel.newFoods.collectAsStateWithLifecycle() // 업로드할 음식 목록
     val receiptPreview by viewModel.receiptPreview.collectAsStateWithLifecycle() // 원본 영수증 미리보기
     val scanFailure by viewModel.scanFailure.collectAsStateWithLifecycle() // 인식 실패 사유 (없으면 null)
+    val scanSource by viewModel.scanSource.collectAsStateWithLifecycle() // 인식한 사진의 출처 (카메라, 갤러리)
     var showReceipt by remember { mutableStateOf(false) }
 
     // SharedViewModel 상태 구독
     val receipt by sharedViewModel.receipt.collectAsStateWithLifecycle() // 영수증 이미지 (Camera/Gallery에서 셋팅)
+
+    // 다른 사진 올리기: 고른 사진을 처음 올릴 때와 같은 길로 보냄 (디코딩은 메인 스레드를 막지 않도록 IO 에서)
+    val scope = rememberCoroutineScope()
+    var isOpeningPicture by remember { mutableStateOf(false) }
+    val launchGallery = rememberGalleryPickerLauncher { uri ->
+        isOpeningPicture = true
+        scope.launch {
+            val bitmap = withContext(Dispatchers.IO) { uriToBitmap(context, uri) }
+            if (bitmap != null) sharedViewModel.setReceipt(bitmap, ReceiptSource.GALLERY)
+            isOpeningPicture = false
+        }
+    }
 
     // Camera/Gallery -> Upload 이미지 전달 후 OCR 처리
     LaunchedEffect(receipt) {
@@ -143,12 +162,19 @@ fun UploadScreen(
                 }
             },
             scanFailure = scanFailure,
-            onRetryScan = viewModel::retryScan,
-            // 다시 찍기: 들어온 화면(카메라, 갤러리는 홈)으로 돌아감
-            onRetake = {
-                if (canTrigger) {
-                    triggerCooldown()
-                    navController.popBackStack()
+            scanSource = scanSource,
+            onScanFailureAction = { action ->
+                when (action) {
+                    ScanFailureAction.RETRY -> viewModel.retryScan()
+                    // 다시 찍기: 들어온 카메라 화면으로 돌아감
+                    ScanFailureAction.RETAKE -> if (canTrigger) {
+                        triggerCooldown()
+                        navController.popBackStack()
+                    }
+                    ScanFailureAction.PICK_ANOTHER -> if (canTrigger) {
+                        triggerCooldown()
+                        launchGallery()
+                    }
                 }
             }
         )
@@ -166,7 +192,7 @@ fun UploadScreen(
         when (uploadState) {
             UploadState.Loading -> UploadAnalyzingReceipt()
             UploadState.Uploading -> BlockingLoadingOverlay(showLoading = false)
-            else -> Unit
+            else -> if (isOpeningPicture) BlockingLoadingOverlay(showLoading = false)
         }
     }
 }

@@ -12,6 +12,7 @@ import com.yh.fridgesoksok.domain.usecase.LoadUserUseCase
 import com.yh.fridgesoksok.domain.usecase.UploadReceiptImageUseCase
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.RECEIPT_QUOTA_EXCEEDED
 import com.yh.fridgesoksok.presentation.model.FoodModel
+import com.yh.fridgesoksok.presentation.model.ReceiptSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -333,6 +334,36 @@ class UploadViewModelTest {
         mainDispatcherRule.advance()
 
         assertEquals(2, fakeFoodRepository.receiptUploadCount)
+    }
+
+    @Test
+    fun `a failed scan knows where its picture came from, also after a retry`() {
+        for (source in ReceiptSource.entries) {
+            viewModel.scanReceipt(receiptImage, source = source)
+            mainDispatcherRule.advance()
+            assertEquals(source, viewModel.scanSource.value)
+
+            viewModel.retryScan()
+            mainDispatcherRule.advance()
+            assertEquals(ScanFailure.EMPTY, viewModel.scanFailure.value)
+            assertEquals(source, viewModel.scanSource.value)
+        }
+    }
+
+    @Test
+    fun `another picture takes the place of the one that failed`() {
+        viewModel.scanReceipt(receiptImage, source = ReceiptSource.GALLERY)
+        mainDispatcherRule.advance()
+        assertEquals(ScanFailure.EMPTY, viewModel.scanFailure.value)
+
+        val another = byteArrayOf(9, 9)
+        fakeFoodRepository.setReceipts(listOf(milk))
+        viewModel.scanReceipt(another, source = ReceiptSource.GALLERY)
+        mainDispatcherRule.advance()
+
+        assertSame(another, fakeFoodRepository.lastUploadedImage)
+        assertNull(viewModel.scanFailure.value)
+        assertEquals(listOf("서울우유"), viewModel.newFoods.value.map { it.itemName })
     }
 
     @Test

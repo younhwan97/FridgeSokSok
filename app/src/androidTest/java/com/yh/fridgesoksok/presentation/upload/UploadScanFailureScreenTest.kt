@@ -1,0 +1,221 @@
+package com.yh.fridgesoksok.presentation.upload
+
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.core.app.ActivityOptionsCompat
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.yh.fridgesoksok.R
+import com.yh.fridgesoksok.common.Resource
+import com.yh.fridgesoksok.common.SessionEvents
+import com.yh.fridgesoksok.domain.model.Receipt
+import com.yh.fridgesoksok.domain.repository.FoodRepository
+import com.yh.fridgesoksok.domain.repository.UserRepository
+import com.yh.fridgesoksok.domain.usecase.AddFoodsUseCase
+import com.yh.fridgesoksok.domain.usecase.LoadUserUseCase
+import com.yh.fridgesoksok.domain.usecase.UploadReceiptImageUseCase
+import com.yh.fridgesoksok.presentation.Screen
+import com.yh.fridgesoksok.presentation.SharedViewModel
+import com.yh.fridgesoksok.presentation.model.ReceiptSource
+import kotlinx.coroutines.flow.flowOf
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.lang.reflect.Proxy
+
+/**
+ * The real upload screen after a scan that failed, by where the picture came from.
+ * No server and no photo picker: the scan's answers and the picked picture are made up.
+ */
+@RunWith(AndroidJUnit4::class)
+class UploadScanFailureScreenTest {
+
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    private var answer: Resource<List<Receipt>> = Resource.Success(emptyList())
+    private val sentPictures = mutableListOf<ByteArray>()
+
+    private val foods = Proxy.newProxyInstance(
+        javaClass.classLoader, arrayOf(FoodRepository::class.java)
+    ) { _, method, args ->
+        check(method.name == "uploadReceiptImage") { "unexpected call: ${method.name}" }
+        sentPictures += args[0] as ByteArray
+        flowOf(answer)
+    } as FoodRepository
+
+    private val users = Proxy.newProxyInstance(
+        javaClass.classLoader, arrayOf(UserRepository::class.java)
+    ) { _, method, _ -> error("unexpected call: ${method.name}") } as UserRepository
+
+    private var pickedPicture: Uri? = null
+    private var pickerOpened = 0
+    private val picker = object : ActivityResultRegistryOwner {
+        override val activityResultRegistry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(
+                requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?
+            ) {
+                check(contract is ActivityResultContracts.PickVisualMedia) { "unexpected launch: $contract" }
+                pickerOpened++
+                dispatchResult(requestCode, pickedPicture)
+            }
+        }
+    }
+
+    private fun picture(size: Int) = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+
+    /** Opens the upload screen from the screen before it, as the camera and home screens do. */
+    private fun scan(source: ReceiptSource) {
+        val sharedViewModel = SharedViewModel(SessionEvents())
+        val uploadViewModel = UploadViewModel(
+            LoadUserUseCase(users), AddFoodsUseCase(foods), UploadReceiptImageUseCase(foods),
+            object : ScanFailureReporter {
+                override fun report(outcome: String, httpStatus: Int?) = Unit
+            }
+        )
+        var opened = false
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides picker) {
+                val navController = rememberNavController()
+                NavHost(navController, startDestination = BEFORE) {
+                    composable(BEFORE) {
+                        Text(BEFORE)
+                        LaunchedEffect(Unit) {
+                            if (!opened) {
+                                opened = true
+                                sharedViewModel.setReceipt(picture(4), source)
+                                navController.navigate(Screen.UploadScreen.route)
+                            }
+                        }
+                    }
+                    composable(Screen.UploadScreen.route) {
+                        UploadScreen(navController, sharedViewModel, uploadViewModel)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun isShown(text: String) =
+        composeTestRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+
+    private fun waitFor(@StringRes text: Int) =
+        composeTestRule.waitUntil(5_000) { isShown(context.getString(text)) }
+
+    private fun tap(@StringRes text: Int) =
+        composeTestRule.onNodeWithText(context.getString(text)).performClick()
+
+    private fun assertAbsent(@StringRes text: Int) = assertFalse(isShown(context.getString(text)))
+
+    private fun top(@StringRes text: Int) =
+        composeTestRule.onNodeWithText(context.getString(text)).getUnclippedBoundsInRoot().top
+
+    @Test
+    fun a_photo_that_read_nothing_is_taken_again_on_the_screen_it_came_from() {
+        scan(ReceiptSource.CAMERA)
+        waitFor(R.string.error_receipt_recognition_failed)
+        assertAbsent(R.string.button_receipt_pick_another)
+        assertTrue("다시 찍기 is above 다시 시도", top(R.string.button_receipt_retake) < top(R.string.button_retry))
+
+        tap(R.string.button_receipt_retake)
+
+        composeTestRule.waitUntil(5_000) { isShown(BEFORE) }
+        assertEquals(1, sentPictures.size)
+    }
+
+    @Test
+    fun a_photo_that_read_nothing_can_still_be_sent_again() {
+        scan(ReceiptSource.CAMERA)
+        waitFor(R.string.button_retry)
+
+        tap(R.string.button_retry)
+
+        composeTestRule.waitUntil(5_000) { sentPictures.size == 2 }
+        assertTrue(sentPictures[0].contentEquals(sentPictures[1]))
+    }
+
+    @Test
+    fun a_picked_picture_that_read_nothing_is_swapped_for_another_one() {
+        val file = File(context.cacheDir, "another-picture.png")
+        file.outputStream().use { picture(64).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        pickedPicture = Uri.fromFile(file)
+
+        scan(ReceiptSource.GALLERY)
+        waitFor(R.string.error_picture_recognition_failed)
+        assertAbsent(R.string.button_retry)
+        assertAbsent(R.string.button_receipt_retake)
+
+        tap(R.string.button_receipt_pick_another)
+
+        composeTestRule.waitUntil(5_000) { sentPictures.size == 2 }
+        assertEquals(1, pickerOpened)
+        assertFalse("another picture is sent", sentPictures[0].contentEquals(sentPictures[1]))
+        // The new picture also came from the picker
+        waitFor(R.string.error_picture_recognition_failed)
+    }
+
+    @Test
+    fun closing_the_picker_leaves_the_failure_on_screen() {
+        scan(ReceiptSource.GALLERY)
+        waitFor(R.string.button_receipt_pick_another)
+
+        tap(R.string.button_receipt_pick_another)
+        composeTestRule.waitForIdle()
+
+        assertEquals(1, pickerOpened)
+        assertEquals(1, sentPictures.size)
+        assertTrue(isShown(context.getString(R.string.error_picture_recognition_failed)))
+    }
+
+    @Test
+    fun without_a_connection_a_picked_picture_is_sent_again() {
+        answer = Resource.Error("", null, Resource.STATUS_NETWORK_ERROR)
+        scan(ReceiptSource.GALLERY)
+        waitFor(R.string.error_network)
+        assertAbsent(R.string.button_receipt_pick_another)
+
+        tap(R.string.button_retry)
+
+        composeTestRule.waitUntil(5_000) { sentPictures.size == 2 }
+        assertEquals(0, pickerOpened)
+    }
+
+    @Test
+    fun after_a_server_fault_a_photo_is_sent_again() {
+        answer = Resource.Error("", null, 500)
+        scan(ReceiptSource.CAMERA)
+        waitFor(R.string.error_server)
+        assertAbsent(R.string.button_receipt_retake)
+
+        tap(R.string.button_retry)
+
+        composeTestRule.waitUntil(5_000) { sentPictures.size == 2 }
+    }
+
+    private companion object {
+        const val BEFORE = "the screen before"
+    }
+}

@@ -13,7 +13,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yh.fridgesoksok.presentation.model.FoodModel
+import com.yh.fridgesoksok.presentation.model.ReceiptSource
 import com.yh.fridgesoksok.presentation.upload.ScanFailure
+import com.yh.fridgesoksok.presentation.upload.ScanFailureAction
+import com.yh.fridgesoksok.presentation.upload.guide
 
 @Composable
 fun UploadItemListSection(
@@ -27,8 +30,8 @@ fun UploadItemListSection(
     onDecrease: (String) -> Unit,
     onStorageChange: (String, Storage) -> Unit = { _, _ -> },
     scanFailure: ScanFailure? = null,
-    onRetryScan: () -> Unit = {},
-    onRetake: () -> Unit = {}
+    scanSource: ReceiptSource = ReceiptSource.CAMERA,
+    onScanFailureAction: (ScanFailureAction) -> Unit = {}
 ) {
     val listState = rememberLazyListState()
 
@@ -46,9 +49,8 @@ fun UploadItemListSection(
             item(key = "scan_failure") {
                 UploadScanFailure(
                     modifier = if (foods.isEmpty()) Modifier.fillParentMaxHeight() else Modifier,
-                    failure = scanFailure,
-                    onRetry = onRetryScan,
-                    onRetake = onRetake
+                    guide = scanFailure.guide(scanSource),
+                    onAction = onScanFailureAction
                 )
             }
         }

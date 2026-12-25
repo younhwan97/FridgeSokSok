@@ -16,6 +16,7 @@ object StringResources {
         @StringRes val RECIPE_DELETE_FAILED = R.string.error_recipe_delete_failed
 
         @StringRes val RECEIPT_RECOGNITION_FAILED = R.string.error_receipt_recognition_failed
+        @StringRes val PICTURE_RECOGNITION_FAILED = R.string.error_picture_recognition_failed
         @StringRes val RECEIPT_QUOTA_EXCEEDED = R.string.error_receipt_quota_exceeded
         @StringRes val FOOD_ADD_FAILED = R.string.error_food_add_failed
         @StringRes val EXPIRY_INPUT_REQUIRED = R.string.error_expiry_input_required
