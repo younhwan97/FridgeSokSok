@@ -26,6 +26,8 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.FridgeSokSok"
+        android:usesCleartextTraffic="false"
+        tools:replace="android:usesCleartextTraffic"
         tools:targetApi="31">
         <activity
             android:name=".presentation.MainActivity"
@@ -78,6 +80,10 @@
             tools:node="remove" />
         <activity
             android:name="com.kakao.sdk.friend.core.view.PopupPickerActivity"
+            tools:node="remove" />
+        <!-- The bundle's certificate screen is not used here either -->
+        <activity
+            android:name="com.kakao.sdk.cert.CertServiceHandlerActivity"
             tools:node="remove" />
 
         <activity
