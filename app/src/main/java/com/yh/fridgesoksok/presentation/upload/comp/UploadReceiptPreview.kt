@@ -46,6 +46,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.yh.fridgesoksok.presentation.common.extension.koreanWordWrap
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor2
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor6
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor7
@@ -92,7 +93,7 @@ fun UploadReceiptPreviewCard(
             )
             Text(
                 text = stringResource(R.string.upload_check_receipt),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.koreanWordWrap(),
                 color = CustomGreyColor6
             )
         }
