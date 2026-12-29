@@ -18,6 +18,7 @@ import com.yh.fridgesoksok.remote.model.UserResponse
 import com.yh.fridgesoksok.remote.model.UserSettingRequest
 import com.yh.fridgesoksok.remote.model.UserSettingResponse
 import okhttp3.MultipartBody
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -163,6 +164,12 @@ interface FridgeApiService {
     suspend fun deleteRecipe(
         @Path("recipeId") recipeId: String
     ): CommonResponse<Boolean>
+
+    // The recipe id is all that is sent. Response<Unit>: any 2xx counts, whatever the body is (or none)
+    @POST("recipes/{recipeId}/report")
+    suspend fun reportRecipe(
+        @Path("recipeId") recipeId: String
+    ): Response<Unit>
 
     /* ************************************************************* */
     /* ************************ FCM API(TEST) ********************** */

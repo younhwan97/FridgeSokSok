@@ -37,10 +37,12 @@ class RecipeDetailTopBarTest {
 
     private fun showRecipeDetail() {
         val sharedViewModel = SharedViewModel(SessionEvents()).apply { setSelectedRecipe(recipe) }
+        val viewModel = recipeDetailViewModel()
         composeTestRule.setContent {
             RecipeDetailScreen(
                 navController = rememberNavController(),
-                sharedViewModel = sharedViewModel
+                sharedViewModel = sharedViewModel,
+                viewModel = viewModel
             )
         }
     }

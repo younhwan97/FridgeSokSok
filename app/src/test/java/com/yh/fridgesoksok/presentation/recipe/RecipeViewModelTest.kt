@@ -165,5 +165,8 @@ class RecipeViewModelTest {
             val removed = recipes.removeIf { it.id == recipeId }
             return flow { emit(Resource.Success(removed)) }
         }
+
+        override fun reportRecipe(recipeId: String): Flow<Resource<Unit>> =
+            flow { emit(Resource.Success(Unit)) }
     }
 }

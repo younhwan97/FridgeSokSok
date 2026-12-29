@@ -14,6 +14,7 @@ object StringResources {
         @StringRes val RECIPE_GENERATION_QUOTA_EXCEEDED = R.string.error_recipe_generation_quota_exceeded
         @StringRes val SELECT_INGREDIENTS = R.string.error_select_ingredients
         @StringRes val RECIPE_DELETE_FAILED = R.string.error_recipe_delete_failed
+        @StringRes val RECIPE_REPORT_FAILED = R.string.error_recipe_report_failed
 
         @StringRes val RECEIPT_RECOGNITION_FAILED = R.string.error_receipt_recognition_failed
         @StringRes val PICTURE_RECOGNITION_FAILED = R.string.error_picture_recognition_failed

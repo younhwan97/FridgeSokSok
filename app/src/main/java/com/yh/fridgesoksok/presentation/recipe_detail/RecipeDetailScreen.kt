@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -23,19 +24,24 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.yh.fridgesoksok.presentation.common.comp.Snackbar
 import com.yh.fridgesoksok.presentation.common.util.rememberActionCooldown
 import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeSectionBand
 import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeContent
@@ -43,7 +49,9 @@ import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeHeader
 import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeImage
 import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeIngredientList
 import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeIngredientSection
+import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeReportButton
 import com.yh.fridgesoksok.presentation.recipe_detail.comp.RecipeSteps
+import kotlinx.coroutines.flow.collectLatest
 
 /** Test tag of the line under the top bar, present only while the bar is shown. */
 internal const val RECIPE_TOP_BAR_LINE_TAG = "recipe_detail_top_bar_line"
@@ -64,10 +72,21 @@ internal fun isRecipeTopBarShown(
 @Composable
 fun RecipeDetailScreen(
     navController: NavController,
-    sharedViewModel: com.yh.fridgesoksok.presentation.SharedViewModel
+    sharedViewModel: com.yh.fridgesoksok.presentation.SharedViewModel,
+    viewModel: RecipeDetailViewModel = hiltViewModel()
 ) {
     // SharedViewModel에서 선택된 레시피 가져오기
     val recipe by sharedViewModel.selectedRecipe.collectAsStateWithLifecycle()
+
+    // 신고 상태, 실패 시 스낵바 메시징
+    val reportState by viewModel.reportState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        viewModel.errorMessage.collectLatest {
+            snackbarHostState.showSnackbar(context.getString(it))
+        }
+    }
 
     // 중복처리 제어
     val (canTrigger, triggerCooldown) = rememberActionCooldown()
@@ -142,6 +161,12 @@ fun RecipeDetailScreen(
                     // Content that could not be read into steps: show the text as it is
                     item { RecipeContent(currentRecipe.recipeContent) }
                 }
+                item {
+                    RecipeReportButton(
+                        state = reportState,
+                        onClick = { viewModel.reportRecipe(currentRecipe.id) }
+                    )
+                }
             }
 
             // Top bar: above the list, below the back button
@@ -191,6 +216,14 @@ fun RecipeDetailScreen(
                     tint = Color.White
                 )
             }
+
+            Snackbar(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(vertical = 16.dp),
+                snackBarHostState = snackbarHostState
+            )
         }
     } ?: run {
         Box(
