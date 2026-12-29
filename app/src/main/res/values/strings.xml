@@ -77,6 +77,7 @@
     <string name="dialog_notification_permission">앱 알림을 받으시려면 권한을 켜야 해요.\n\n설정 화면으로 이동할까요?</string>
     <string name="button_go_to_settings">설정으로 이동</string>
     <string name="dialog_logout_confirm">정말 로그아웃 하시겠습니까?</string>
+    <string name="dialog_logout_guest_confirm">임시로 로그인한 상태예요. 로그아웃하면 지금 냉장고를 다시 볼 수 없어요.\n\n정말 로그아웃 하시겠습니까?</string>
     <string name="dialog_withdraw_confirm">정말로 탈퇴 하시겠습니까?\n\n모든 데이터가 삭제됩니다.</string>
     <string name="button_withdraw">탈퇴하기</string>
     <string name="camera_photo">사진</string>

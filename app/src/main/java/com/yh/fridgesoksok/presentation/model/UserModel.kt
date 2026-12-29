@@ -16,6 +16,9 @@ import com.yh.fridgesoksok.domain.model.User
     ⦁ 바뀔 일이 많고, 외부 스펙에 종속됨
 */
 
+// 서버가 게스트(임시) 계정에 붙이는 accountType
+private const val GUEST_ACCOUNT_TYPE = "temp"
+
 data class UserModel private constructor(
     val id: String,
     val accessToken: String,
@@ -40,6 +43,10 @@ data class UserModel private constructor(
             )
         }
     }
+
+    // 게스트(임시) 계정 여부. 로그아웃하면 이 계정으로 다시 들어올 방법이 없다
+    val isGuest: Boolean
+        get() = accountType == GUEST_ACCOUNT_TYPE
 
     fun isValid(): Boolean =
         accessToken.isNotBlank() && refreshToken.isNotBlank()

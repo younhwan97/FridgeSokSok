@@ -41,9 +41,6 @@ import javax.inject.Inject
 
 private const val TAG = "Login"
 
-// 서버가 게스트(임시) 계정에 붙이는 accountType
-private const val GUEST_ACCOUNT_TYPE = "temp"
-
 // 실패 기록용 단계 이름 (LoginFailureReporter)
 internal const val STEP_GUEST_CREATE = "guest_create"
 internal const val STEP_KAKAO_SDK = "kakao_sdk"
@@ -129,7 +126,7 @@ class LoginViewModel @Inject constructor(
                     Logger.d(TAG, "채널 로그인 성공: ${userModel.accountType}")
 
                     // 게스트 계정은 서버 생성 단계를 건너뛰고, 토큰을 먼저 저장한 뒤 냉장고 조회
-                    if (userModel.accountType == GUEST_ACCOUNT_TYPE) {
+                    if (userModel.isGuest) {
                         savePendingGuest(userModel)
                     } else {
                         // 저장해 둔 미완료 게스트의 토큰이 소셜 로그인 요청의 재시도에 쓰이지 않도록 먼저 지움
@@ -149,7 +146,7 @@ class LoginViewModel @Inject constructor(
      */
     private fun pendingGuest(): UserModel? =
         UserModel.fromLocal(loadUserUseCase()).takeIf {
-            it.isValid() && it.accountType == GUEST_ACCOUNT_TYPE && it.defaultFridgeId.isBlank()
+            it.isValid() && it.isGuest && it.defaultFridgeId.isBlank()
         }
 
     /**
@@ -229,7 +226,7 @@ class LoginViewModel @Inject constructor(
                     Logger.d(TAG, "기본 냉장고 조회 성공: ${fridgeModel.id}")
 
                     // 저장해 둔 게스트는 조회 도중 토큰이 재발급됐을 수 있으므로 저장된 최신 토큰을 사용
-                    val latestUser = if (user.accountType == GUEST_ACCOUNT_TYPE) pendingGuest() ?: user else user
+                    val latestUser = if (user.isGuest) pendingGuest() ?: user else user
                     val updatedUser = latestUser.withDefaultFridgeId(fridgeModel.id)
                     saveUser(updatedUser)
                 }
