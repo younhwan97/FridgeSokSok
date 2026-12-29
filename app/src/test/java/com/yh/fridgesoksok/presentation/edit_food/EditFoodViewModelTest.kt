@@ -2,16 +2,23 @@ package com.yh.fridgesoksok.presentation.edit_food
 
 import com.yh.fridgesoksok.presentation.model.countedFrom
 import androidx.lifecycle.SavedStateHandle
+import com.yh.fridgesoksok.R
 import com.yh.fridgesoksok.MainDispatcherRule
 import com.yh.fridgesoksok.data.repository.FakeFoodRepository
 import com.yh.fridgesoksok.domain.model.LocalFood
 import com.yh.fridgesoksok.domain.model.Storage
+import com.yh.fridgesoksok.domain.usecase.DeleteFoodUseCase
 import com.yh.fridgesoksok.domain.usecase.SearchLocalFoodsUseCase
 import com.yh.fridgesoksok.domain.usecase.UpdateFoodUseCase
 import com.yh.fridgesoksok.presentation.common.extension.DateFormatter
 import com.yh.fridgesoksok.presentation.common.util.shelfLifeExpiryDate
 import com.yh.fridgesoksok.presentation.model.FoodModel
 import com.yh.fridgesoksok.presentation.model.LocalFoodModel
+import com.yh.fridgesoksok.presentation.model.toDomain
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -38,6 +45,7 @@ class EditFoodViewModelTest {
         savedStateHandle = SavedStateHandle()
         viewModel = EditFoodViewModel(
             updateFoodUseCase = UpdateFoodUseCase(fakeFoodRepository),
+            deleteFoodUseCase = DeleteFoodUseCase(fakeFoodRepository),
             searchLocalFoodsUseCase = SearchLocalFoodsUseCase(fakeFoodRepository),
             savedStateHandle = savedStateHandle
         )
@@ -73,6 +81,61 @@ class EditFoodViewModelTest {
     @Test
     fun `초기 상태는 Success여야 한다`() {
         assertEquals(EditFoodState.Success, viewModel.state.value)
+    }
+
+    private val milk = FoodModel(
+        id = "milk-id", fridgeId = "fridge", itemName = "우유", count = 1,
+        expiryDate = "20261231", categoryId = 1, createdAt = "20261201"
+    )
+
+    @Test
+    fun `deleting the food in the edit screen removes it and closes the screen`() = runTest {
+        fakeFoodRepository.addFoods("fridge", listOf(milk.toDomain())).first()
+        viewModel.initializeFood(milk, isEditMode = true)
+        val closed = async { viewModel.foodSaved.first() }
+        mainDispatcherRule.advance()
+
+        viewModel.deleteFood()
+        mainDispatcherRule.advance()
+
+        closed.await()
+        assertEquals(emptyList<Any>(), fakeFoodRepository.getFoods("fridge").first().data)
+    }
+
+    @Test
+    fun `a failed delete says so and keeps the screen open for another try`() = runTest {
+        fakeFoodRepository.addFoods("fridge", listOf(milk.toDomain())).first()
+        viewModel.initializeFood(milk, isEditMode = true)
+        val errors = mutableListOf<Int>()
+        var closed = false
+        backgroundScope.launch { viewModel.errorMessage.collect { errors += it } }
+        backgroundScope.launch { viewModel.foodSaved.collect { closed = true } }
+        mainDispatcherRule.runCurrent()
+
+        fakeFoodRepository.shouldFail = true
+        viewModel.deleteFood()
+        mainDispatcherRule.runCurrent()
+
+        assertEquals(listOf(R.string.error_food_delete_failed), errors)
+        assertEquals(EditFoodState.Success, viewModel.state.value)
+        assertFalse(closed)
+
+        fakeFoodRepository.shouldFail = false
+        viewModel.deleteFood()
+        mainDispatcherRule.runCurrent()
+
+        assertTrue(closed)
+    }
+
+    @Test
+    fun `a food not saved yet has nothing to delete`() = runTest {
+        fakeFoodRepository.addFoods("fridge", listOf(milk.toDomain())).first()
+        viewModel.initializeFood(milk, isEditMode = false)
+
+        viewModel.deleteFood()
+        mainDispatcherRule.advance()
+
+        assertEquals(1, fakeFoodRepository.getFoods("fridge").first().data?.size)
     }
 
     @Test

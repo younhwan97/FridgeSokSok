@@ -313,6 +313,7 @@ OnboardingScreen → LoginScreen → HomeScreen
 Cross-app navigation:
 - CameraScreen → UploadScreen → EditFoodScreen
 - EditFoodScreen's form (`edit_food/comp/EditFoodContent`) scrolls (`verticalScroll`), so the 수량 stepper stays reachable above the bottom button on short phones or with a larger display size (`EditFoodContentScrollTest`). A configuration change (dark mode, rotation, font size) re-runs the screen's `LaunchedEffect` with nothing left in the previous entry's `savedStateHandle`; `EditFoodViewModel.initializeFood` therefore keeps a food it already holds, so an open 변경하기 screen is not reset to a blank 식품 추가하기 form.
+- EditFoodScreen shows `삭제` at the top right for a saved food only (`onDeleteClick` is null while adding one). It asks with the fridge list's dialog, and a delete that succeeds goes back to Home through `foodSaved`, as saving does; Home reloads the list.
 - RecipeTab → RecipeDetailScreen
 ```
 

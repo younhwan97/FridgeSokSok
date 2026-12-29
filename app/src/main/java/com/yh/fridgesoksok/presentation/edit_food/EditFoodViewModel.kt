@@ -5,8 +5,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yh.fridgesoksok.common.Resource
 import com.yh.fridgesoksok.domain.model.Storage
+import com.yh.fridgesoksok.domain.usecase.DeleteFoodUseCase
 import com.yh.fridgesoksok.domain.usecase.SearchLocalFoodsUseCase
 import com.yh.fridgesoksok.domain.usecase.UpdateFoodUseCase
+import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.FOOD_DELETE_FAILED
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.FOOD_NAME_REQUIRED
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.FOOD_UPDATE_FAILED
 import com.yh.fridgesoksok.presentation.common.extension.DateFormatter
@@ -38,6 +40,7 @@ private const val FROZEN_WORD = "냉동"
 @HiltViewModel
 class EditFoodViewModel @Inject constructor(
     private val updateFoodUseCase: UpdateFoodUseCase,
+    private val deleteFoodUseCase: DeleteFoodUseCase,
     private val searchLocalFoodsUseCase: SearchLocalFoodsUseCase,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
@@ -62,7 +65,7 @@ class EditFoodViewModel @Inject constructor(
     private val _errorMessage = MutableSharedFlow<Int>() // @StringRes
     val errorMessage = _errorMessage.asSharedFlow()
 
-    // 음식 저장 완료 이벤트
+    // 음식 저장(또는 삭제) 완료 이벤트
     private val _foodSaved = MutableSharedFlow<Unit>()
     val foodSaved = _foodSaved.asSharedFlow()
 
@@ -152,6 +155,36 @@ class EditFoodViewModel @Inject constructor(
                 _isSaving.value = false
             }
         }
+    }
+
+    /**
+     * 음식 삭제 (저장된 식품을 수정할 때만). 성공하면 저장과 같은 이벤트를 보내 홈으로 돌아간다.
+     */
+    fun deleteFood() {
+        if (!_isEditMode.value || _isSaving.value) return
+        val foodId = _food.value?.id?.takeIf { it.isNotBlank() } ?: return
+
+        _isSaving.value = true
+        deleteFoodUseCase(foodId).onEach { result ->
+            when (result) {
+                is Resource.Loading -> _state.value = EditFoodState.Uploading
+                is Resource.Success -> if (result.data == true) {
+                    _state.value = EditFoodState.Success
+                    _isSaving.value = false
+                    _foodSaved.emit(Unit)
+                } else {
+                    onDeleteFailed()
+                }
+                is Resource.Error -> onDeleteFailed()
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    private suspend fun onDeleteFailed() {
+        // 화면을 그대로 두고 다시 시도할 수 있게 한다
+        _state.value = EditFoodState.Success
+        _isSaving.value = false
+        _errorMessage.emit(FOOD_DELETE_FAILED)
     }
 
     /**
