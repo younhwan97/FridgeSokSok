@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.positionInRoot
@@ -25,10 +26,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.yh.fridgesoksok.presentation.Screen
 import com.yh.fridgesoksok.presentation.common.comp.BlockingLoadingOverlay
+import com.yh.fridgesoksok.presentation.common.comp.ConfirmDialog
 import com.yh.fridgesoksok.presentation.common.comp.Snackbar
 import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.KEY_FOOD
 import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.KEY_SOURCE
 import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.SOURCE_HOME
+import com.yh.fridgesoksok.presentation.common.constants.StringResources.ButtonText.DELETE
+import com.yh.fridgesoksok.presentation.common.constants.StringResources.DialogMessages.DELETE_FOOD_CONFIRM
 import com.yh.fridgesoksok.presentation.common.extension.DateFormatter
 import com.yh.fridgesoksok.presentation.common.util.rememberActionCooldown
 import com.yh.fridgesoksok.presentation.edit_food.comp.EditFoodBottomButton
@@ -37,6 +41,7 @@ import com.yh.fridgesoksok.presentation.edit_food.comp.EditFoodDateSelector
 import com.yh.fridgesoksok.presentation.edit_food.comp.EditFoodNameSuggestion
 import com.yh.fridgesoksok.presentation.edit_food.comp.EditFoodTopAppBar
 import com.yh.fridgesoksok.presentation.model.FoodModel
+import com.yh.fridgesoksok.presentation.theme.CustomErrorColor
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -59,6 +64,7 @@ fun EditFoodScreen(
 
     // UI 상태
     var showDateSelectorDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
     val suggestionOffsetY = remember { mutableFloatStateOf(0f) }
 
     // 초기화
@@ -141,7 +147,8 @@ fun EditFoodScreen(
                 onNavigationClick = {
                     triggerCooldown()
                     navController.popBackStack()
-                }
+                },
+                onDeleteClick = if (isEditMode) ({ showDeleteDialog = true }) else null
             )
         },
         snackbarHost = {
@@ -197,6 +204,22 @@ fun EditFoodScreen(
                 selectedDate = LocalDate.parse(currentFood?.expiryDate, DateFormatter.yyyyMMdd),
                 onDismissRequest = { showDateSelectorDialog = false },
                 onConfirm = viewModel::changeExpiryDate
+            )
+        }
+
+        // 삭제 확인 다이얼로그 (냉장고 목록의 삭제 확인과 같은 모양)
+        if (showDeleteDialog) {
+            ConfirmDialog(
+                title = currentFood?.itemName?.ifBlank { null } ?: stringResource(DELETE),
+                message = stringResource(DELETE_FOOD_CONFIRM),
+                confirmText = stringResource(DELETE),
+                confirmTextColor = CustomErrorColor,
+                confirmContainerColor = MaterialTheme.colorScheme.errorContainer,
+                onConfirm = {
+                    showDeleteDialog = false
+                    viewModel.deleteFood()
+                },
+                onDismiss = { showDeleteDialog = false }
             )
         }
 
