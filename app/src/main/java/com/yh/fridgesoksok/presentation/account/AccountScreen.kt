@@ -185,15 +185,28 @@ fun AccountScreen(
 
         // 로그아웃 확인 다이얼로그
         if (showLogoutDialog) {
-            ConfirmDialog(
-                message = stringResource(R.string.dialog_logout_confirm),
-                onConfirm = {
-                    triggerCooldown()
-                    viewModel.clearUser()
-                    showLogoutDialog = false
-                },
-                onDismiss = { showLogoutDialog = false }
-            )
+            val onConfirm = {
+                triggerCooldown()
+                viewModel.clearUser()
+                showLogoutDialog = false
+            }
+            if (viewModel.isGuest) {
+                // 게스트 계정은 다시 로그인할 수 없어, 탈퇴처럼 되돌릴 수 없는 동작으로 보여준다
+                ConfirmDialog(
+                    message = stringResource(R.string.dialog_logout_guest_confirm),
+                    confirmText = stringResource(R.string.account_logout),
+                    confirmTextColor = CustomErrorColor,
+                    confirmContainerColor = MaterialTheme.colorScheme.errorContainer,
+                    onConfirm = onConfirm,
+                    onDismiss = { showLogoutDialog = false }
+                )
+            } else {
+                ConfirmDialog(
+                    message = stringResource(R.string.dialog_logout_confirm),
+                    onConfirm = onConfirm,
+                    onDismiss = { showLogoutDialog = false }
+                )
+            }
         }
 
         // 회원탈퇴 확인 다이얼로그

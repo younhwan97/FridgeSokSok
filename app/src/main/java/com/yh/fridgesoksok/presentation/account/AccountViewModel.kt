@@ -8,9 +8,11 @@ import com.yh.fridgesoksok.common.Resource
 import com.yh.fridgesoksok.domain.usecase.ClearUserUseCase
 import com.yh.fridgesoksok.domain.usecase.DeleteUserUseCase
 import com.yh.fridgesoksok.domain.usecase.GetUserSettingUseCase
+import com.yh.fridgesoksok.domain.usecase.LoadUserUseCase
 import com.yh.fridgesoksok.domain.usecase.UpdateAutoDeleteExpiredUseCase
 import com.yh.fridgesoksok.domain.usecase.UpdateReceiveNotificationUseCase
 import com.yh.fridgesoksok.domain.usecase.UpdateUseAllIngredientsUseCase
+import com.yh.fridgesoksok.presentation.model.UserModel
 import com.yh.fridgesoksok.presentation.model.UserSettingModel
 import com.yh.fridgesoksok.presentation.model.toPresentation
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -32,7 +34,11 @@ class AccountViewModel @Inject constructor(
     private val updateReceiveNotificationUseCase: UpdateReceiveNotificationUseCase,
     private val updateAutoDeleteExpiredUseCase: UpdateAutoDeleteExpiredUseCase,
     private val updateUseAllIngredientsUseCase: UpdateUseAllIngredientsUseCase,
+    loadUserUseCase: LoadUserUseCase,
 ) : ViewModel() {
+
+    // 게스트(임시) 계정이면 로그아웃 전에 냉장고를 다시 볼 수 없다고 알린다
+    val isGuest: Boolean = UserModel.fromLocal(loadUserUseCase()).isGuest
 
     private val _userSetting = MutableStateFlow<UserSettingModel?>(null)
     val userSetting = _userSetting.asStateFlow()
