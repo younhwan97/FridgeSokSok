@@ -51,4 +51,14 @@ class FakeRecipeRepository : RecipeRepository {
         val removed = recipes.removeIf { it.id == recipeId }
         return flow { emit(Resource.Success(removed)) }
     }
+
+    // 신고 요청 기록과 응답 (실패 주입용)
+    val reportedIds = mutableListOf<String>()
+    var reportResult: Resource<Unit> = Resource.Success(Unit)
+
+    override fun reportRecipe(recipeId: String): Flow<Resource<Unit>> = flow {
+        emit(Resource.Loading())
+        reportedIds += recipeId
+        emit(reportResult)
+    }
 }

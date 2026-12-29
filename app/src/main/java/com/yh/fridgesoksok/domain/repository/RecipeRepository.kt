@@ -14,4 +14,6 @@ interface RecipeRepository {
     fun getRecipes(): Flow<Resource<List<Recipe>>>
 
     fun deleteRecipe(recipeId: String): Flow<Resource<Boolean>>
+
+    fun reportRecipe(recipeId: String): Flow<Resource<Unit>>
 }

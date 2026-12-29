@@ -13,4 +13,6 @@ interface RemoteRecipeDataSource {
 
     suspend fun deleteRecipe(recipeId: String): Boolean
 
+    suspend fun reportRecipe(recipeId: String)
+
 }

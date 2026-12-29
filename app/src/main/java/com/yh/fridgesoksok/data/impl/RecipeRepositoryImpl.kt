@@ -34,4 +34,9 @@ class RecipeRepositoryImpl @Inject constructor(
         flowWithResource {
             remoteRecipeDataSource.deleteRecipe(recipeId)
         }
+
+    override fun reportRecipe(recipeId: String): Flow<Resource<Unit>> =
+        flowWithResource {
+            remoteRecipeDataSource.reportRecipe(recipeId)
+        }
 }

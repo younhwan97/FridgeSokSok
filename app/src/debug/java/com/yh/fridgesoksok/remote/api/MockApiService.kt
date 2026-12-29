@@ -288,6 +288,12 @@ class MockApiService(
         return ok(removed)
     }
 
+    override suspend fun reportRecipe(recipeId: String): Response<Unit> {
+        delay(NETWORK_DELAY_MS)
+        if (synchronized(recipes) { recipes.none { it.id == recipeId } }) httpError(404, "Recipe not found")
+        return Response.success(Unit)
+    }
+
     /* ************************************************************* */
     /* ************************ FCM API(TEST) ********************** */
     override suspend fun sendFcmTest(fcmRequest: FcmRequest): CommonResponse<String> = ok("Mock: ${fcmRequest.body}")

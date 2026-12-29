@@ -6,6 +6,7 @@
     <string name="error_recipe_generation_quota_exceeded">AI 레시피 생성 횟수를 모두 소진하였습니다.</string>
     <string name="error_select_ingredients">재료를 선택해주세요</string>
     <string name="error_recipe_delete_failed">레시피 삭제에 실패했어요.</string>
+    <string name="error_recipe_report_failed">레시피 신고에 실패했어요.</string>
 
     <string name="error_receipt_recognition_failed">영수증을 읽지 못했어요. 밝은 곳에서 식품 이름이 잘 보이게 다시 찍거나, 오른쪽 위 + 버튼으로 직접 추가해 보세요.</string>
     <string name="error_picture_recognition_failed">사진에서 식품을 찾지 못했어요. 상품 이름이 잘 보이는 사진으로 다시 올리거나, 오른쪽 위 + 버튼으로 직접 추가해 보세요.</string>
@@ -139,6 +140,8 @@
     <string name="recipe_added_ingredients_notice">냉장고에 없는 재료가 추가된 레시피예요</string>
     <string name="recipe_added_ingredients_names">추가 재료: %1$s</string>
     <string name="recipe_steps">조리 순서</string>
+    <string name="recipe_report">레시피 신고</string>
+    <string name="recipe_reported">신고했어요</string>
     <string name="recipe_info_servings">분량</string>
     <string name="recipe_info_time">조리시간</string>
     <string name="recipe_info_difficulty">난이도</string>
