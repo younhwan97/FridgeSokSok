@@ -48,9 +48,9 @@ import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.SOU
 import com.yh.fridgesoksok.presentation.expiry.ExpiryAlertSheet
 import com.yh.fridgesoksok.presentation.common.util.rememberActionCooldown
 import com.yh.fridgesoksok.presentation.common.util.rememberCameraLauncher
+import com.yh.fridgesoksok.presentation.common.util.openPictures
 import com.yh.fridgesoksok.presentation.common.util.rememberGalleryPickerLauncher
 import com.yh.fridgesoksok.presentation.common.util.rememberNotificationPermissionLauncher
-import com.yh.fridgesoksok.presentation.common.util.uriToBitmap
 import com.yh.fridgesoksok.presentation.fridge.RecipeGenerationState
 import com.yh.fridgesoksok.presentation.home.comp.HomeBottomBar
 import com.yh.fridgesoksok.presentation.home.comp.HomeFabBar
@@ -100,7 +100,7 @@ fun HomeScreen(
     // UI 상태
     var isFabExpanded by remember { mutableStateOf(false) }
     var showExpiryAlerts by remember { mutableStateOf(false) }
-    // A picked receipt photo is being opened (the upload screen comes next)
+    // Picked pictures are being opened (the upload screen comes next)
     var isOpeningReceipt by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -113,13 +113,13 @@ fun HomeScreen(
         navController.navigate(Screen.CameraScreen.route)
     }
     // 사진 선택기에서 이미 골랐으므로 확인 없이 바로 업로드 (디코딩은 메인 스레드를 막지 않도록 IO 에서)
-    val launchGallery = rememberGalleryPickerLauncher { uri ->
+    val launchGallery = rememberGalleryPickerLauncher { uris ->
         isFabExpanded = false
         isOpeningReceipt = true
         scope.launch {
-            val bitmap = withContext(Dispatchers.IO) { uriToBitmap(context, uri) }
-            // 공유 뷰모델 영수증 이미지 셋팅 후 Upload 화면으로 이동 (열 수 없는 사진이면 null: Upload 화면이 안내)
-            sharedViewModel.setReceipt(bitmap, ReceiptSource.GALLERY)
+            val pictures = withContext(Dispatchers.IO) { openPictures(context, uris, ReceiptSource.GALLERY) }
+            // 공유 뷰모델 영수증 이미지 셋팅 후 Upload 화면으로 이동 (열 수 없는 사진은 Upload 화면이 안내)
+            sharedViewModel.setReceipt(pictures)
             navController.navigate(Screen.UploadScreen.route)
         }
     }
@@ -141,9 +141,9 @@ fun HomeScreen(
     val updateDownloaded by appUpdateViewModel.updateDownloaded.collectAsStateWithLifecycle()
     val updateSnackbarHostState = remember { SnackbarHostState() }
     val updateLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { }
-    val sharedPicture by sharedPictureViewModel.picture.collectAsStateWithLifecycle()
+    val sharedPictures by sharedPictureViewModel.pictures.collectAsStateWithLifecycle()
     val isRecipeWait = recipeGenerationState == RecipeGenerationState.Loading
-    val canPromptUpdate by rememberUpdatedState(!isRecipeWait && !isOpeningReceipt && receiptNotice == null && sharedPicture == null)
+    val canPromptUpdate by rememberUpdatedState(!isRecipeWait && !isOpeningReceipt && receiptNotice == null && sharedPictures == null)
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(lifecycleOwner) {
         // RESUMED: the home screen is the one on top (not the camera, upload or edit screens)
@@ -156,18 +156,18 @@ fun HomeScreen(
             appUpdateViewModel.onHomeOpened()
         }
     }
-    // A picture shared from another app goes the way of a picked one. It waits for a running recipe, a picture being
+    // Pictures shared from another app go the way of picked ones. They wait for a running recipe, pictures being
     // opened and an open notice
     val messageSnackbarHostState = remember { SnackbarHostState() }
     SharedPictureEffect(
         viewModel = sharedPictureViewModel,
         enabled = !isRecipeWait && !isOpeningReceipt && receiptNotice == null,
         snackbarHostState = messageSnackbarHostState,
-        onPicture = {
+        onPictures = {
             isFabExpanded = false
             showExpiryAlerts = false
             isOpeningReceipt = true
-            sharedViewModel.setReceipt(it.bitmap, it.source)
+            sharedViewModel.setReceipt(it)
             navController.navigate(Screen.UploadScreen.route)
         }
     )

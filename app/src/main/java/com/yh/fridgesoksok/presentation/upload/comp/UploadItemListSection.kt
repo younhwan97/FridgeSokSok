@@ -23,7 +23,7 @@ import com.yh.fridgesoksok.presentation.upload.guide
 fun UploadItemListSection(
     innerPadding: PaddingValues,
     foods: List<FoodModel>,
-    receiptPreview: Bitmap? = null,
+    receiptPreviews: List<Bitmap> = emptyList(),
     onReceiptClick: () -> Unit = {},
     onEdit: (FoodModel) -> Unit,
     onDelete: (String) -> Unit,
@@ -60,9 +60,9 @@ fun UploadItemListSection(
         }
 
         // 원본 영수증 (인식 결과와 비교)
-        if (receiptPreview != null && foods.isNotEmpty()) {
+        if (receiptPreviews.isNotEmpty() && foods.isNotEmpty()) {
             item(key = "receipt_preview") {
-                UploadReceiptPreviewCard(receipt = receiptPreview, onClick = onReceiptClick)
+                UploadReceiptPreviewCard(receipts = receiptPreviews, onClick = onReceiptClick)
             }
         }
 

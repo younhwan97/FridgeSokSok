@@ -12,6 +12,8 @@
     <string name="button_receipt_retake">다시 찍기</string>
     <string name="button_receipt_pick_another">다른 사진 올리기</string>
     <string name="dialog_camera_permission">영수증을 찍으려면 카메라 권한이 필요해요.\n\n설정 화면으로 이동할까요?</string>
+    <string name="info_pictures_cut">사진은 한 번에 %1$d장까지 올릴 수 있어요. 앞의 %1$d장만 읽을게요.</string>
+    <string name="info_pictures_not_opened">사진 %1$d장을 열지 못했어요. 나머지만 읽을게요.</string>
     <string name="error_receipt_quota_exceeded">영수증 인식 횟수를 모두 소진하였습니다.</string>
     <string name="error_food_add_failed">식품 추가에 실패했어요. 다시 시도해주세요.</string>
     <string name="error_expiry_input_required">소비기한을 찾지 못한 식품이 있어요. 눌러서 직접 입력해주세요.</string>
@@ -112,6 +114,7 @@
     <string name="quota_used_up">오늘 횟수를 다 썼어요</string>
     <string name="menu_capture_receipt">영수증 찍기</string>
     <string name="menu_upload_receipt">영수증·주문내역 올리기</string>
+    <string name="menu_upload_limit">한 번에 %1$d장까지</string>
     <string name="menu_add_manually">직접 추가하기</string>
     <string name="quota_exceeded_short">한도 초과</string>
     <string name="recipe_generate_auto">알아서 생성</string>
@@ -148,6 +151,8 @@
     <string name="upload_expiry_input_required">소비기한 입력 필요</string>
     <string name="upload_change_option">옵션변경</string>
     <string name="upload_view_receipt">원본 사진 보기</string>
+    <string name="upload_view_receipts">원본 사진 %1$d장 보기</string>
+    <string name="upload_receipt_page">%1$d / %2$d</string>
     <string name="cd_original_receipt">원본 사진</string>
     <string name="upload_check_receipt">AI가 읽은 결과가 맞는지 확인해보세요</string>
     <string name="cd_close">닫기</string>

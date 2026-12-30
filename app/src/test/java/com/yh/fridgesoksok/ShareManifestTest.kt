@@ -6,7 +6,7 @@ import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-/** The door other apps have into this one: one picture, through one screen that never stays in a task. */
+/** The door other apps have into this one: pictures only, through one screen that never stays in a task. */
 class ShareManifestTest {
 
     private val activities = DocumentBuilderFactory.newInstance()
@@ -21,7 +21,7 @@ class ShareManifestTest {
     private fun Element.android(name: String) = getAttributeNS("http://schemas.android.com/apk/res/android", name)
 
     @Test
-    fun `one screen takes a single shared picture and nothing else`() {
+    fun `one screen takes one or several shared pictures and nothing else`() {
         val takers = activities.filter { activity ->
             activity.all("action").any { it.android("name").startsWith("android.intent.action.SEND") }
         }
@@ -29,7 +29,7 @@ class ShareManifestTest {
         assertEquals(listOf(".presentation.share.ShareActivity"), takers.map { it.android("name") })
         val taker = takers.single()
         assertEquals("true", taker.android("exported"))
-        assertEquals(listOf("android.intent.action.SEND"), taker.all("action").map { it.android("name") })
+        assertEquals(listOf("android.intent.action.SEND", "android.intent.action.SEND_MULTIPLE"), taker.all("action").map { it.android("name") })
         assertEquals(listOf("image/*"), taker.all("data").map { it.android("mimeType") })
         assertEquals("", taker.android("taskAffinity"))
         assertEquals(true, taker.hasAttributeNS("http://schemas.android.com/apk/res/android", "taskAffinity"))

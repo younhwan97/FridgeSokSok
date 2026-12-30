@@ -68,10 +68,10 @@ class MainActivity : ComponentActivity() {
 
                 // A shared picture is taken by the home and upload screens. The recipe and camera screens hold nothing
                 // typed or read, so they make way; the edit screen does not, and the picture waits until it is closed
-                val sharedPicture by sharedPictureViewModel.picture.collectAsStateWithLifecycle()
+                val sharedPictures by sharedPictureViewModel.pictures.collectAsStateWithLifecycle()
                 val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
-                LaunchedEffect(sharedPicture, currentRoute) {
-                    if (sharedPicture != null && currentRoute in makesWayRoutes) {
+                LaunchedEffect(sharedPictures, currentRoute) {
+                    if (sharedPictures != null && currentRoute in makesWayRoutes) {
                         navController.popBackStack(Screen.HomeScreen.route, inclusive = false)
                     }
                 }
@@ -102,7 +102,7 @@ class MainActivity : ComponentActivity() {
                     composable(Screen.LoginScreen.route) {
                         LoginScreen(navController)
                         // Going back from login is leaving without signing in: a shared picture is let go
-                        BackHandler(enabled = sharedPicture != null) {
+                        BackHandler(enabled = sharedPictures != null) {
                             sharedPictureViewModel.letGo()
                             moveTaskToBack(true)
                         }

@@ -7,16 +7,17 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import com.yh.fridgesoksok.di.sharedPictureInbox
 import com.yh.fridgesoksok.presentation.MainActivity
-import com.yh.fridgesoksok.presentation.common.util.uriToBitmap
+import com.yh.fridgesoksok.presentation.common.util.openPictures
+import com.yh.fridgesoksok.presentation.model.ReceiptSource
 import kotlinx.coroutines.launch
 
 /**
- * The door for a picture shared from another app: puts it in [SharedPictureInbox] and brings the app to the front.
+ * The door for pictures shared from another app: puts them in [SharedPictureInbox] and brings the app to the front.
  *
  * It is a screen of its own (nothing to see, gone in a moment) so that [MainActivity] never holds the share:
- * a rotation, a restore or the recent apps list cannot send the picture again, there is no second copy of the app
+ * a rotation, a restore or the recent apps list cannot send them again, there is no second copy of the app
  * inside the sender's task, and MainActivity's launch mode, which the Kakao and Naver sign-in come back to, stays.
- * The right to read the address lasts as long as this activity, so it stays behind the app until the picture is open.
+ * The right to read the addresses lasts as long as this activity, so it stays behind the app until all are open.
  */
 class ShareActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -26,8 +27,10 @@ class ShareActivity : ComponentActivity() {
             finish()
             return
         }
-        val address = intent.sharedPictureAddress(::isOwnProvider)
-        val opening = sharedPictureInbox().receive { address?.let { uriToBitmap(applicationContext, it) } }
+        val addresses = intent.sharedPictureAddresses(::isOwnProvider)
+        val opening = sharedPictureInbox().receive { isWanted ->
+            openPictures(applicationContext, addresses, ReceiptSource.SHARE, isWanted)
+        }
         lifecycleScope.launch {
             opening.join()
             finish()
@@ -35,7 +38,7 @@ class ShareActivity : ComponentActivity() {
         showApp()
     }
 
-    // Back in the sender's app before the picture was open: do not lie over it
+    // Back in the sender's app before the pictures were open: do not lie over it
     override fun onRestart() {
         super.onRestart()
         finish()

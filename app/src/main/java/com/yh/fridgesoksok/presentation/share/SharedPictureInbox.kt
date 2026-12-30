@@ -1,9 +1,7 @@
 package com.yh.fridgesoksok.presentation.share
 
-import android.graphics.Bitmap
 import com.yh.fridgesoksok.di.ApplicationScope
-import com.yh.fridgesoksok.presentation.model.ReceiptPicture
-import com.yh.fridgesoksok.presentation.model.ReceiptSource
+import com.yh.fridgesoksok.presentation.model.ReceiptPictures
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -14,9 +12,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Where a picture shared from another app waits until a screen can take it (after the splash, sign-in and the
- * scan notice). It is held in memory only, never in a file, so it is gone with the process.
- * There is one place: a later share takes it over, and a picture nobody came back for is let go after [WAIT_LIMIT_MS].
+ * Where the pictures of one share from another app wait until a screen can take them (after the splash, sign-in and
+ * the scan notice). They are held in memory only, never in a file, so they are gone with the process.
+ * There is one place: a later share takes it over, and pictures nobody came back for are let go after [WAIT_LIMIT_MS].
  */
 @Singleton
 class SharedPictureInbox @Inject constructor(@ApplicationScope private val scope: CoroutineScope) {
@@ -25,21 +23,22 @@ class SharedPictureInbox @Inject constructor(@ApplicationScope private val scope
     private var opening: Job? = null
     private var waiting: Job? = null
 
-    private val _picture = MutableStateFlow<ReceiptPicture?>(null)
-    val picture = _picture.asStateFlow()
+    private val _pictures = MutableStateFlow<ReceiptPictures?>(null)
+    val pictures = _pictures.asStateFlow()
 
     /**
-     * Opens a shared picture at once, away from the main thread. A picture that cannot be opened ([open] gives null)
-     * waits as well, so that the user is told. The returned job ends when [open] is no longer needed.
+     * Opens a share at once, away from the main thread. Pictures that cannot be opened wait as well (as a count), so
+     * that the user is told. [open] can ask whether the share is still wanted, to stop between two pictures.
+     * The returned job ends when [open] is no longer needed.
      */
-    fun receive(open: () -> Bitmap?): Job = synchronized(lock) {
+    fun receive(open: (isWanted: () -> Boolean) -> ReceiptPictures): Job = synchronized(lock) {
         letGo()
         val job = Job()
         opening = job
         scope.launch {
             try {
-                val picture = ReceiptPicture(open(), ReceiptSource.SHARE)
-                synchronized(lock) { if (opening === job) putDown(picture) }
+                val pictures = open { synchronized(lock) { opening === job } }
+                synchronized(lock) { if (opening === job) putDown(pictures) }
             } finally {
                 job.complete()
             }
@@ -47,21 +46,21 @@ class SharedPictureInbox @Inject constructor(@ApplicationScope private val scope
         job
     }
 
-    private fun putDown(picture: ReceiptPicture) {
+    private fun putDown(pictures: ReceiptPictures) {
         opening = null
-        _picture.value = picture
+        _pictures.value = pictures
         waiting = scope.launch {
             delay(WAIT_LIMIT_MS)
-            synchronized(lock) { if (_picture.value === picture) _picture.value = null }
+            synchronized(lock) { if (_pictures.value === pictures) _pictures.value = null }
         }
     }
 
-    /** Drops the picture, also one that is still being opened. */
+    /** Drops the pictures, also when they are still being opened. */
     fun letGo() = synchronized(lock) {
         opening = null
         waiting?.cancel()
         waiting = null
-        _picture.value = null
+        _pictures.value = null
     }
 
     companion object {

@@ -50,8 +50,17 @@ class ShareActivityTest {
         open(share())
 
         // The made-up address leads to no picture, which waits as unreadable
-        assertNotNull(app.inbox.picture.value)
+        assertNotNull(app.inbox.pictures.value)
         assertEquals("com.yh.fridgesoksok.presentation.MainActivity", shadowOf(app).nextStartedActivity?.component?.className)
+    }
+
+    @Test
+    fun `a share of several pictures puts all of them in the inbox at once`() {
+        val addresses = arrayListOf(Uri.parse("content://sender/1.png"), Uri.parse("content://sender/2.png"))
+
+        open(Intent(Intent.ACTION_SEND_MULTIPLE).setType("image/*").putParcelableArrayListExtra(Intent.EXTRA_STREAM, addresses))
+
+        assertEquals(2, app.inbox.pictures.value?.notOpened)
     }
 
     @Test
@@ -65,7 +74,7 @@ class ShareActivityTest {
     }
 
     private fun assertTakesNothing(activity: ShareActivity) {
-        assertNull(app.inbox.picture.value)
+        assertNull(app.inbox.pictures.value)
         assertNull(shadowOf(app).nextStartedActivity)
         assertTrue(activity.isFinishing)
     }

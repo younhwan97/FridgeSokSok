@@ -54,11 +54,12 @@ class RemoteFoodDataSourceImpl @Inject constructor(
             fridgeApiService.deleteFood(foodId = foodId).status == 200
         }
 
-    override suspend fun uploadReceiptImage(image: ByteArray): List<ReceiptEntity> =
-        apiCall(TAG, "uploadReceipt", "${image.size} bytes") {
-            val requestBody = image.toRequestBody("image/jpeg".toMediaType())
-            val part = MultipartBody.Part.createFormData("file", "image.jpg", requestBody)
-            fridgeApiService.uploadReceiptImage(part, NewerCategories.queryValue())
+    override suspend fun uploadReceiptImages(images: List<ByteArray>): List<ReceiptEntity> =
+        apiCall(TAG, "uploadReceipt", "${images.map { it.size }} bytes") {
+            val parts = images.map { image ->
+                MultipartBody.Part.createFormData("file", "image.jpg", image.toRequestBody("image/jpeg".toMediaType()))
+            }
+            fridgeApiService.uploadReceiptImages(parts, NewerCategories.queryValue())
                 .requireData("uploadReceipt").map { it.toEntity() }
         }
 }

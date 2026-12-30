@@ -1,5 +1,14 @@
 package com.yh.fridgesoksok.presentation.share
 
+import com.yh.fridgesoksok.presentation.common.util.openPictures
+import com.yh.fridgesoksok.presentation.model.ReceiptPictures
+import com.yh.fridgesoksok.presentation.model.ReceiptSource
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import org.junit.Assert.assertTrue
 import android.graphics.Bitmap
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
@@ -61,13 +70,15 @@ class SharedPictureScreensTest {
     private val inbox = newInbox()
 
     private var sent = 0
+    private val sentPictures = mutableListOf<Int>()
     private var answer = CompletableDeferred<Unit>().apply { complete(Unit) }
 
     private val foods = Proxy.newProxyInstance(
         javaClass.classLoader, arrayOf(FoodRepository::class.java)
-    ) { _, method, _ ->
-        check(method.name == "uploadReceiptImage") { "unexpected call: ${method.name}" }
+    ) { _, method, args ->
+        check(method.name == "uploadReceiptImages") { "unexpected call: ${method.name}" }
         val scan = ++sent
+        sentPictures += (args[0] as List<*>).size
         val pending = answer
         flow {
             emit(Resource.Loading())
@@ -101,7 +112,7 @@ class SharedPictureScreensTest {
                         Snackbar(snackBarHostState = messages)
                     }
                     SharedPictureEffect(sharedPictures, enabled = true, messages) {
-                        sharedViewModel.setReceipt(it.bitmap, it.source)
+                        sharedViewModel.setReceipt(it)
                         navController.navigate(Screen.UploadScreen.route)
                     }
                 }
@@ -112,7 +123,14 @@ class SharedPictureScreensTest {
         }
     }
 
-    private fun share() = inbox.receive { Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888) }
+    private fun picture(width: Int = 4) = Bitmap.createBitmap(width, 40, Bitmap.Config.ARGB_8888)
+    private fun share() = inbox.receive { ReceiptPictures(listOf(picture()), ReceiptSource.SHARE) }
+
+    // Shared as the app takes them: numbers in place of addresses, 0 cannot be opened
+    private fun shareSeveral(vararg pictures: Int) = inbox.receive { isWanted ->
+        openPictures(pictures.toList(), ReceiptSource.SHARE, isWanted) { if (it == 0) null else picture(it) }
+    }
+
     private fun isShown(text: String) = composeTestRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     private fun waitFor(text: String) = composeTestRule.waitUntil(5_000) { isShown(text) }
     private fun text(@StringRes id: Int) = context.getString(id)
@@ -127,7 +145,7 @@ class SharedPictureScreensTest {
         composeTestRule.waitForIdle()
 
         assertEquals(1, sent)
-        assertNull(inbox.picture.value)
+        assertNull(inbox.pictures.value)
     }
 
     @Test
@@ -135,7 +153,7 @@ class SharedPictureScreensTest {
         share()
         open(LOGIN, sharedPictures(inbox, noticeSeen = false))
         waitFor(LOGIN)
-        composeTestRule.waitUntil(5_000) { inbox.picture.value != null }
+        composeTestRule.waitUntil(5_000) { inbox.pictures.value != null }
         assertFalse(isShown(text(R.string.dialog_receipt_notice_title)))
 
         composeTestRule.onNodeWithText(LOGIN).performClick()
@@ -158,7 +176,7 @@ class SharedPictureScreensTest {
 
         assertFalse(isShown(text(R.string.dialog_receipt_notice_title)))
         assertEquals(0, sent)
-        assertNull(inbox.picture.value)
+        assertNull(inbox.pictures.value)
     }
 
     @Test
@@ -169,18 +187,58 @@ class SharedPictureScreensTest {
         waitFor(text(R.string.quota_used_up))
 
         assertEquals(0, sent)
-        assertNull(inbox.picture.value)
+        assertNull(inbox.pictures.value)
     }
 
     @Test
     fun a_picture_that_cannot_be_opened_ends_in_the_failure_line() {
-        inbox.receive { null }
+        shareSeveral(0)
         open(HOME, sharedPictures(inbox))
 
         waitFor(text(R.string.error_picture_recognition_failed).withSentenceBreak())
 
         composeTestRule.onNodeWithText(text(R.string.button_receipt_pick_another)).assertExists()
         assertEquals(0, sent)
+    }
+
+    @Test
+    fun three_pictures_are_one_scan_and_each_can_be_looked_at() {
+        shareSeveral(30, 60, 90)
+        open(HOME, sharedPictures(inbox))
+        waitFor("식품1")
+        assertEquals(listOf(3), sentPictures)
+
+        composeTestRule.onNodeWithText(context.getString(R.string.upload_view_receipts, 3)).performClick()
+
+        for (page in 1..3) {
+            waitFor(context.getString(R.string.upload_receipt_page, page, 3))
+            composeTestRule.onNode(hasScrollToIndexAction() and hasAnyAncestor(isDialog()))
+                .performTouchInput { swipeLeft() }
+        }
+        composeTestRule.waitForIdle()
+        assertTrue("no page after the last", isShown(context.getString(R.string.upload_receipt_page, 3, 3)))
+    }
+
+    @Test
+    fun of_four_pictures_the_first_three_are_sent_and_the_user_is_told() {
+        shareSeveral(4, 5, 6, 7)
+        open(HOME, sharedPictures(inbox))
+
+        waitFor(context.getString(R.string.info_pictures_cut, 3).withSentenceBreak())
+        waitFor("식품1")
+
+        assertEquals(listOf(3), sentPictures)
+    }
+
+    @Test
+    fun one_bad_picture_of_three_is_named_and_the_others_are_sent() {
+        shareSeveral(4, 0, 6)
+        open(HOME, sharedPictures(inbox))
+
+        waitFor(context.getString(R.string.info_pictures_not_opened, 1).withSentenceBreak())
+        waitFor("식품1")
+
+        assertEquals(listOf(2), sentPictures)
     }
 
     @Test
@@ -194,10 +252,10 @@ class SharedPictureScreensTest {
         composeTestRule.waitUntil(5_000) { sent == 2 }
         // The second scan is running: a third share waits
         share()
-        composeTestRule.waitUntil(5_000) { inbox.picture.value != null }
+        composeTestRule.waitUntil(5_000) { inbox.pictures.value != null }
         composeTestRule.waitForIdle()
         assertEquals(2, sent)
-        assertNotNull(inbox.picture.value)
+        assertNotNull(inbox.pictures.value)
 
         val running = answer
         answer = CompletableDeferred<Unit>().apply { complete(Unit) }

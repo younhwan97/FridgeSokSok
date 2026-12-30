@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.yh.fridgesoksok.R
 import com.yh.fridgesoksok.presentation.Screen
 import com.yh.fridgesoksok.presentation.SharedViewModel
 import com.yh.fridgesoksok.presentation.common.comp.BlockingLoadingOverlay
@@ -29,9 +30,10 @@ import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.KEY
 import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.MIN_COUNT
 import com.yh.fridgesoksok.presentation.common.constants.NavigationConstants.SOURCE_UPLOAD
 import com.yh.fridgesoksok.presentation.common.util.rememberActionCooldown
+import com.yh.fridgesoksok.presentation.common.util.openPictures
 import com.yh.fridgesoksok.presentation.common.util.rememberGalleryPickerLauncher
-import com.yh.fridgesoksok.presentation.common.util.uriToBitmap
 import com.yh.fridgesoksok.presentation.model.FoodModel
+import com.yh.fridgesoksok.presentation.model.MAX_SCAN_PICTURES
 import com.yh.fridgesoksok.presentation.model.ReceiptSource
 import com.yh.fridgesoksok.presentation.model.holdsSaving
 import com.yh.fridgesoksok.presentation.upload.comp.UploadAnalyzingReceipt
@@ -59,7 +61,7 @@ fun UploadScreen(
     // ViewModel 상태 구독
     val uploadState by viewModel.state.collectAsStateWithLifecycle()
     val newFoods by viewModel.newFoods.collectAsStateWithLifecycle() // 업로드할 음식 목록
-    val receiptPreview by viewModel.receiptPreview.collectAsStateWithLifecycle() // 원본 영수증 미리보기
+    val receiptPreviews by viewModel.receiptPreviews.collectAsStateWithLifecycle() // 원본 사진 미리보기
     val scanFailure by viewModel.scanFailure.collectAsStateWithLifecycle() // 인식 실패 사유 (없으면 null)
     val scanSource by viewModel.scanSource.collectAsStateWithLifecycle() // 인식한 사진의 출처 (카메라, 갤러리)
     val canRetryScan by viewModel.canRetryScan.collectAsStateWithLifecycle() // 실패한 사진을 다시 보낼 수 있는지
@@ -72,12 +74,12 @@ fun UploadScreen(
     // 다른 사진 올리기: 고른 사진을 처음 올릴 때와 같은 길로 보냄 (디코딩은 메인 스레드를 막지 않도록 IO 에서)
     val scope = rememberCoroutineScope()
     var isOpeningPicture by remember { mutableStateOf(false) }
-    val launchGallery = rememberGalleryPickerLauncher { uri ->
+    val launchGallery = rememberGalleryPickerLauncher { uris ->
         isOpeningPicture = true
         scope.launch {
-            val bitmap = withContext(Dispatchers.IO) { uriToBitmap(context, uri) }
-            // null: 열 수 없는 사진 → 목록 자리에 안내
-            sharedViewModel.setReceipt(bitmap, ReceiptSource.GALLERY)
+            sharedViewModel.setReceipt(
+                withContext(Dispatchers.IO) { openPictures(context, uris, ReceiptSource.GALLERY) }
+            )
             isOpeningPicture = false
         }
     }
@@ -86,21 +88,21 @@ fun UploadScreen(
     LaunchedEffect(receipt) {
         receipt?.let {
             // SharedViewModel로 전달된 이미지(Bitmap)를 서버에 업로드하여 OCR 수행
-            viewModel.uploadReceiptImage(it)
+            viewModel.uploadReceiptImages(it)
             // 상태 초기화
             sharedViewModel.clearReceipt()
         }
     }
 
-    // A picture shared from another app is a further scan here: the list stays and the new foods are added to it.
-    // It waits while a scan or a save is running (after a save the home screen takes it)
+    // Pictures shared from another app are a further scan here: the list stays and the new foods are added to it.
+    // They wait while a scan or a save is running (after a save the home screen takes them)
     SharedPictureEffect(
         viewModel = sharedPictureViewModel,
         enabled = uploadState == UploadState.Success && !isOpeningPicture && receipt == null,
         snackbarHostState = snackbarHostState,
-        onPicture = {
+        onPictures = {
             showReceipt = false
-            sharedViewModel.setReceipt(it.bitmap, it.source)
+            sharedViewModel.setReceipt(it)
         }
     )
 
@@ -120,6 +122,20 @@ fun UploadScreen(
         launch {
             viewModel.errorMessage.collectLatest {
                 snackbarHostState.showSnackbar(context.getString(it).withSentenceBreak())
+            }
+        }
+
+        // Pictures the scan goes without, said one after the other (a message of the scan itself waits for its turn)
+        launch {
+            viewModel.skippedPictures.collect { skipped ->
+                if (skipped.isCut) {
+                    val message = context.getString(R.string.info_pictures_cut, MAX_SCAN_PICTURES)
+                    snackbarHostState.showSnackbar(message.withSentenceBreak())
+                }
+                if (skipped.notOpened > 0) {
+                    val message = context.getString(R.string.info_pictures_not_opened, skipped.notOpened)
+                    snackbarHostState.showSnackbar(message.withSentenceBreak())
+                }
             }
         }
     }
@@ -163,7 +179,7 @@ fun UploadScreen(
         UploadItemListSection(
             innerPadding = innerPadding,
             foods = newFoods,
-            receiptPreview = receiptPreview,
+            receiptPreviews = receiptPreviews,
             onReceiptClick = { showReceipt = true },
             onEdit = { food ->
                 navigateToEditFood(
@@ -203,10 +219,9 @@ fun UploadScreen(
         )
 
         // 원본 영수증 크게 보기
-        val previewBitmap = receiptPreview
-        if (showReceipt && previewBitmap != null) {
+        if (showReceipt && receiptPreviews.isNotEmpty()) {
             UploadReceiptPreviewDialog(
-                receipt = previewBitmap,
+                receipts = receiptPreviews,
                 onDismiss = { showReceipt = false }
             )
         }

@@ -121,7 +121,7 @@ class MockApiService(
 
     /* ************************************************************* */
     /* ************************ Receipt API ************************ */
-    override suspend fun uploadReceiptImage(image: MultipartBody.Part, categories: String): CommonResponse<List<ReceiptResponse>> {
+    override suspend fun uploadReceiptImages(files: List<MultipartBody.Part>, categories: String): CommonResponse<List<ReceiptResponse>> {
         delay(1500)
         if (receiptUsed >= RECEIPT_LIMIT) httpError(429, "Receipt quota exceeded")
         receiptUsed++

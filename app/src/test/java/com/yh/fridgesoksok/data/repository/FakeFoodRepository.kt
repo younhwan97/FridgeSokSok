@@ -20,15 +20,15 @@ class FakeFoodRepository : FoodRepository {
     // updateFood 에 전달된 값 (서버 전송 횟수/내용 검증용)
     val updatedFoods = mutableListOf<Food>()
 
-    // 마지막으로 업로드된 영수증 이미지 (테스트 검증용)
-    var lastUploadedImage: ByteArray? = null
+    // 마지막으로 업로드된 사진들 (테스트 검증용)
+    var lastUploadedImages: List<ByteArray> = emptyList()
         private set
 
     // 영수증 업로드 횟수 (다시 시도 검증용)
     var receiptUploadCount = 0
         private set
 
-    // null 이 아니면 uploadReceiptImage 가 이 상태값으로 실패 (HTTP 상태 코드 또는 Resource.STATUS_NETWORK_ERROR)
+    // null 이 아니면 uploadReceiptImages 가 이 상태값으로 실패 (HTTP 상태 코드 또는 Resource.STATUS_NETWORK_ERROR)
     var receiptUploadError: Int? = null
 
     fun setReceipts(items: List<Receipt>) {
@@ -76,8 +76,8 @@ class FakeFoodRepository : FoodRepository {
         return flow { emit(Resource.Success(deleted)) }
     }
 
-    override fun uploadReceiptImage(image: ByteArray): Flow<Resource<List<Receipt>>> {
-        lastUploadedImage = image
+    override fun uploadReceiptImages(images: List<ByteArray>): Flow<Resource<List<Receipt>>> {
+        lastUploadedImages = images
         receiptUploadCount++
         receiptUploadError?.let { status -> return flow { emit(Resource.Error("Upload failed", null, status)) } }
         return flow { emit(Resource.Success(receipts.toList())) }

@@ -5,7 +5,9 @@ import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yh.fridgesoksok.presentation.common.util.sampledBitmap
+import com.yh.fridgesoksok.presentation.common.util.openPictures
 import com.yh.fridgesoksok.presentation.common.util.uriToBitmap
+import com.yh.fridgesoksok.presentation.model.ReceiptSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -104,6 +106,33 @@ class OpenPictureTest {
     }
 
     @Test
+    fun before_android_9_the_picture_whose_size_was_read_is_the_one_that_is_opened() {
+        // Another app may give a small picture first and a huge one the second time it is asked
+        val answers = listOf(png(400, 300), png(8_000, 7_000))
+        var asked = 0
+
+        val opened = sampledBitmap { answers[asked++].inputStream() }
+
+        assertEquals(1, asked)
+        assertEquals(400 to 300, opened?.let { it.width to it.height })
+    }
+
+    @Test
+    fun three_large_pictures_are_each_opened_as_small_as_they_are_sent() {
+        // 8000 x 6000 each: 192 MB as a full picture
+        val addresses = List(3) { index ->
+            Uri.fromFile(File(context.cacheDir, "large-$index.png").apply { writeBytes(png(8_000, 6_000)) })
+        }
+
+        val pictures = openPictures(context, addresses, ReceiptSource.GALLERY)
+
+        assertEquals(List(3) { 2000 to 1500 }, pictures.bitmaps.map { it.width to it.height })
+        assertEquals(0, pictures.notOpened)
+        // Alone a picture is opened as before
+        assertEquals(2560, openPictures(context, addresses.take(1), ReceiptSource.GALLERY).bitmaps.single().width)
+    }
+
+    @Test
     fun every_provider_of_this_app_is_refused() {
         val own = context.packageManager
             .getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_PROVIDERS)
@@ -114,11 +143,11 @@ class OpenPictureTest {
             assertTrue(authority, context.isOwnProvider(authority))
             val share = Intent(Intent.ACTION_SEND).setType("image/png")
                 .putExtra(Intent.EXTRA_STREAM, Uri.parse("content://0@$authority/a.png"))
-            assertNull(authority, share.sharedPictureAddress(context::isOwnProvider))
+            assertNull(authority, share.sharedPictureAddresses(context::isOwnProvider).single())
         }
         assertFalse(context.isOwnProvider("media"))
         val gallery = Intent(Intent.ACTION_SEND).setType("image/png")
             .putExtra(Intent.EXTRA_STREAM, Uri.parse("content://media/external/images/media/1"))
-        assertNotNull(gallery.sharedPictureAddress(context::isOwnProvider))
+        assertNotNull(gallery.sharedPictureAddresses(context::isOwnProvider).single())
     }
 }

@@ -13,6 +13,7 @@ interface RemoteFoodDataSource {
 
     suspend fun updateFood(foodEntity: FoodEntity): FoodEntity
 
-    suspend fun uploadReceiptImage(image: ByteArray): List<ReceiptEntity>
+    /** One scan of one to three pictures (JPEG) */
+    suspend fun uploadReceiptImages(images: List<ByteArray>): List<ReceiptEntity>
 
 }

@@ -56,9 +56,9 @@ class FoodRepositoryImpl @Inject constructor(
             remoteFoodDataSource.deleteFood(foodId)
         }
 
-    override fun uploadReceiptImage(image: ByteArray): Flow<Resource<List<Receipt>>> =
+    override fun uploadReceiptImages(images: List<ByteArray>): Flow<Resource<List<Receipt>>> =
         flowWithResource {
-            remoteFoodDataSource.uploadReceiptImage(image = image).map { it.toDomain() }
+            remoteFoodDataSource.uploadReceiptImages(images).map { it.toDomain() }
         }
 
     override fun initializeLocalFoods(foods: List<LocalFood>): Flow<Resource<Boolean>> =

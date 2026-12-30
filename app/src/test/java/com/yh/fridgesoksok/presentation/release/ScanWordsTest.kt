@@ -17,6 +17,13 @@ class ScanWordsTest {
     @Test
     fun `the add menu offers receipts and order screens`() {
         assertEquals("영수증·주문내역 올리기", strings["menu_upload_receipt"])
+        assertEquals("한 번에 %1\$d장까지", strings["menu_upload_limit"])
+    }
+
+    @Test
+    fun `pictures a scan goes without are told`() {
+        assertEquals("사진은 한 번에 %1\$d장까지 올릴 수 있어요. 앞의 %1\$d장만 읽을게요.", strings["info_pictures_cut"])
+        assertEquals("사진 %1\$d장을 열지 못했어요. 나머지만 읽을게요.", strings["info_pictures_not_opened"])
     }
 
     @Test
@@ -27,6 +34,7 @@ class ScanWordsTest {
     @Test
     fun `the original picture's card and its description do not say receipt`() {
         assertEquals("원본 사진 보기", strings["upload_view_receipt"])
+        assertEquals("원본 사진 %1\$d장 보기", strings["upload_view_receipts"])
         assertEquals("AI가 읽은 결과가 맞는지 확인해보세요", strings["upload_check_receipt"])
         assertEquals("원본 사진", strings["cd_original_receipt"])
     }

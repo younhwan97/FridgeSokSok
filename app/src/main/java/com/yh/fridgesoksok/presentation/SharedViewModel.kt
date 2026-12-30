@@ -1,10 +1,8 @@
 package com.yh.fridgesoksok.presentation
 
-import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import com.yh.fridgesoksok.common.SessionEvents
-import com.yh.fridgesoksok.presentation.model.ReceiptPicture
-import com.yh.fridgesoksok.presentation.model.ReceiptSource
+import com.yh.fridgesoksok.presentation.model.ReceiptPictures
 import com.yh.fridgesoksok.presentation.model.RecipeModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,12 +17,10 @@ class SharedViewModel @Inject constructor(
     val sessionExpired = sessionEvents.expired
 
     // ✅ Receipt 이미지와 출처 관리 (Camera/Home -> Upload)
-    private val _receipt = MutableStateFlow<ReceiptPicture?>(null)
+    private val _receipt = MutableStateFlow<ReceiptPictures?>(null)
     val receipt = _receipt.asStateFlow()
 
-    fun setReceipt(bitmap: Bitmap?, source: ReceiptSource) {
-        _receipt.value = ReceiptPicture(bitmap, source)
-    }
+    fun setReceipt(pictures: ReceiptPictures) { _receipt.value = pictures }
     fun clearReceipt() { _receipt.value = null }
 
     // ✅ 선택된 레시피 관리 (Recipe -> RecipeDetail)
@@ -37,7 +33,7 @@ class SharedViewModel @Inject constructor(
     override fun onCleared() {
         super.onCleared()
         // Bitmap 메모리 해제 (메모리 누수 방지)
-        _receipt.value?.bitmap?.recycle()
+        _receipt.value?.bitmaps?.forEach { it.recycle() }
         _receipt.value = null
     }
 }

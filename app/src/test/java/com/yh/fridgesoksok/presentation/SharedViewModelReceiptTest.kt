@@ -3,6 +3,7 @@ package com.yh.fridgesoksok.presentation
 import android.app.Application
 import android.graphics.Bitmap
 import com.yh.fridgesoksok.common.SessionEvents
+import com.yh.fridgesoksok.presentation.model.ReceiptPictures
 import com.yh.fridgesoksok.presentation.model.ReceiptSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -23,9 +24,9 @@ class SharedViewModelReceiptTest {
     @Test
     fun `a receipt keeps its picture and its source until it is cleared`() {
         for (source in ReceiptSource.entries) {
-            viewModel.setReceipt(bitmap, source)
+            viewModel.setReceipt(ReceiptPictures(listOf(bitmap), source))
 
-            assertSame(bitmap, viewModel.receipt.value?.bitmap)
+            assertSame(bitmap, viewModel.receipt.value?.bitmaps?.single())
             assertEquals(source, viewModel.receipt.value?.source)
         }
 

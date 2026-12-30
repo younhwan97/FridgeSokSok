@@ -16,9 +16,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -54,15 +57,15 @@ import com.yh.fridgesoksok.presentation.theme.CustomGreyColor7
 private const val MAX_ZOOM = 4f
 
 /**
- * 업로드 결과 위에 표시하는 원본 영수증 카드 (눌러서 크게 보기)
+ * 업로드 결과 위에 표시하는 원본 사진 카드 (눌러서 크게 보기). 여러 장이면 첫 장과 장수를 보여줌
  * 인식이 틀린 품목을 사용자가 원본과 비교해 고칠 수 있도록 함
  */
 @Composable
 fun UploadReceiptPreviewCard(
-    receipt: Bitmap,
+    receipts: List<Bitmap>,
     onClick: () -> Unit
 ) {
-    val image = remember(receipt) { receipt.asImageBitmap() }
+    val image = remember(receipts) { receipts.first().asImageBitmap() }
 
     Row(
         modifier = Modifier
@@ -87,7 +90,8 @@ fun UploadReceiptPreviewCard(
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = stringResource(R.string.upload_view_receipt),
+                text = if (receipts.size > 1) stringResource(R.string.upload_view_receipts, receipts.size)
+                else stringResource(R.string.upload_view_receipt),
                 style = MaterialTheme.typography.bodyMedium,
                 color = CustomGreyColor7
             )
@@ -107,20 +111,16 @@ fun UploadReceiptPreviewCard(
 }
 
 /**
- * 원본 영수증 전체 화면 보기 (두 손가락으로 확대/이동, 두 번 탭하면 원래 크기)
+ * 원본 사진 전체 화면 보기 (두 손가락으로 확대/이동, 두 번 탭하면 원래 크기). 여러 장이면 옆으로 밀어 넘김
  */
 @Composable
 fun UploadReceiptPreviewDialog(
-    receipt: Bitmap,
+    receipts: List<Bitmap>,
     onDismiss: () -> Unit
 ) {
-    val image = remember(receipt) { receipt.asImageBitmap() }
-    var scale by remember { mutableFloatStateOf(1f) }
-    var offset by remember { mutableStateOf(Offset.Zero) }
-    val transformState = rememberTransformableState { zoomChange, panChange, _ ->
-        scale = (scale * zoomChange).coerceIn(1f, MAX_ZOOM)
-        offset = if (scale == 1f) Offset.Zero else offset + panChange
-    }
+    val pagerState = rememberPagerState { receipts.size }
+    // A finger moves an enlarged picture, not the pages
+    var isZoomed by remember { mutableStateOf(false) }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -131,27 +131,27 @@ fun UploadReceiptPreviewDialog(
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.92f))
         ) {
-            Image(
-                bitmap = image,
-                contentDescription = stringResource(R.string.cd_original_receipt),
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp)
-                    .pointerInput(Unit) {
-                        detectTapGestures(onDoubleTap = {
-                            scale = 1f
-                            offset = Offset.Zero
-                        })
-                    }
-                    .transformable(transformState)
-                    .graphicsLayer {
-                        scaleX = scale
-                        scaleY = scale
-                        translationX = offset.x
-                        translationY = offset.y
-                    }
-            )
+            HorizontalPager(
+                state = pagerState,
+                userScrollEnabled = !isZoomed,
+                modifier = Modifier.fillMaxSize()
+            ) { page ->
+                ZoomableReceipt(receipt = receipts[page], onZoomChange = { isZoomed = it })
+            }
+
+            if (receipts.size > 1) {
+                Text(
+                    text = stringResource(R.string.upload_receipt_page, pagerState.currentPage + 1, receipts.size),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(bottom = 16.dp)
+                        .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
+                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                )
+            }
 
             IconButton(
                 onClick = onDismiss,
@@ -169,4 +169,41 @@ fun UploadReceiptPreviewDialog(
             }
         }
     }
+}
+
+/** One picture that can be enlarged. It is back at its own size once it was swiped away. */
+@Composable
+private fun ZoomableReceipt(receipt: Bitmap, onZoomChange: (Boolean) -> Unit) {
+    val image = remember(receipt) { receipt.asImageBitmap() }
+    var scale by remember { mutableFloatStateOf(1f) }
+    var offset by remember { mutableStateOf(Offset.Zero) }
+    val transformState = rememberTransformableState { zoomChange, panChange, _ ->
+        scale = (scale * zoomChange).coerceIn(1f, MAX_ZOOM)
+        offset = if (scale == 1f) Offset.Zero else offset + panChange
+        onZoomChange(scale > 1f)
+    }
+
+    Image(
+        bitmap = image,
+        contentDescription = stringResource(R.string.cd_original_receipt),
+        contentScale = ContentScale.Fit,
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp)
+            .pointerInput(Unit) {
+                detectTapGestures(onDoubleTap = {
+                    scale = 1f
+                    offset = Offset.Zero
+                    onZoomChange(false)
+                })
+            }
+            // At its own size one finger is left to the pages
+            .transformable(transformState, canPan = { scale > 1f })
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                translationX = offset.x
+                translationY = offset.y
+            }
+    )
 }
