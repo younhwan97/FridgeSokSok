@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.yh.fridgesoksok.R
 import com.yh.fridgesoksok.presentation.Screen
 import com.yh.fridgesoksok.presentation.SharedViewModel
 import com.yh.fridgesoksok.presentation.common.comp.BlockingLoadingOverlay
@@ -33,7 +32,6 @@ import com.yh.fridgesoksok.presentation.common.util.rememberActionCooldown
 import com.yh.fridgesoksok.presentation.common.util.openPictures
 import com.yh.fridgesoksok.presentation.common.util.rememberGalleryPickerLauncher
 import com.yh.fridgesoksok.presentation.model.FoodModel
-import com.yh.fridgesoksok.presentation.model.MAX_SCAN_PICTURES
 import com.yh.fridgesoksok.presentation.model.ReceiptSource
 import com.yh.fridgesoksok.presentation.model.holdsSaving
 import com.yh.fridgesoksok.presentation.upload.comp.UploadAnalyzingReceipt
@@ -66,6 +64,7 @@ fun UploadScreen(
     val scanSource by viewModel.scanSource.collectAsStateWithLifecycle() // 인식한 사진의 출처 (카메라, 갤러리)
     val canRetryScan by viewModel.canRetryScan.collectAsStateWithLifecycle() // 실패한 사진을 다시 보낼 수 있는지
     val countsFromArrival by viewModel.countsFromArrival.collectAsStateWithLifecycle() // 소비기한을 도착일부터 계산할지
+    val skippedPictures by viewModel.skippedPictures.collectAsStateWithLifecycle() // 이번 인식에서 빠진 사진 (없으면 null)
     var showReceipt by remember { mutableStateOf(false) }
 
     // SharedViewModel 상태 구독
@@ -122,20 +121,6 @@ fun UploadScreen(
         launch {
             viewModel.errorMessage.collectLatest {
                 snackbarHostState.showSnackbar(context.getString(it).withSentenceBreak())
-            }
-        }
-
-        // Pictures the scan goes without, said one after the other (a message of the scan itself waits for its turn)
-        launch {
-            viewModel.skippedPictures.collect { skipped ->
-                if (skipped.isCut) {
-                    val message = context.getString(R.string.info_pictures_cut, MAX_SCAN_PICTURES)
-                    snackbarHostState.showSnackbar(message.withSentenceBreak())
-                }
-                if (skipped.notOpened > 0) {
-                    val message = context.getString(R.string.info_pictures_not_opened, skipped.notOpened)
-                    snackbarHostState.showSnackbar(message.withSentenceBreak())
-                }
             }
         }
     }
@@ -228,7 +213,7 @@ fun UploadScreen(
 
         // 로딩 or 업로딩 상태일 때 Blocking 화면을 이용해 터치 제어
         when (uploadState) {
-            UploadState.Loading -> UploadAnalyzingReceipt()
+            UploadState.Loading -> UploadAnalyzingReceipt(skippedPictures)
             UploadState.Uploading -> BlockingLoadingOverlay(showLoading = false)
             else -> if (isOpeningPicture) BlockingLoadingOverlay(showLoading = false)
         }

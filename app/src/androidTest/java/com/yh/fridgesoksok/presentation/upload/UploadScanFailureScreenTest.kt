@@ -36,7 +36,8 @@ import com.yh.fridgesoksok.presentation.SharedViewModel
 import com.yh.fridgesoksok.presentation.model.ReceiptPictures
 import com.yh.fridgesoksok.presentation.model.ReceiptSource
 import com.yh.fridgesoksok.presentation.share.sharedPictures
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.flow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -59,6 +60,8 @@ class UploadScanFailureScreenTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     private var answer: Resource<List<Receipt>> = Resource.Success(emptyList())
+    // A scan that is still running
+    private var pending = CompletableDeferred(Unit)
     private val scans = mutableListOf<List<ByteArray>>()
     // The first picture of each scan
     private val sentPictures get() = scans.map { it.first() }
@@ -69,7 +72,10 @@ class UploadScanFailureScreenTest {
         check(method.name == "uploadReceiptImages") { "unexpected call: ${method.name}" }
         @Suppress("UNCHECKED_CAST")
         scans += args[0] as List<ByteArray>
-        flowOf(answer)
+        flow {
+            pending.await()
+            emit(answer)
+        }
     } as FoodRepository
 
     private val users = Proxy.newProxyInstance(
@@ -266,6 +272,7 @@ class UploadScanFailureScreenTest {
         scan(ReceiptSource.GALLERY)
         waitFor(R.string.button_receipt_pick_another)
 
+        pending = CompletableDeferred()
         tap(R.string.button_receipt_pick_another)
 
         composeTestRule.waitUntil(5_000) { scans.size == 2 }

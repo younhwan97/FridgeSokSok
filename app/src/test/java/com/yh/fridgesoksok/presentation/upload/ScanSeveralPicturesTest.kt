@@ -12,13 +12,10 @@ import com.yh.fridgesoksok.domain.usecase.LoadUserUseCase
 import com.yh.fridgesoksok.domain.usecase.UploadReceiptImageUseCase
 import com.yh.fridgesoksok.presentation.model.ReceiptPictures
 import com.yh.fridgesoksok.presentation.model.ReceiptSource
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,14 +57,6 @@ class ScanSeveralPicturesTest {
         throw AssertionError("the scan did not end: ${viewModel.state.value}")
     }
 
-    private fun messages(): List<SkippedPictures> {
-        val seen = mutableListOf<SkippedPictures>()
-        val collecting = CoroutineScope(Dispatchers.Main).launch { viewModel.skippedPictures.collect { seen += it } }
-        mainDispatcherRule.runCurrent()
-        collecting.cancel()
-        return seen
-    }
-
     @Test
     fun `one, two and three pictures are one scan and one list, and each can be looked at`() {
         for (count in 1..3) {
@@ -80,7 +69,7 @@ class ScanSeveralPicturesTest {
             assertEquals(count, viewModel.newFoods.value.size)
             assertEquals(bitmaps.map { it.width }, viewModel.receiptPreviews.value.map { it.width })
         }
-        assertTrue("nothing was left out", messages().isEmpty())
+        assertNull("nothing was left out", viewModel.skippedPictures.value)
     }
 
     @Test
@@ -103,12 +92,14 @@ class ScanSeveralPicturesTest {
     }
 
     @Test
-    fun `what was left out is told once, also when the screen comes later`() {
+    fun `what was left out is told, until the next scan`() {
         scan(ReceiptPictures(bitmaps(2), ReceiptSource.SHARE, notOpened = 1, isCut = true))
 
-        assertEquals(listOf(SkippedPictures(isCut = true, notOpened = 1)), messages())
-        assertTrue(messages().isEmpty())
+        assertEquals(SkippedPictures(isCut = true, notOpened = 1), viewModel.skippedPictures.value)
         assertEquals(2, foods.lastUploadedImages.size)
+
+        scan(ReceiptPictures(bitmaps(1), ReceiptSource.SHARE))
+        assertNull(viewModel.skippedPictures.value)
     }
 
     @Test
@@ -117,7 +108,7 @@ class ScanSeveralPicturesTest {
 
         assertEquals(ScanFailure.EMPTY, viewModel.scanFailure.value)
         assertEquals(0, foods.receiptUploadCount)
-        assertTrue(messages().isEmpty())
+        assertNull(viewModel.skippedPictures.value)
     }
 
     @Test

@@ -222,9 +222,11 @@ class SharedPictureScreensTest {
     @Test
     fun of_four_pictures_the_first_three_are_sent_and_the_user_is_told() {
         shareSeveral(4, 5, 6, 7)
+        answer = CompletableDeferred()
         open(HOME, sharedPictures(inbox))
 
         waitFor(context.getString(R.string.info_pictures_cut, 3).withSentenceBreak())
+        answer.complete(Unit)
         waitFor("식품1")
 
         assertEquals(listOf(3), sentPictures)
@@ -233,12 +235,26 @@ class SharedPictureScreensTest {
     @Test
     fun one_bad_picture_of_three_is_named_and_the_others_are_sent() {
         shareSeveral(4, 0, 6)
+        answer = CompletableDeferred()
         open(HOME, sharedPictures(inbox))
 
         waitFor(context.getString(R.string.info_pictures_not_opened, 1).withSentenceBreak())
+        answer.complete(Unit)
         waitFor("식품1")
 
         assertEquals(listOf(2), sentPictures)
+    }
+
+    @Test
+    fun a_failure_above_a_filled_list_is_seen() {
+        share()
+        open(HOME, sharedPictures(inbox))
+        waitFor("식품1")
+
+        shareSeveral(0, 0)
+
+        waitFor(text(R.string.error_picture_recognition_failed).withSentenceBreak())
+        assertEquals("the list was kept", 1, sent)
     }
 
     @Test

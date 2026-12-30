@@ -28,14 +28,12 @@ import com.yh.fridgesoksok.presentation.model.toPresentation
 import com.yh.fridgesoksok.presentation.model.withStorage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -76,9 +74,9 @@ class UploadViewModel @Inject constructor(
     private var pendingImages: List<ByteArray> = emptyList()
     private var pendingPreviews: List<Bitmap> = emptyList()
 
-    // Pictures the running scan goes without. Kept until the screen has read it, so none is left out in silence
-    private val _skippedPictures = Channel<SkippedPictures>(Channel.BUFFERED)
-    val skippedPictures = _skippedPictures.receiveAsFlow()
+    // Pictures the latest scan goes without, said while it runs, so none is left out in silence (null = none)
+    private val _skippedPictures = MutableStateFlow<SkippedPictures?>(null)
+    val skippedPictures = _skippedPictures.asStateFlow()
 
     // 업로드할 음식 목록
     private val _newFoods = MutableStateFlow<List<FoodModel>>(emptyList())
@@ -151,6 +149,7 @@ class UploadViewModel @Inject constructor(
         if (pictures.bitmaps.isEmpty()) return showUnreadable(pictures.source)
         viewModelScope.launch {
             _state.value = UploadState.Loading
+            _skippedPictures.value = null
             // The camera screen may still be drawing its photo; pictures from elsewhere are on no screen
             val canRecycle = pictures.source != ReceiptSource.CAMERA
             // 리사이즈/인코딩은 메인 스레드를 막지 않도록 Default 디스패처에서 수행
@@ -166,7 +165,7 @@ class UploadViewModel @Inject constructor(
                 return@launch
             }
             val notOpened = pictures.notOpened + pictures.bitmaps.size - ready.size
-            if (pictures.isCut || notOpened > 0) _skippedPictures.send(SkippedPictures(pictures.isCut, notOpened))
+            _skippedPictures.value = SkippedPictures(pictures.isCut, notOpened).takeIf { pictures.isCut || notOpened > 0 }
             scanReceipt(ready.map { it.image }, ready.map { it.preview }, pictures.source)
         }
     }
