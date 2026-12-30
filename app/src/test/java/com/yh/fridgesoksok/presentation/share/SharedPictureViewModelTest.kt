@@ -1,7 +1,8 @@
 package com.yh.fridgesoksok.presentation.share
 
 import java.lang.ref.WeakReference
-import com.yh.fridgesoksok.presentation.model.ReceiptPicture
+import com.yh.fridgesoksok.presentation.model.ReceiptPictures
+import com.yh.fridgesoksok.presentation.model.ReceiptSource
 import android.app.Application
 import android.graphics.Bitmap
 import com.yh.fridgesoksok.MainDispatcherRule
@@ -57,7 +58,7 @@ class SharedPictureViewModelTest {
             override fun getApiUsage() = answer
         }
         val inbox = SharedPictureInbox(CoroutineScope(Dispatchers.Main))
-        inbox.receive { bitmap }
+        inbox.receive { ReceiptPictures(listOf(bitmap), ReceiptSource.SHARE) }
         mainDispatcherRule.runCurrent()
         return SharedPictureViewModel(
             inbox, GetReceiptNoticeSeenUseCase(repository), MarkReceiptNoticeSeenUseCase(repository),
@@ -76,10 +77,10 @@ class SharedPictureViewModelTest {
         val viewModel = viewModel().checked()
         assertEquals(SharedPictureStep.READY, viewModel.step.value)
 
-        assertSame(bitmap, viewModel.take()?.bitmap)
+        assertSame(bitmap, viewModel.take()?.bitmaps?.single())
 
         assertNull(viewModel.step.value)
-        assertNull(viewModel.picture.value)
+        assertNull(viewModel.pictures.value)
         viewModel.checked()
         assertNull(viewModel.step.value)
         assertNull(viewModel.take())
@@ -96,7 +97,7 @@ class SharedPictureViewModelTest {
 
         assertTrue(users.isReceiptNoticeSeen())
         assertEquals(SharedPictureStep.READY, viewModel.step.value)
-        assertSame(bitmap, viewModel.take()?.bitmap)
+        assertSame(bitmap, viewModel.take()?.bitmaps?.single())
     }
 
     @Test
@@ -107,7 +108,7 @@ class SharedPictureViewModelTest {
         mainDispatcherRule.runCurrent()
 
         assertNull(viewModel.step.value)
-        assertNull(viewModel.picture.value)
+        assertNull(viewModel.pictures.value)
         assertFalse(users.isReceiptNoticeSeen())
     }
 
@@ -124,7 +125,7 @@ class SharedPictureViewModelTest {
 
         assertEquals(SharedPictureStep.USED_UP, viewModel.step.value)
         assertNull(viewModel.take())
-        assertNull(viewModel.picture.value)
+        assertNull(viewModel.pictures.value)
         viewModel.usedUpShown()
         assertNull(viewModel.step.value)
     }
@@ -166,16 +167,16 @@ class SharedPictureViewModelTest {
         mainDispatcherRule.runCurrent()
 
         assertNull(viewModel.step.value)
-        assertNotNull(viewModel.picture.value)
+        assertNotNull(viewModel.pictures.value)
     }
 
     // The view model and its inbox, the waiting picture only weakly held, checked up to the notice or READY
-    private fun waiting(): Pair<SharedPictureViewModel, WeakReference<ReceiptPicture>> {
+    private fun waiting(): Pair<SharedPictureViewModel, WeakReference<ReceiptPictures>> {
         val viewModel = viewModel().checked()
-        return viewModel to WeakReference(viewModel.picture.value!!)
+        return viewModel to WeakReference(viewModel.pictures.value!!)
     }
 
-    private fun assertLetGo(picture: WeakReference<ReceiptPicture>) {
+    private fun assertLetGo(picture: WeakReference<ReceiptPictures>) {
         repeat(20) {
             if (picture.get() == null) return
             System.gc()
@@ -193,7 +194,7 @@ class SharedPictureViewModelTest {
 
         mainDispatcherRule.advanceBy(SharedPictureInbox.WAIT_LIMIT_MS)
         assertLetGo(picture)
-        assertNull(viewModel.picture.value)
+        assertNull(viewModel.pictures.value)
     }
 
     @Test
@@ -204,7 +205,7 @@ class SharedPictureViewModelTest {
 
         mainDispatcherRule.advanceBy(SharedPictureInbox.WAIT_LIMIT_MS)
         assertLetGo(picture)
-        assertNull(viewModel.picture.value)
+        assertNull(viewModel.pictures.value)
     }
 
     @Test
@@ -213,7 +214,7 @@ class SharedPictureViewModelTest {
 
         mainDispatcherRule.advanceBy(SharedPictureInbox.WAIT_LIMIT_MS + 1)
 
-        assertNull(viewModel.picture.value)
+        assertNull(viewModel.pictures.value)
         assertLetGo(picture)
     }
 }

@@ -40,7 +40,7 @@
             </intent-filter>
         </activity>
 
-        <!-- One picture shared from another app. Nothing to see: it hands the picture over and closes. Its own (empty)
+        <!-- Pictures shared from another app. Nothing to see: it hands them over and closes. Its own (empty)
              task affinity keeps it out of the app's task, so the share is never what that task is reopened with. -->
         <activity
             android:name=".presentation.share.ShareActivity"
@@ -51,6 +51,7 @@
             android:theme="@style/Theme.FridgeSokSok.Translucent">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
 
                 <category android:name="android.intent.category.DEFAULT" />
 

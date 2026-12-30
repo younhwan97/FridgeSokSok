@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yh.fridgesoksok.presentation.model.FoodModel
@@ -23,7 +24,7 @@ import com.yh.fridgesoksok.presentation.upload.guide
 fun UploadItemListSection(
     innerPadding: PaddingValues,
     foods: List<FoodModel>,
-    receiptPreview: Bitmap? = null,
+    receiptPreviews: List<Bitmap> = emptyList(),
     onReceiptClick: () -> Unit = {},
     onEdit: (FoodModel) -> Unit,
     onDelete: (String) -> Unit,
@@ -38,6 +39,11 @@ fun UploadItemListSection(
     onScanFailureAction: (ScanFailureAction) -> Unit = {}
 ) {
     val listState = rememberLazyListState()
+
+    // The list keeps its place when a line is put above it: without this a failure on top of a filled list is not seen
+    LaunchedEffect(scanFailure) {
+        if (scanFailure != null) listState.scrollToItem(0)
+    }
 
     LazyColumn(
         modifier = Modifier
@@ -60,9 +66,9 @@ fun UploadItemListSection(
         }
 
         // 원본 영수증 (인식 결과와 비교)
-        if (receiptPreview != null && foods.isNotEmpty()) {
+        if (receiptPreviews.isNotEmpty() && foods.isNotEmpty()) {
             item(key = "receipt_preview") {
-                UploadReceiptPreviewCard(receipt = receiptPreview, onClick = onReceiptClick)
+                UploadReceiptPreviewCard(receipts = receiptPreviews, onClick = onReceiptClick)
             }
         }
 

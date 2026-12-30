@@ -190,7 +190,7 @@ class FoodRepositoryIntegrationTest {
         override suspend fun getFoods(fridgeId: String) = emptyList<com.yh.fridgesoksok.data.model.FoodEntity>()
         override suspend fun updateFood(food: com.yh.fridgesoksok.data.model.FoodEntity) = food
         override suspend fun deleteFood(foodId: String) = true
-        override suspend fun uploadReceiptImage(image: ByteArray) = emptyList<com.yh.fridgesoksok.data.model.ReceiptEntity>()
+        override suspend fun uploadReceiptImages(images: List<ByteArray>) = emptyList<com.yh.fridgesoksok.data.model.ReceiptEntity>()
     }
 }
 

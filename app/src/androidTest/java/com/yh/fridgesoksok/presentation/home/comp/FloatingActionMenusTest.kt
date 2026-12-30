@@ -87,6 +87,8 @@ class FloatingActionMenusTest {
         )
         assertEquals(2, captions.fetchSemanticsNodes().size)
         repeat(2) { assertWhole("caption", captions[it].layout()) }
+        // Only the upload row takes several pictures
+        assertWhole("limit", composeTestRule.onNodeWithText(context.getString(R.string.menu_upload_limit, 3), useUnmergedTree = true).layout())
     }
 
     @Test

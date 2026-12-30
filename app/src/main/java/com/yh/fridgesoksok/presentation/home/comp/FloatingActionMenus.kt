@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.sp
+import com.yh.fridgesoksok.presentation.model.MAX_SCAN_PICTURES
 import com.yh.fridgesoksok.presentation.theme.CustomGreyColor6
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -84,6 +85,8 @@ fun FloatingActionMenus(
                 iconResource = painterResource(R.drawable.picture),
                 text = stringResource(R.string.menu_upload_receipt),
                 caption = receiptCaption,
+                // Of no use once the scans are used up
+                hint = if (receiptEnabled) stringResource(R.string.menu_upload_limit, MAX_SCAN_PICTURES) else null,
                 enabled = receiptEnabled
             )
 
@@ -102,6 +105,7 @@ fun FabMenu(
     iconResource: Painter,
     text: String,
     caption: String? = null,
+    hint: String? = null,
     enabled: Boolean = true
 ) {
     Row(
@@ -128,7 +132,7 @@ fun FabMenu(
                 text = text,
                 style = MaterialTheme.typography.bodyMedium
             )
-            caption?.let {
+            listOfNotNull(hint, caption).forEach {
                 Text(
                     text = it,
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 13.sp),

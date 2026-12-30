@@ -10,7 +10,7 @@ import com.yh.fridgesoksok.domain.usecase.GetLocalApiUsageUseCase
 import com.yh.fridgesoksok.domain.usecase.GetReceiptNoticeSeenUseCase
 import com.yh.fridgesoksok.domain.usecase.MarkReceiptNoticeSeenUseCase
 import com.yh.fridgesoksok.domain.usecase.UpdateApiUsageUseCase
-import com.yh.fridgesoksok.presentation.model.ReceiptPicture
+import com.yh.fridgesoksok.presentation.model.ReceiptPictures
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,21 +22,21 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.lang.ref.WeakReference
 import javax.inject.Inject
 
-/** What a screen that can take a shared picture has to do next. */
+/** What a screen that can take shared pictures has to do next. */
 enum class SharedPictureStep {
     // Show the scan notice first
     NOTICE,
 
-    // No scans left today: say so (the picture is already gone)
+    // No scans left today: say so (the pictures are already gone)
     USED_UP,
 
-    // Take the picture and scan it
+    // Take the pictures and scan them
     READY
 }
 
 /**
- * What stands between a shared picture and its scan, in the order of the add menu: the scans left today, then the
- * scan notice when it has not been seen. Activity-scoped, because the picture may be taken on the home screen or on
+ * What stands between shared pictures and their scan, in the order of the add menu: the scans left today, then the
+ * scan notice when it has not been seen. Activity-scoped, because they may be taken on the home screen or on
  * the upload screen (see [SharedPictureEffect]).
  */
 @HiltViewModel
@@ -49,26 +49,26 @@ class SharedPictureViewModel @Inject constructor(
     private val getLocalApiUsageUseCase: GetLocalApiUsageUseCase
 ) : ViewModel() {
 
-    val picture = inbox.picture
+    val pictures = inbox.pictures
 
     private val _step = MutableStateFlow<SharedPictureStep?>(null)
     val step = _step.asStateFlow()
 
-    // The picture the current step is about, so that asking again (rotation, another screen) starts nothing new.
-    // Held weakly: only the inbox keeps the picture, and lets it go
-    private var checked = WeakReference<ReceiptPicture>(null)
+    // The share the current step is about, so that asking again (rotation, another screen) starts nothing new.
+    // Held weakly: only the inbox keeps the pictures, and lets them go
+    private var checked = WeakReference<ReceiptPictures>(null)
     private var checking: Job? = null
 
-    /** Called by a screen that can take the waiting picture now. */
+    /** Called by a screen that can take the waiting pictures now. */
     fun check() {
-        val waiting = picture.value ?: return
+        val waiting = pictures.value ?: return
         if (waiting === checked.get()) return
         checked = WeakReference(waiting)
         _step.value = null
         checking?.cancel()
         checking = viewModelScope.launch {
             val remaining = remainingScans()
-            if (picture.value !== waiting) return@launch
+            if (pictures.value !== waiting) return@launch
             _step.value = when {
                 remaining == 0 -> {
                     inbox.letGo()
@@ -87,7 +87,7 @@ class SharedPictureViewModel @Inject constructor(
         _step.value = SharedPictureStep.READY
     }
 
-    /** Notice cancelled, or the user left: nothing is sent and the picture is dropped. */
+    /** Notice cancelled, or the user left: nothing is sent and the pictures are dropped. */
     fun letGo() {
         checking?.cancel()
         _step.value = null
@@ -98,10 +98,10 @@ class SharedPictureViewModel @Inject constructor(
         if (_step.value == SharedPictureStep.USED_UP) _step.value = null
     }
 
-    /** Hands the picture over, once. */
-    fun take(): ReceiptPicture? {
+    /** Hands the pictures over, once. */
+    fun take(): ReceiptPictures? {
         if (_step.value != SharedPictureStep.READY) return null
-        val taken = picture.value
+        val taken = pictures.value
         letGo()
         return taken
     }

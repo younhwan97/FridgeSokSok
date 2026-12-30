@@ -65,8 +65,9 @@ interface FridgeApiService {
     /* ************************ Receipt API ************************ */
     @Multipart
     @POST("receipts/upload")
-    suspend fun uploadReceiptImage(
-        @Part file: MultipartBody.Part,
+    suspend fun uploadReceiptImages(
+        // One to three parts named "file": the pictures of one scan
+        @Part files: List<MultipartBody.Part>,
         // Newer category ids this app shows ("18,19"); the server keeps them on matching items
         @Query("categories") categories: String
     ): CommonResponse<List<ReceiptResponse>>

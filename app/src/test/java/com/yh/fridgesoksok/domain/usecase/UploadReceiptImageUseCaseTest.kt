@@ -38,11 +38,11 @@ class UploadReceiptImageUseCaseTest {
         fakeFoodRepository.setReceipts(receipts)
 
         // When
-        val result = uploadReceiptImage(image).first()
+        val result = uploadReceiptImage(listOf(image)).first()
 
         // Then
         assertTrue(result is Resource.Success)
         assertEquals(receipts, (result as Resource.Success).data)
-        assertArrayEquals(image, fakeFoodRepository.lastUploadedImage)
+        assertArrayEquals(image, fakeFoodRepository.lastUploadedImages.single())
     }
 }

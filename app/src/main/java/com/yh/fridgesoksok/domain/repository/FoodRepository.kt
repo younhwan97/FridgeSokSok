@@ -16,7 +16,7 @@ interface FoodRepository {
 
     fun deleteFood(foodId: String): Flow<Resource<Boolean>>
 
-    fun uploadReceiptImage(image: ByteArray): Flow<Resource<List<Receipt>>>
+    fun uploadReceiptImages(images: List<ByteArray>): Flow<Resource<List<Receipt>>>
 
     fun initializeLocalFoods(foods: List<LocalFood>): Flow<Resource<Boolean>>
 

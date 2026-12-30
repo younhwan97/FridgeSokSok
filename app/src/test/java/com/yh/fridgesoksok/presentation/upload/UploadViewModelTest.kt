@@ -1,7 +1,7 @@
 package com.yh.fridgesoksok.presentation.upload
 
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.PICTURE_RECOGNITION_FAILED
-import com.yh.fridgesoksok.presentation.model.ReceiptPicture
+import com.yh.fridgesoksok.presentation.model.ReceiptPictures
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.EXPIRY_DATE_CHECK_REQUIRED
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.EXPIRY_INPUT_REQUIRED
 import com.yh.fridgesoksok.presentation.model.holdsSaving
@@ -197,7 +197,7 @@ class UploadViewModelTest {
         assertEquals(Storage.FRIDGE, viewModel.newFoods.value.single().suggestedStorage)
     }
 
-    // ---- Receipt scan (uploadReceiptImage hands its JPEG bytes to scanReceipt) ----
+    // ---- Receipt scan (uploadReceiptImages hands its JPEG bytes to scanReceipt) ----
 
     private val receiptImage = byteArrayOf(1, 2, 3)
 
@@ -210,7 +210,7 @@ class UploadViewModelTest {
     fun `a scan that reads items shows them and reports no failure`() {
         fakeFoodRepository.setReceipts(listOf(milk))
 
-        viewModel.scanReceipt(receiptImage)
+        viewModel.scanReceipt(listOf(receiptImage))
         mainDispatcherRule.advance()
 
         assertEquals(listOf("서울우유"), viewModel.newFoods.value.map { it.itemName })
@@ -221,7 +221,7 @@ class UploadViewModelTest {
 
     @Test
     fun `a scan that reads nothing shows the empty-result state and retry sends the same picture again`() {
-        viewModel.scanReceipt(receiptImage)
+        viewModel.scanReceipt(listOf(receiptImage))
         mainDispatcherRule.advance()
 
         assertEquals(ScanFailure.EMPTY, viewModel.scanFailure.value)
@@ -233,7 +233,7 @@ class UploadViewModelTest {
         mainDispatcherRule.advance()
 
         assertEquals(2, fakeFoodRepository.receiptUploadCount)
-        assertSame(receiptImage, fakeFoodRepository.lastUploadedImage)
+        assertSame(receiptImage, fakeFoodRepository.lastUploadedImages.single())
         assertEquals(ScanFailure.EMPTY, viewModel.scanFailure.value)
     }
 
@@ -241,7 +241,7 @@ class UploadViewModelTest {
     fun `a scan whose items all have blank names shows the empty-result state and keeps the picture`() {
         fakeFoodRepository.setReceipts(listOf(milk.copy(itemName = " ")))
 
-        viewModel.scanReceipt(receiptImage)
+        viewModel.scanReceipt(listOf(receiptImage))
         mainDispatcherRule.advance()
 
         assertEquals(ScanFailure.EMPTY, viewModel.scanFailure.value)
@@ -253,14 +253,14 @@ class UploadViewModelTest {
         mainDispatcherRule.advance()
 
         assertEquals(2, fakeFoodRepository.receiptUploadCount)
-        assertSame(receiptImage, fakeFoodRepository.lastUploadedImage)
+        assertSame(receiptImage, fakeFoodRepository.lastUploadedImages.single())
     }
 
     @Test
     fun `a scan without a connection shows the network state`() {
         fakeFoodRepository.receiptUploadError = Resource.STATUS_NETWORK_ERROR
 
-        viewModel.scanReceipt(receiptImage)
+        viewModel.scanReceipt(listOf(receiptImage))
         mainDispatcherRule.advance()
 
         assertEquals(ScanFailure.NETWORK, viewModel.scanFailure.value)
@@ -274,7 +274,7 @@ class UploadViewModelTest {
             fakeScanFailureReporter.reports.clear()
             fakeFoodRepository.receiptUploadError = status
 
-            viewModel.scanReceipt(receiptImage)
+            viewModel.scanReceipt(listOf(receiptImage))
             mainDispatcherRule.advance()
 
             assertEquals(ScanFailure.SERVER, viewModel.scanFailure.value)
@@ -291,7 +291,7 @@ class UploadViewModelTest {
         }
         fakeFoodRepository.receiptUploadError = 429
 
-        viewModel.scanReceipt(receiptImage)
+        viewModel.scanReceipt(listOf(receiptImage))
         mainDispatcherRule.advance()
 
         assertEquals(listOf(RECEIPT_QUOTA_EXCEEDED), messages)
@@ -309,7 +309,7 @@ class UploadViewModelTest {
     @Test
     fun `a retry that succeeds clears the failure state and shows the items`() {
         fakeFoodRepository.receiptUploadError = Resource.STATUS_NETWORK_ERROR
-        viewModel.scanReceipt(receiptImage)
+        viewModel.scanReceipt(listOf(receiptImage))
         mainDispatcherRule.advance()
         assertEquals(ScanFailure.NETWORK, viewModel.scanFailure.value)
 
@@ -319,7 +319,7 @@ class UploadViewModelTest {
         mainDispatcherRule.advance()
 
         assertNull(viewModel.scanFailure.value)
-        assertSame(receiptImage, fakeFoodRepository.lastUploadedImage)
+        assertSame(receiptImage, fakeFoodRepository.lastUploadedImages.single())
         assertEquals(listOf("서울우유"), viewModel.newFoods.value.map { it.itemName })
 
         // The picture is dropped once the scan succeeded: another retry sends nothing
@@ -331,7 +331,7 @@ class UploadViewModelTest {
     @Test
     fun `tapping retry twice sends the picture once`() {
         fakeFoodRepository.receiptUploadError = 500
-        viewModel.scanReceipt(receiptImage)
+        viewModel.scanReceipt(listOf(receiptImage))
         mainDispatcherRule.advance()
 
         viewModel.retryScan()
@@ -344,7 +344,7 @@ class UploadViewModelTest {
     @Test
     fun `a failed scan knows where its picture came from, also after a retry`() {
         for (source in ReceiptSource.entries) {
-            viewModel.scanReceipt(receiptImage, source = source)
+            viewModel.scanReceipt(listOf(receiptImage), source = source)
             mainDispatcherRule.advance()
             assertEquals(source, viewModel.scanSource.value)
 
@@ -357,16 +357,16 @@ class UploadViewModelTest {
 
     @Test
     fun `another picture takes the place of the one that failed`() {
-        viewModel.scanReceipt(receiptImage, source = ReceiptSource.GALLERY)
+        viewModel.scanReceipt(listOf(receiptImage), source = ReceiptSource.GALLERY)
         mainDispatcherRule.advance()
         assertEquals(ScanFailure.EMPTY, viewModel.scanFailure.value)
 
         val another = byteArrayOf(9, 9)
         fakeFoodRepository.setReceipts(listOf(milk))
-        viewModel.scanReceipt(another, source = ReceiptSource.GALLERY)
+        viewModel.scanReceipt(listOf(another), source = ReceiptSource.GALLERY)
         mainDispatcherRule.advance()
 
-        assertSame(another, fakeFoodRepository.lastUploadedImage)
+        assertSame(another, fakeFoodRepository.lastUploadedImages.single())
         assertNull(viewModel.scanFailure.value)
         assertEquals(listOf("서울우유"), viewModel.newFoods.value.map { it.itemName })
     }
@@ -391,7 +391,7 @@ class UploadViewModelTest {
 
     private fun scanOf(vararg items: Receipt) {
         fakeFoodRepository.setReceipts(items.toList())
-        viewModel.scanReceipt(receiptImage)
+        viewModel.scanReceipt(listOf(receiptImage))
         mainDispatcherRule.advance()
     }
 
@@ -490,7 +490,7 @@ class UploadViewModelTest {
             FoodModel(id = "1", itemName = "사과", expiryDate = "20301231", categoryId = 1, fridgeId = "", createdAt = "20261225")
         )
         for (source in listOf(ReceiptSource.GALLERY, ReceiptSource.SHARE)) {
-            viewModel.uploadReceiptImage(ReceiptPicture(null, source))
+            viewModel.uploadReceiptImages(ReceiptPictures(emptyList(), source, notOpened = 1))
             mainDispatcherRule.advance()
 
             assertEquals(ScanFailure.EMPTY, viewModel.scanFailure.value)
@@ -507,17 +507,17 @@ class UploadViewModelTest {
 
     @Test
     fun `a failed scan can be sent again only while its picture is kept`() {
-        viewModel.scanReceipt(receiptImage, source = ReceiptSource.CAMERA)
+        viewModel.scanReceipt(listOf(receiptImage), source = ReceiptSource.CAMERA)
         mainDispatcherRule.advance()
         assertEquals(ScanFailure.EMPTY, viewModel.scanFailure.value)
         assertTrue(viewModel.canRetryScan.value)
 
-        viewModel.uploadReceiptImage(ReceiptPicture(null, ReceiptSource.CAMERA))
+        viewModel.uploadReceiptImages(ReceiptPictures(emptyList(), ReceiptSource.CAMERA, notOpened = 1))
         mainDispatcherRule.advance()
         assertEquals(ScanFailure.EMPTY, viewModel.scanFailure.value)
         assertFalse(viewModel.canRetryScan.value)
 
-        viewModel.scanReceipt(receiptImage, source = ReceiptSource.CAMERA)
+        viewModel.scanReceipt(listOf(receiptImage), source = ReceiptSource.CAMERA)
         mainDispatcherRule.advance()
         assertTrue(viewModel.canRetryScan.value)
     }

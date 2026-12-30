@@ -19,7 +19,7 @@ import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMe
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.FOOD_ADD_FAILED
 import com.yh.fridgesoksok.presentation.common.constants.StringResources.ErrorMessages.RECEIPT_QUOTA_EXCEEDED
 import com.yh.fridgesoksok.presentation.model.FoodModel
-import com.yh.fridgesoksok.presentation.model.ReceiptPicture
+import com.yh.fridgesoksok.presentation.model.ReceiptPictures
 import com.yh.fridgesoksok.presentation.model.ReceiptSource
 import com.yh.fridgesoksok.presentation.model.countedFrom
 import com.yh.fridgesoksok.presentation.model.needsPastDateLook
@@ -54,25 +54,29 @@ class UploadViewModel @Inject constructor(
     private val _state = MutableStateFlow<UploadState>(UploadState.Success)
     val state = _state.asStateFlow()
 
-    // 인식에 사용한 영수증 이미지 (결과와 비교하는 미리보기용, 축소본)
-    private val _receiptPreview = MutableStateFlow<Bitmap?>(null)
-    val receiptPreview = _receiptPreview.asStateFlow()
+    // 인식에 사용한 사진들 (결과와 비교하는 미리보기용, 축소본)
+    private val _receiptPreviews = MutableStateFlow<List<Bitmap>>(emptyList())
+    val receiptPreviews = _receiptPreviews.asStateFlow()
 
     // 인식 실패 사유 (목록 자리에 문구와 다시 시도 버튼을 보여줌). 실패가 없으면 null
     private val _scanFailure = MutableStateFlow<ScanFailure?>(null)
     val scanFailure = _scanFailure.asStateFlow()
 
-    // Where the picture of the latest scan came from (decides the line and the buttons of a failure)
+    // Where the pictures of the latest scan came from (decides the line and the buttons of a failure)
     private val _scanSource = MutableStateFlow(ReceiptSource.CAMERA)
     val scanSource = _scanSource.asStateFlow()
 
-    // Whether the picture of the failed scan is still here to be sent again
+    // Whether the pictures of the failed scan are still here to be sent again
     private val _canRetryScan = MutableStateFlow(false)
     val canRetryScan = _canRetryScan.asStateFlow()
 
-    // 다시 시도에 쓰는 영수증 (서버에 보낸 JPEG 과 미리보기). 인식에 성공하거나 화면을 떠날 때까지 보관
-    private var pendingImage: ByteArray? = null
-    private var pendingPreview: Bitmap? = null
+    // 다시 시도에 쓰는 사진들 (서버에 보낸 JPEG 과 미리보기). 인식에 성공하거나 화면을 떠날 때까지 보관
+    private var pendingImages: List<ByteArray> = emptyList()
+    private var pendingPreviews: List<Bitmap> = emptyList()
+
+    // Pictures the latest scan goes without, said while it runs, so none is left out in silence (null = none)
+    private val _skippedPictures = MutableStateFlow<SkippedPictures?>(null)
+    val skippedPictures = _skippedPictures.asStateFlow()
 
     // 업로드할 음식 목록
     private val _newFoods = MutableStateFlow<List<FoodModel>>(emptyList())
@@ -139,25 +143,34 @@ class UploadViewModel @Inject constructor(
     }
 
     /**
-     * 영수증 이미지 업로드 및 OCR 처리
+     * 사진(최대 3장)을 한 번의 인식으로 업로드
      */
-    fun uploadReceiptImage(picture: ReceiptPicture) {
-        val bitmap = picture.bitmap ?: return showUnreadable(picture.source)
+    fun uploadReceiptImages(pictures: ReceiptPictures) {
+        if (pictures.bitmaps.isEmpty()) return showUnreadable(pictures.source)
         viewModelScope.launch {
             _state.value = UploadState.Loading
+            _skippedPictures.value = null
+            // The camera screen may still be drawing its photo; pictures from elsewhere are on no screen
+            val canRecycle = pictures.source != ReceiptSource.CAMERA
             // 리사이즈/인코딩은 메인 스레드를 막지 않도록 Default 디스패처에서 수행
-            val (image, preview) = try {
-                withContext(Dispatchers.Default) { bitmap.toResizedJpegBytes() to bitmap.scaledForPreview() }
-            } catch (_: OutOfMemoryError) {
+            val ready = withContext(Dispatchers.Default) {
+                pictures.bitmaps.readyForScan { bitmap ->
+                    ReadyPicture(bitmap.toResizedJpegBytes(), bitmap.scaledForPreview())
+                        .also { if (canRecycle && it.preview !== bitmap) bitmap.recycle() }
+                }
+            }
+            if (ready.isEmpty()) {
                 _state.value = UploadState.Success
-                showUnreadable(picture.source)
+                showUnreadable(pictures.source)
                 return@launch
             }
-            scanReceipt(image, preview, picture.source)
+            val notOpened = pictures.notOpened + pictures.bitmaps.size - ready.size
+            _skippedPictures.value = SkippedPictures(pictures.isCut, notOpened).takeIf { pictures.isCut || notOpened > 0 }
+            scanReceipt(ready.map { it.image }, ready.map { it.preview }, pictures.source)
         }
     }
 
-    /** A picture that could not be opened: the same line as one that read nothing. Nothing is sent, the list stays. */
+    /** No picture could be opened: the same line as one that read nothing. Nothing is sent, the list stays. */
     private fun showUnreadable(source: ReceiptSource) {
         clearPendingReceipt()
         _scanSource.value = source
@@ -165,39 +178,39 @@ class UploadViewModel @Inject constructor(
     }
 
     /**
-     * 인식에 실패한 영수증을 같은 사진으로 다시 보냄
+     * 인식에 실패한 사진들을 모두 그대로 다시 보냄
      */
     fun retryScan() {
         // 연타 방지: 이미 인식 중이면 무시 (Loading 이 오기 전 두 번째 탭도 막도록 즉시 상태 변경)
         if (_state.value == UploadState.Loading) return
-        val image = pendingImage ?: return
+        if (pendingImages.isEmpty()) return
         _state.value = UploadState.Loading
-        scanReceipt(image, pendingPreview, _scanSource.value)
+        scanReceipt(pendingImages, pendingPreviews, _scanSource.value)
     }
 
     /**
-     * JPEG 으로 바꾼 영수증을 서버에 보내 인식. 실패하면 [retryScan] 이 다시 보낼 수 있게 사진을 보관
+     * JPEG 으로 바꾼 사진들을 서버에 한 번에 보내 인식. 실패하면 [retryScan] 이 다시 보낼 수 있게 사진을 보관
      */
     @VisibleForTesting
     internal fun scanReceipt(
-        image: ByteArray,
-        preview: Bitmap? = null,
+        images: List<ByteArray>,
+        previews: List<Bitmap> = emptyList(),
         source: ReceiptSource = ReceiptSource.CAMERA
     ) {
-        pendingImage = image
+        pendingImages = images
         _canRetryScan.value = true
-        pendingPreview = preview
+        pendingPreviews = previews
         _scanSource.value = source
         _state.value = UploadState.Loading
 
-        uploadReceiptImageUseCase(image).onEach { result ->
+        uploadReceiptImageUseCase(images).onEach { result ->
             when (result) {
                 is Resource.Success -> {
                     // 이름이 빈 항목은 매핑에서 빠지므로, 매핑한 뒤에 남은 항목이 있는지로 판단
                     val mappedFoods = result.data.orEmpty().toUploadFoods(fromArrival = _countsFromArrival.value)
                     if (mappedFoods.isNotEmpty()) {
                         _newFoods.update { it + mappedFoods }
-                        _receiptPreview.value = preview
+                        _receiptPreviews.value = previews
                         clearPendingReceipt()
                         _scanFailure.value = null
                         savingHoldMessage(mappedFoods)?.let { _errorMessage.emit(it) }
@@ -242,9 +255,9 @@ class UploadViewModel @Inject constructor(
     }
 
     private fun clearPendingReceipt() {
-        pendingImage = null
+        pendingImages = emptyList()
         _canRetryScan.value = false
-        pendingPreview = null
+        pendingPreviews = emptyList()
     }
 
     /**
@@ -325,6 +338,21 @@ class UploadViewModel @Inject constructor(
         _newFoods.update { list ->
             list.filterNot { food -> food.id == id }
         }
+    }
+}
+
+/** Pictures handed over that a scan goes without: those beyond the limit ([isCut]) and those that did not open. */
+data class SkippedPictures(val isCut: Boolean, val notOpened: Int)
+
+/** A picture as it is sent (JPEG) and as it is shown. */
+internal class ReadyPicture(val image: ByteArray, val preview: Bitmap)
+
+/** Makes the pictures ready one after another. One there is no memory for is left out, so the others still go. */
+internal fun List<Bitmap>.readyForScan(prepare: (Bitmap) -> ReadyPicture): List<ReadyPicture> = mapNotNull { bitmap ->
+    try {
+        prepare(bitmap)
+    } catch (_: OutOfMemoryError) {
+        null
     }
 }
 

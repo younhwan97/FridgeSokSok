@@ -43,6 +43,7 @@ import com.yh.fridgesoksok.domain.usecase.LoadUserUseCase
 import com.yh.fridgesoksok.domain.usecase.UploadReceiptImageUseCase
 import com.yh.fridgesoksok.presentation.SharedViewModel
 import com.yh.fridgesoksok.presentation.common.extension.DateFormatter
+import com.yh.fridgesoksok.presentation.model.ReceiptPictures
 import com.yh.fridgesoksok.presentation.model.ReceiptSource
 import com.yh.fridgesoksok.presentation.share.sharedPictures
 import com.yh.fridgesoksok.presentation.common.extension.keepLastWordsTogether
@@ -77,14 +78,14 @@ class UploadCountStartScreenTest {
         val foods = Proxy.newProxyInstance(
             javaClass.classLoader, arrayOf(FoodRepository::class.java)
         ) { _, method, _ ->
-            check(method.name == "uploadReceiptImage") { "unexpected call: ${method.name}" }
+            check(method.name == "uploadReceiptImages") { "unexpected call: ${method.name}" }
             flowOf(Resource.Success(items.toList()))
         } as FoodRepository
         val users = Proxy.newProxyInstance(
             javaClass.classLoader, arrayOf(UserRepository::class.java)
         ) { _, method, _ -> error("unexpected call: ${method.name}") } as UserRepository
         val sharedViewModel = SharedViewModel(SessionEvents())
-        sharedViewModel.setReceipt(Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888), ReceiptSource.GALLERY)
+        sharedViewModel.setReceipt(ReceiptPictures(listOf(Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)), ReceiptSource.GALLERY))
         val viewModel = UploadViewModel(
             LoadUserUseCase(users), AddFoodsUseCase(foods), UploadReceiptImageUseCase(foods),
             object : ScanFailureReporter {

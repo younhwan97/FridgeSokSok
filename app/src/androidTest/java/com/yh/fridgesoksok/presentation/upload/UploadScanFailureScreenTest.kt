@@ -33,9 +33,11 @@ import com.yh.fridgesoksok.domain.usecase.LoadUserUseCase
 import com.yh.fridgesoksok.domain.usecase.UploadReceiptImageUseCase
 import com.yh.fridgesoksok.presentation.Screen
 import com.yh.fridgesoksok.presentation.SharedViewModel
+import com.yh.fridgesoksok.presentation.model.ReceiptPictures
 import com.yh.fridgesoksok.presentation.model.ReceiptSource
 import com.yh.fridgesoksok.presentation.share.sharedPictures
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.flow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -58,30 +60,38 @@ class UploadScanFailureScreenTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     private var answer: Resource<List<Receipt>> = Resource.Success(emptyList())
-    private val sentPictures = mutableListOf<ByteArray>()
+    // A scan that is still running
+    private var pending = CompletableDeferred(Unit)
+    private val scans = mutableListOf<List<ByteArray>>()
+    // The first picture of each scan
+    private val sentPictures get() = scans.map { it.first() }
 
     private val foods = Proxy.newProxyInstance(
         javaClass.classLoader, arrayOf(FoodRepository::class.java)
     ) { _, method, args ->
-        check(method.name == "uploadReceiptImage") { "unexpected call: ${method.name}" }
-        sentPictures += args[0] as ByteArray
-        flowOf(answer)
+        check(method.name == "uploadReceiptImages") { "unexpected call: ${method.name}" }
+        @Suppress("UNCHECKED_CAST")
+        scans += args[0] as List<ByteArray>
+        flow {
+            pending.await()
+            emit(answer)
+        }
     } as FoodRepository
 
     private val users = Proxy.newProxyInstance(
         javaClass.classLoader, arrayOf(UserRepository::class.java)
     ) { _, method, _ -> error("unexpected call: ${method.name}") } as UserRepository
 
-    private var pickedPicture: Uri? = null
+    private var pickedPictures: List<Uri> = emptyList()
     private var pickerOpened = 0
     private val picker = object : ActivityResultRegistryOwner {
         override val activityResultRegistry = object : ActivityResultRegistry() {
             override fun <I, O> onLaunch(
                 requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?
             ) {
-                check(contract is ActivityResultContracts.PickVisualMedia) { "unexpected launch: $contract" }
+                check(contract is ActivityResultContracts.PickMultipleVisualMedia) { "unexpected launch: $contract" }
                 pickerOpened++
-                dispatchResult(requestCode, pickedPicture)
+                dispatchResult(requestCode, pickedPictures)
             }
         }
     }
@@ -89,7 +99,7 @@ class UploadScanFailureScreenTest {
     private fun picture(size: Int) = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
 
     /** Opens the upload screen from the screen before it, as the camera and home screens do. */
-    private fun scan(source: ReceiptSource, picture: Bitmap? = picture(4)) {
+    private fun scan(source: ReceiptSource, vararg pictures: Bitmap = arrayOf(picture(4))) {
         val sharedViewModel = SharedViewModel(SessionEvents())
         val uploadViewModel = UploadViewModel(
             LoadUserUseCase(users), AddFoodsUseCase(foods), UploadReceiptImageUseCase(foods),
@@ -107,7 +117,9 @@ class UploadScanFailureScreenTest {
                         LaunchedEffect(Unit) {
                             if (!opened) {
                                 opened = true
-                                sharedViewModel.setReceipt(picture, source)
+                                sharedViewModel.setReceipt(
+                                    ReceiptPictures(pictures.toList(), source, notOpened = if (pictures.isEmpty()) 1 else 0)
+                                )
                                 navController.navigate(Screen.UploadScreen.route)
                             }
                         }
@@ -161,7 +173,7 @@ class UploadScanFailureScreenTest {
 
     @Test
     fun a_photo_that_could_not_be_prepared_is_only_taken_again() {
-        scan(ReceiptSource.CAMERA, picture = null)
+        scan(ReceiptSource.CAMERA, pictures = emptyArray())
         waitFor(R.string.error_receipt_recognition_failed)
         assertAbsent(R.string.button_retry)
 
@@ -175,7 +187,7 @@ class UploadScanFailureScreenTest {
     fun a_picked_picture_that_read_nothing_is_swapped_for_another_one() {
         val file = File(context.cacheDir, "another-picture.png")
         file.outputStream().use { picture(64).compress(Bitmap.CompressFormat.PNG, 100, it) }
-        pickedPicture = Uri.fromFile(file)
+        pickedPictures = listOf(Uri.fromFile(file))
 
         scan(ReceiptSource.GALLERY)
         waitFor(R.string.error_picture_recognition_failed)
@@ -194,7 +206,7 @@ class UploadScanFailureScreenTest {
     @Test
     fun a_picked_file_that_is_no_picture_keeps_the_failure_and_sends_nothing() {
         val file = File(context.cacheDir, "no-picture.png").apply { writeText("not a picture") }
-        pickedPicture = Uri.fromFile(file)
+        pickedPictures = listOf(Uri.fromFile(file))
         // Without a connection first, so that the line has to change
         answer = Resource.Error("", null, Resource.STATUS_NETWORK_ERROR)
         scan(ReceiptSource.GALLERY)
@@ -234,6 +246,40 @@ class UploadScanFailureScreenTest {
 
         composeTestRule.waitUntil(5_000) { sentPictures.size == 2 }
         assertEquals(0, pickerOpened)
+    }
+
+    @Test
+    fun without_a_connection_all_pictures_of_the_scan_are_sent_again() {
+        answer = Resource.Error("", null, Resource.STATUS_NETWORK_ERROR)
+        scan(ReceiptSource.GALLERY, picture(4), picture(16), picture(64))
+        waitFor(R.string.error_network)
+
+        tap(R.string.button_retry)
+
+        composeTestRule.waitUntil(5_000) { scans.size == 2 }
+        assertEquals(3, scans[0].size)
+        assertEquals(3, scans[1].size)
+        assertTrue(scans[0].zip(scans[1]).all { (first, second) -> first.contentEquals(second) })
+    }
+
+    @Test
+    fun of_several_picked_files_the_one_that_is_no_picture_is_named_and_the_others_are_sent() {
+        pickedPictures = listOf(16, 32).map { size ->
+            File(context.cacheDir, "picked-$size.png").also { file ->
+                file.outputStream().use { picture(size).compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+        }.plus(File(context.cacheDir, "no-picture.png").apply { writeText("not a picture") }).map { Uri.fromFile(it) }
+        scan(ReceiptSource.GALLERY)
+        waitFor(R.string.button_receipt_pick_another)
+
+        pending = CompletableDeferred()
+        tap(R.string.button_receipt_pick_another)
+
+        composeTestRule.waitUntil(5_000) { scans.size == 2 }
+        assertEquals(2, scans[1].size)
+        composeTestRule.waitUntil(5_000) {
+            isShown(context.getString(R.string.info_pictures_not_opened, 1).withSentenceBreak())
+        }
     }
 
     @Test
